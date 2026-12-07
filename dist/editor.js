@@ -1,4 +1,4 @@
-import { canOpen, completeMission, editorPath, missionById, missions, readProgress } from './course.js';
+import { canOpen, completeMission, editorPath, missionById, missions, nextCoreMission, readProgress } from './course.js';
 import { mountLessonGuide } from './lesson-guide.js';
 import { lessonGuides } from './lesson-guides.js';
 import { createMissionProject } from './mission-projects.js';
@@ -54,6 +54,19 @@ function showMissionResult(message, kind = '') {
   result.hidden = !message;
 }
 
+function showAdvance(currentProgress) {
+  if (mission.bonus) {
+    next.href = './#defis';
+    next.textContent = 'Voir les autres défis';
+  } else {
+    const following = nextCoreMission(currentProgress);
+    next.href = editorPath(following?.id);
+    if (!following) next.textContent = 'Ouvrir l’atelier final';
+    else next.textContent = following.index > mission.index ? 'Mission suivante' : 'Reprendre le parcours';
+  }
+  next.hidden = false;
+}
+
 function showMission() {
   document.title = `${mission.title} · Atelier Scratch`;
   document.querySelector('#editor-bar').dataset.mode = 'mission';
@@ -64,11 +77,8 @@ function showMission() {
   document.querySelector('#mission-title').textContent = mission.title;
   document.querySelector('#mission-heading').hidden = false;
   document.querySelector('#mission-actions').hidden = false;
-  const following = mission.bonus ? null : missions[mission.index + 1];
-  next.href = mission.bonus ? './#defis' : editorPath(following?.id);
-  next.textContent = mission.bonus ? 'Voir les autres défis' : (following ? 'Mission suivante' : 'Ouvrir l’atelier final');
   if (progress.completed.has(mission.id)) {
-    next.hidden = false;
+    showAdvance(progress);
     showMissionResult(mission.bonus ? 'Défi validé' : 'Mission validée', 'success');
   }
 }
@@ -385,7 +395,7 @@ check.addEventListener('click', async () => {
       return;
     }
     showMissionResult(outcome.message, outcome.passed ? 'success' : 'error');
-    if (outcome.passed) next.hidden = false;
+    if (outcome.passed) showAdvance(readProgress());
   } catch {
     showMissionResult('Vérification indisponible. Réessaie ou recharge la page.', 'error');
   } finally {

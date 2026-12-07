@@ -1,5 +1,5 @@
 import {drawStage, initialStage} from './stage.js';
-import {bonusMissions, canOpen, completedCoreCount, editorPath, missionById, missions, readProgress} from './course.js';
+import {bonusMissions, canOpen, completedCoreCount, editorPath, missionById, missions, nextCoreMission, readProgress} from './course.js';
 
 const route = document.querySelector('#route');
 const content = document.querySelector('#content');
@@ -53,14 +53,14 @@ function updateNavigation(progress) {
 }
 
 function renderHome(progress) {
-  const next = missions.find(mission => !progress.completed.has(mission.id));
+  const next = nextCoreMission(progress);
   const destination = editorPath(next?.id);
   const action = next ? (completedCoreCount(progress) ? 'Reprendre le parcours' : 'Commencer le parcours') : 'Ouvrir mon atelier';
   content.innerHTML = `<section class="home-board" aria-labelledby="home-title">
     <div class="home-copy">
       <p class="eyebrow">Ton premier jeu Scratch</p>
       <h1 id="home-title">Code ton jeu<br><em>d’obstacles.</em></h1>
-      <p class="intro-text">Découvre Scratch une étape à la fois, puis programme ton jeu d’obstacles. Si tu veux aller plus loin, essaie les défis facultatifs.</p>
+      <p class="intro-text">Progresse en ${missions.length} missions guidées, une étape à la fois, puis programme ton jeu d’obstacles. Essaie les défis facultatifs si tu veux aller plus loin.</p>
       <a class="btn primary home-action" href="${destination}">${action}</a>
     </div>
     <div class="preview-console">

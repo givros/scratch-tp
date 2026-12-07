@@ -27,6 +27,25 @@ export const lessonGuides = {
       instruction: 'Clique sur « Vérifier mon code ». La mission est réussie si Espace déclenche la montée et si le drapeau ne la déclenche pas.',
     },
   ],
+  positionner: [
+    {
+      title: 'Lis la position de départ',
+      instruction: 'Choisis Carré dans « Personnage » et clique sur le drapeau. Lis son abscisse x et son ordonnée y dans la scène. x indique la position horizontale et y la hauteur.',
+    },
+    {
+      title: 'Repère la destination',
+      instruction: 'Dans Code, repère le bloc « aller à x : … y : … ». Ses deux nombres définissent un point d’arrivée. Le carré rejoint ce point, quelle que soit sa position avant le départ.',
+    },
+    {
+      title: 'Règle les coordonnées',
+      instruction: 'Dans le bloc du drapeau, saisis 60 dans la case x et −40 dans la case y. Clique sur le drapeau. Le carré doit rejoindre la partie droite de la scène, au-dessus du sol.',
+      hint: 'À partir du centre de la scène, un x positif va vers la droite. Un y négatif reste en dessous du centre.',
+    },
+    {
+      title: 'Vérifie le point d’arrivée',
+      instruction: 'Relance le programme et relis les deux valeurs. Elles doivent rester à x = 60 et y = −40. Clique sur « Vérifier mon code » quand le carré arrive au bon endroit.',
+    },
+  ],
   ordonner: [
     {
       title: 'Observe le départ',
@@ -48,6 +67,33 @@ export const lessonGuides = {
     {
       title: 'Vérifie ton code',
       instruction: 'Clique sur « Vérifier mon code ». En cas d’erreur, suis chaque bloc de haut en bas et demande-toi où se trouve le carré après son exécution.',
+    },
+  ],
+  costumes: [
+    {
+      title: 'Découvre les deux costumes',
+      instruction: 'Choisis Carré dans « Personnage », puis ouvre Costumes. Sélectionne Carré et Carré éclairé pour comparer les deux dessins. Un costume change l’apparence du même personnage.',
+    },
+    {
+      title: 'Retrouve le costume de départ',
+      instruction: 'Reviens sur Code et clique sur le drapeau. Le script de départ affiche le costume Carré. Repère ensuite le bloc jaune de la touche Espace qui attend des instructions.',
+    },
+    {
+      title: 'Allume le carré',
+      instruction: 'Dans Apparence, prends « basculer sur le costume […] ». Branche-le sous le bloc Espace et sélectionne Carré éclairé. Appuie sur Espace. Le carré s’illumine sur place.',
+    },
+    {
+      title: 'Laisse le costume visible',
+      instruction: 'Dans Contrôle, prends « attendre […] secondes » et emboîte-le après le changement de costume. Règle la durée à au moins quatre dixièmes de seconde.',
+      hint: 'Dans la case du bloc « attendre », saisis 0.4 pour quatre dixièmes de seconde.',
+    },
+    {
+      title: 'Reviens au costume normal',
+      instruction: 'Ajoute un second bloc « basculer sur le costume […] » après l’attente et choisis Carré. Teste avec Espace. Le carré s’allume un instant, puis reprend son apparence normale.',
+    },
+    {
+      title: 'Vérifie ton code',
+      instruction: 'Clique sur « Vérifier mon code ». Si le carré reste éclairé ou s’éteint aussitôt, lis les trois blocs sous Espace dans l’ordre et contrôle le temps d’attente.',
     },
   ],
   sauter: [
@@ -120,6 +166,28 @@ export const lessonGuides = {
       instruction: 'Clique sur le drapeau. Vérifie que l’obstacle traverse bien vers la gauche, puis revient à x = 225. Clique sur « Vérifier mon code ».',
     },
   ],
+  recommencer: [
+    {
+      title: 'Observe le trajet complet',
+      instruction: 'Choisis Obstacle dans « Personnage » et lance le drapeau. L’obstacle traverse la scène, revient à droite, puis ne bouge plus. Repère ce qui doit se reproduire à chaque passage.',
+    },
+    {
+      title: 'Détache le trajet',
+      instruction: 'Détache « répéter jusqu’à ce que » du script du drapeau. Garde son bloc de retour accroché en dessous. Le premier placement de l’obstacle reste sous le drapeau.',
+    },
+    {
+      title: 'Branche une boucle permanente',
+      instruction: 'Dans Contrôle, prends « répéter indéfiniment » et emboîte-le sous le placement de départ. Cette boucle recommence son contenu tant que le programme tourne.',
+    },
+    {
+      title: 'Insère le trajet dans la boucle',
+      instruction: 'Glisse la traversée et le retour, toujours accrochés ensemble, à l’intérieur de « répéter indéfiniment ». Le retour doit rester après la boucle qui traverse la scène.',
+    },
+    {
+      title: 'Observe deux traversées',
+      instruction: 'Clique sur le drapeau et observe au moins deux traversées. L’obstacle doit repartir de la droite après chaque retour. Arrête le script, puis clique sur « Vérifier mon code ».',
+    },
+  ],
   deboguer: [
     {
       title: 'Repère le mauvais arrêt',
@@ -164,6 +232,55 @@ export const lessonGuides = {
     {
       title: 'Vérifie le compteur',
       instruction: 'Fais deux sauts en attendant le retour au sol entre les deux. Vérifie que Sauts passe de 0 à 1 puis à 2. Relance le drapeau pour retrouver 0, puis vérifie ton code.',
+    },
+  ],
+  signal: [
+    {
+      title: 'Repère le départ trop tôt',
+      instruction: 'Clique sur le drapeau sans appuyer sur D. L’obstacle part tout de suite alors qu’il devrait attendre le signal de départ. Arrête les scripts avec le bouton rouge.',
+    },
+    {
+      title: 'Envoie le signal avec D',
+      instruction: 'Choisis Carré dans « Personnage ». Emboîte le bloc libre « envoyer à tous Départ » sous « quand la touche d est pressée ». Ce message peut déclencher le code d’un autre personnage.',
+    },
+    {
+      title: 'Détache le déplacement',
+      instruction: 'Choisis Obstacle dans « Personnage ». Détache sa boucle de déplacement du script du drapeau. Laisse le bloc « aller à x : 225 y : −102 » sous le drapeau pour préparer le départ.',
+    },
+    {
+      title: 'Écoute le message Départ',
+      instruction: 'Sur Obstacle, branche la boucle de déplacement sous le bloc libre « quand je reçois Départ ». Elle doit se déclencher quand Obstacle reçoit ce message, même s’il vient de Carré.',
+    },
+    {
+      title: 'Vérifie les deux événements',
+      instruction: 'Clique sur le drapeau. L’obstacle se place à droite et attend. Appuie sur D pour vérifier que le déplacement démarre. Clique ensuite sur « Vérifier mon code ».',
+    },
+  ],
+  vies: [
+    {
+      title: 'Observe le compteur et l’arrêt',
+      instruction: 'Clique sur le drapeau sans sauter. Le compteur Vies affiche 1 au départ. Lors du premier contact, il passe à 0, mais la partie continue. Il faut ajuster le départ et le test d’arrêt.',
+    },
+    {
+      title: 'Démarre avec trois vies',
+      instruction: 'Choisis Carré dans « Personnage ». Dans le script du drapeau, règle le bloc « mettre Vies à […] » sur 3. Relance le drapeau. Le compteur doit afficher 3 avant le premier contact.',
+    },
+    {
+      title: 'Arrête-toi à zéro vie',
+      instruction: 'Dans le script de collision, repère le « si » qui contient « stop tout ». Remplace son test « Vies > 0 » par « Vies = 0 ». Le jeu doit continuer quand il reste des vies.',
+      hint: 'Prends « = » dans Opérateurs et place le bloc ovale « Vies » à gauche. Saisis 0 à droite.',
+    },
+    {
+      title: 'Compte une seule vie par contact',
+      instruction: 'Observe un contact, puis attends que l’obstacle passe. Le compteur doit perdre une seule vie. Le bloc « attendre jusqu’à ce que » évite de déduire plusieurs vies pendant le même contact.',
+    },
+    {
+      title: 'Teste une partie entière',
+      instruction: 'Relance le jeu et laisse l’obstacle toucher le carré trois fois sans sauter. Le compteur doit passer de 3 à 2, puis à 1 et à 0. Vérifie que le jeu s’arrête au troisième contact.',
+    },
+    {
+      title: 'Vérifie le nouveau départ',
+      instruction: 'Clique à nouveau sur le drapeau. Une nouvelle partie doit commencer avec 3 vies. Clique sur « Vérifier mon code » quand le départ et la fin fonctionnent.',
     },
   ],
   'double-commande': [
@@ -270,6 +387,16 @@ export const lessonGuides = {
     {
       title: 'Sauvegarde ton jeu',
       instruction: 'Donne un titre à ton jeu. Dans Fichier, choisis « Sauvegarder sur votre ordinateur ». Vérifie que le fichier téléchargé porte bien l’extension .sb3.',
+    },
+    {
+      title: 'Facultatif · Illumine le carré',
+      instruction: 'Dans le script du saut, affiche un costume éclairé au décollage et reprends le costume normal à l’atterrissage. Si tu gardes cet effet, sauvegarde à nouveau ton jeu.',
+      hint: 'Dans Costumes, duplique le dessin du Carré avec un clic droit et recolore la copie. Le bloc « basculer sur le costume » permet de la choisir.',
+    },
+    {
+      title: 'Facultatif · Ajoute un signal de départ',
+      instruction: 'Fais attendre l’obstacle après le drapeau, puis lance son déplacement avec un message Départ envoyé par la touche D. Si tu gardes cette commande, sauvegarde à nouveau ton jeu.',
+      hint: 'Dans Carré, envoie Départ avec D. Dans Obstacle, garde le placement sous le drapeau et branche la boucle de déplacement sous « quand je reçois Départ ».',
     },
   ],
 };

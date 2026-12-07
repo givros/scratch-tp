@@ -86,6 +86,15 @@ const CUBE_ART = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"
 <path d="M8 11h5v5H8zm11 0h5v5h-5z" fill="#13233e"/>
 <path d="M12 21h8" stroke="#13233e" stroke-width="2"/>
 </svg>`;
+const CUBE_FLASH_ART = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<defs><linearGradient id="flash" x2="100%" y2="100%"><stop stop-color="#fff5b0"/><stop offset="1" stop-color="#ffaf43"/></linearGradient></defs>
+<path d="M0 0h32v32H0z" fill="#ffb43c"/>
+<path d="M2 2h28v28H2z" fill="#fff4a8"/>
+<path d="M5 5h22v22H5z" fill="url(#flash)"/>
+<path d="M3 3h7v2H5v5H3zM22 27h5v-5h2v7h-7z" fill="#fffef1"/>
+<path d="M8 11h5v5H8zm11 0h5v5h-5z" fill="#13233e"/>
+<path d="M12 21h8" stroke="#13233e" stroke-width="2"/>
+</svg>`;
 const OBSTACLE_ART = `<svg xmlns="http://www.w3.org/2000/svg" width="34" height="28" viewBox="0 0 34 28">
 <path d="M0 28L17 0l17 28z" fill="#ffbc78"/>
 <path d="M3 26L17 3l14 23z" fill="#ee685e"/>
@@ -96,6 +105,7 @@ const COSTUMES = {
   cube: {name: 'Carré', art: CUBE_ART, id: 'da6eebf3a1c8fc1dc72e97c44db950c6', center: [16, 16]},
   obstacle: {name: 'Obstacle', art: OBSTACLE_ART, id: 'f96b8f06ace45f872026d648880acec4', center: [17, 14]}
 };
+const FLASH_COSTUME = {name: 'Carré éclairé', art: CUBE_FLASH_ART, id: '442903433cdfc0033df2938355e6c119', center: [16, 16]};
 
 function serializeScripts(scripts, actor) {
   const blocks = {};
@@ -191,19 +201,19 @@ function serializeScripts(scripts, actor) {
   return blocks;
 }
 
-function makeTarget(key, scripts, layerOrder) {
+function makeTarget(key, scripts, layerOrder, extraCostumes) {
   const isStage = key === 'stage';
-  const costume = COSTUMES[key];
+  const costumes = [COSTUMES[key], ...extraCostumes];
   return {
     isStage,
     name: isStage ? 'Stage' : ACTORS[key].name,
     variables: {}, lists: {}, broadcasts: {}, comments: {},
     blocks: isStage ? {} : serializeScripts(scripts, key),
     currentCostume: 0,
-    costumes: [{
+    costumes: costumes.map(costume => ({
       name: costume.name, assetId: costume.id, md5ext: `${costume.id}.svg`, dataFormat: 'svg',
       bitmapResolution: 1, rotationCenterX: costume.center[0], rotationCenterY: costume.center[1]
-    }],
+    })),
     sounds: [], volume: 100, layerOrder,
     ...(isStage ? {tempo: 60, videoTransparency: 50, videoState: 'off', textToSpeechLanguage: null} : {
       visible: true, x: ACTORS[key].x, y: ACTORS[key].y, size: 100, direction: 90,
@@ -267,15 +277,17 @@ function zipFiles(files) {
   return new Blob([...localRecords, ...centralRecords, end.buffer], {type: 'application/x.scratch.sb3'});
 }
 
-export function packScratchProject({blocks = {}, states = {}, monitors = []} = {}) {
+export function packScratchProject({blocks = {}, states = {}, monitors = [], cubeFlash = false} = {}) {
   const targets = ['stage', 'obstacle', 'cube'].map((key, index) => {
-    const target = makeTarget(key, [], index);
+    const target = makeTarget(key, [], index, key === 'cube' && cubeFlash ? [FLASH_COSTUME] : []);
     return {...target, ...states[key], blocks: blocks[key] ?? {}};
   });
   const sb3 = {
     targets, monitors, extensions: [], meta: {semver: '3.0.0', vm: '5.0.300', agent: 'Circuit Scratch'}
   };
-  const assets = Object.values(COSTUMES).map(costume => [`${costume.id}.svg`, costume.art]);
+  const costumes = Object.values(COSTUMES);
+  if (cubeFlash) costumes.push(FLASH_COSTUME);
+  const assets = costumes.map(costume => [`${costume.id}.svg`, costume.art]);
   return zipFiles([['project.json', JSON.stringify(sb3)], ...assets]);
 }
 

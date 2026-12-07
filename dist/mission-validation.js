@@ -11,10 +11,17 @@ const pass = message => ({ passed: true, message });
 const retry = message => ({ passed: false, message });
 const close = (a, b) => Math.abs(a - b) < 0.00001;
 const field = (block, name) => block.fields?.[name]?.value;
+const costumeNames = target => (target.getCostumes?.() ?? target.sprite?.costumes ?? []).map(costume => costume.name);
+const broadcastId = block => block?.fields?.BROADCAST_OPTION?.id;
 const input = (target, block, name) => {
   const socket = block.inputs?.[name];
   return socket ? target.blocks.getBlock(socket.block ?? socket.shadow) : undefined;
 };
+
+function sameBroadcast(actual, expected) {
+  if (actual.id && expected.id) return actual.id === expected.id;
+  return String(actual.name).toLowerCase() === String(expected.name).toLowerCase();
+}
 
 function actors(vm) {
   const sprites = vm.runtime?.targets?.filter(target => !target.isStage && target.isOriginal) ?? [];
@@ -25,10 +32,15 @@ function actors(vm) {
 }
 
 function eventStacks(target, event) {
-  return target.blocks.getScripts().map(id => target.blocks.getBlock(id)).filter(block => (
-    event === 'flag' ? block?.opcode === 'event_whenflagclicked' :
-      block?.opcode === 'event_whenkeypressed' && [event, 'any'].includes(field(block, 'KEY_OPTION'))
-  ));
+  return target.blocks.getScripts().map(id => target.blocks.getBlock(id)).filter(block => {
+    if (event === 'flag') return block?.opcode === 'event_whenflagclicked';
+    if (typeof event === 'object') {
+      return block?.opcode === 'event_whenbroadcastreceived' && sameBroadcast({
+        id: broadcastId(block), name: field(block, 'BROADCAST_OPTION'),
+      }, event);
+    }
+    return block?.opcode === 'event_whenkeypressed' && [event, 'any'].includes(field(block, 'KEY_OPTION'));
+  });
 }
 
 const variableId = block => block.fields?.VARIABLE?.id ?? field(block, 'VARIABLE');
@@ -63,18 +75,52 @@ function compare(a, b) {
 function traceProject(target, event, initial, facts = {}) {
   const state = { ...initial, direction: target.direction ?? 90 };
   const variables = new Map(Object.entries(facts.variables ?? {}));
+  const costumes = costumeNames(target);
   const moves = [];
   const waits = [];
   const speeches = [];
   const repetitions = [];
   const tests = [];
+  const appearances = [];
+  const broadcasts = [];
+  const foreverLoops = [];
+  const writes = [];
+  const { contactFrames, foreverTurns = 1 } = facts;
   let step = 0;
   let stepsUsed = 0;
+  let elapsed = 0;
+  let frame = 0;
   let stopped = false;
+  let stoppedFrame = null;
   let readable = true;
 
   function budget(depth) {
     if (++stepsUsed > LIMIT || depth >= 18) throw UNREADABLE;
+  }
+
+  function nextFrame() {
+    if (!contactFrames) return;
+    if (++frame >= contactFrames.length) throw EXIT_SCRIPT;
+  }
+
+  function setVariable(id, value) {
+    writes.push({ id, previous: variables.get(id), value, frame });
+    variables.set(id, value);
+  }
+
+  function recordAppearance() {
+    appearances.push({ costume: state.costume, visible: state.visible !== false, elapsed });
+  }
+
+  function switchCostume(value) {
+    if (costumes.includes(value)) state.costume = value;
+    else {
+      const number = Number(value);
+      if (!costumes.length || !Number.isFinite(number) || String(value).trim() === '') return;
+      const index = Math.round(number) - 1;
+      state.costume = costumes[((index % costumes.length) + costumes.length) % costumes.length];
+    }
+    recordAppearance();
   }
 
   function evaluate(block, depth = 0) {
@@ -85,6 +131,8 @@ function traceProject(target, event, initial, facts = {}) {
       case 'math_number': case 'math_positive_number': case 'math_whole_number':
       case 'math_integer': case 'math_angle': return scalar(field(block, 'NUM'));
       case 'text': return field(block, 'TEXT') ?? '';
+      case 'looks_costume': return field(block, 'COSTUME') ?? '';
+      case 'event_broadcast_menu': return field(block, 'BROADCAST_OPTION') ?? '';
       case 'data_variable': return variables.get(variableId(block)) ?? 0;
       case 'motion_xposition': return state.x;
       case 'motion_yposition': return state.y;
@@ -107,7 +155,8 @@ function traceProject(target, event, initial, facts = {}) {
         const chosen = input(target, block, 'TOUCHINGOBJECTMENU');
         const name = chosen && field(chosen, 'TOUCHINGOBJECTMENU');
         if (name === '_edge_') return Math.abs(state.x) >= 224 || Math.abs(state.y) >= 164;
-        return Boolean(name && name === facts.touchingName && facts.contact);
+        const contact = contactFrames ? contactFrames[frame] : facts.contact;
+        return Boolean(name && name === facts.touchingName && contact);
       }
       default: throw UNREADABLE;
     }
@@ -143,7 +192,10 @@ function traceProject(target, event, initial, facts = {}) {
       const read = name => evaluate(input(target, block, name));
       const num = name => scalar(read(name));
       switch (block.opcode) {
-        case 'motion_gotoxy': case 'motion_glidesecstoxy': move(num('X'), num('Y')); break;
+        case 'motion_gotoxy': case 'motion_glidesecstoxy':
+          move(num('X'), num('Y'));
+          if (block.opcode === 'motion_glidesecstoxy') elapsed += Math.max(0, num('SECS'));
+          break;
         case 'motion_changexby': move(state.x + num('DX'), state.y); break;
         case 'motion_changeyby': move(state.x, state.y + num('DY')); break;
         case 'motion_setx': move(num('X'), state.y); break;
@@ -154,11 +206,22 @@ function traceProject(target, event, initial, facts = {}) {
           move(state.x + num('STEPS') * Math.sin(radians), state.y + num('STEPS') * Math.cos(radians));
           break;
         }
-        case 'control_wait': waits.push({ ...state, seconds: Math.max(0, num('DURATION')), step }); break;
-        case 'data_setvariableto': variables.set(variableId(block), read('VALUE')); break;
+        case 'control_wait': {
+          const seconds = Math.max(0, num('DURATION'));
+          waits.push({ ...state, seconds, step });
+          elapsed += seconds;
+          break;
+        }
+        case 'control_wait_until':
+          while (!condition(block)) {
+            if (!contactFrames) throw EXIT_SCRIPT;
+            nextFrame();
+          }
+          break;
+        case 'data_setvariableto': setVariable(variableId(block), read('VALUE')); break;
         case 'data_changevariableby': {
           const id = variableId(block);
-          variables.set(id, scalar(variables.get(id)) + num('VALUE'));
+          setVariable(id, scalar(variables.get(id)) + num('VALUE'));
           break;
         }
         case 'control_repeat': {
@@ -181,14 +244,23 @@ function traceProject(target, event, initial, facts = {}) {
             branch(block, depth);
           }
           break;
-        case 'control_forever':
-          // A whole turn suffices to inspect the supplied obstacle and collision loops.
+        case 'control_forever': {
+          // The trace samples a bounded number of turns without modifying the running editor.
           if (facts.loopVariables && depth === 0) {
             // Model a key press after the flag has initialized the project.
             for (const [id, value] of facts.loopVariables) variables.set(id, value);
           }
-          branch(block, depth);
+          const turns = [];
+          foreverLoops.push(turns);
+          for (let turn = 0; turn < foreverTurns; turn += 1) {
+            budget(depth);
+            const start = moves.length;
+            branch(block, depth);
+            turns.push({ start, end: moves.length });
+            nextFrame();
+          }
           throw EXIT_SCRIPT;
+        }
         case 'control_stop': {
           const mode = field(block, 'STOP_OPTION');
           if (mode === 'all') throw STOP_GAME;
@@ -197,11 +269,23 @@ function traceProject(target, event, initial, facts = {}) {
         }
         case 'looks_say': case 'looks_sayforsecs': {
           const text = block.inputs?.MESSAGE ? String(read('MESSAGE')) : '';
-          speeches.push({ text, seconds: block.opcode === 'looks_say' ? 0 : num('SECS') });
+          const seconds = block.opcode === 'looks_say' ? 0 : Math.max(0, num('SECS'));
+          speeches.push({ text, seconds });
+          elapsed += seconds;
           break;
         }
-        case 'looks_think': case 'looks_show': case 'looks_hide':
-        case 'sound_play': case 'sound_playuntildone': break;
+        case 'looks_switchcostumeto': switchCostume(read('COSTUME')); break;
+        case 'looks_nextcostume': switchCostume(costumes[costumes.indexOf(state.costume) + 1] ?? costumes[0]); break;
+        case 'looks_show': case 'looks_hide':
+          state.visible = block.opcode === 'looks_show';
+          recordAppearance();
+          break;
+        case 'event_broadcast': case 'event_broadcastandwait': {
+          const selection = input(target, block, 'BROADCAST_INPUT');
+          broadcasts.push({ id: broadcastId(selection), name: evaluate(selection) });
+          break;
+        }
+        case 'looks_think': case 'sound_play': case 'sound_playuntildone': break;
         default: throw UNREADABLE;
       }
     }
@@ -209,16 +293,18 @@ function traceProject(target, event, initial, facts = {}) {
 
   const hats = eventStacks(target, event);
   for (const hat of hats) {
+    frame = 0;
     try { run(hat.next); }
     catch (signal) {
       if (signal === EXIT_SCRIPT) continue;
       if (signal !== STOP_GAME && signal !== UNREADABLE) throw signal;
       stopped = signal === STOP_GAME;
+      if (stopped) stoppedFrame = frame;
       readable = signal !== UNREADABLE;
       break;
     }
   }
-  return { state, moves, waits, repetitions, tests, variables, speeches, stopped, readable, hats };
+  return { state, moves, waits, repetitions, tests, variables, speeches, appearances, broadcasts, foreverLoops, writes, stopped, stoppedFrame, readable, hats };
 }
 
 function launch({ cube }) {
@@ -383,13 +469,135 @@ function changeSpeed({ obstacle, stage }) {
   return pass('La touche 1 règle les pas à −4. La touche 2 les règle à −8. L’obstacle utilise Vitesse en cours de jeu.');
 }
 
+function placeCube({ cube }) {
+  const starts = [START, { x: 146, y: 88 }, { x: 60, y: -40 }];
+  const reachesGoal = starts.every(start => {
+    const trace = traceProject(cube, 'flag', start);
+    return trace.readable && trace.moves.length && close(trace.state.x, 60) && close(trace.state.y, -40);
+  });
+  if (!reachesGoal) return retry('Au drapeau vert, le carré doit arriver à x = 60 et y = −40, même s’il part d’un autre endroit.');
+  return pass('Le drapeau place le carré au même point, x = 60 et y = −40, quel que soit son départ.');
+}
+
+function changeCostume({ cube }) {
+  const normal = 'Carré';
+  const lit = 'Carré éclairé';
+  const names = costumeNames(cube);
+  if (![normal, lit].every(name => names.includes(name))) return retry('Garde les deux costumes « Carré » et « Carré éclairé ».');
+  const start = costume => ({ ...START, costume, visible: true });
+  const flags = [normal, lit].map(costume => traceProject(cube, 'flag', start(costume)));
+  if (flags.some(trace => !trace.readable || trace.state.costume !== normal || trace.state.visible === false)) {
+    return retry('Sous le drapeau vert, affiche le costume « Carré » pour repartir avec le carré normal.');
+  }
+  const space = traceProject(cube, 'space', start(normal));
+  const lightOn = space.appearances.findIndex(({ costume, visible }) => costume === lit && visible);
+  if (!space.readable || lightOn < 0) return retry('Relie le costume « Carré éclairé » au script de la touche Espace.');
+  const lightOff = space.appearances.slice(lightOn + 1).find(({ costume, visible }) => costume !== lit || !visible);
+  if (!lightOff?.visible || lightOff.costume !== normal || space.state.costume !== normal || space.state.visible === false) {
+    return retry('Après avoir affiché le carré éclairé, reviens au costume « Carré » dans le même script.');
+  }
+  if (lightOff.elapsed - space.appearances[lightOn].elapsed < 0.4 - 0.00001) {
+    return retry('Intercale une attente d’au moins 0,4 seconde entre le costume éclairé et le costume normal.');
+  }
+  return pass('Espace allume le carré pendant au moins 0,4 seconde, puis le costume normal revient.');
+}
+
+function keepScrolling({ obstacle }) {
+  const trace = traceProject(obstacle, 'flag', OBSTACLE_START, { foreverTurns: 2 });
+  const repeated = trace.foreverLoops.some(turns => turns.length >= 2 && turns.every(({ start, end }) => {
+    const moves = trace.moves.slice(start, end);
+    const edge = moves.findIndex(move => move.x < EXIT);
+    if (edge < 0 || edge === moves.length - 1) return false;
+    const strides = moves.slice(0, edge + 1).filter(move => !close(move.dx, 0));
+    const last = moves.at(-1);
+    return strides.length >= 2 && strides.every(move => move.dx < 0 && close(move.y, OBSTACLE_START.y)) &&
+      close(last.x, OBSTACLE_START.x) && close(last.y, OBSTACLE_START.y);
+  }));
+  if (!trace.readable || !repeated) {
+    return retry('Place la traversée et le retour à x = 225, y = −102 ensemble dans « répéter indéfiniment ». L’obstacle doit franchir x = −230 et repartir à droite à chaque tour.');
+  }
+  return pass('Chaque traversée se termine par un retour à droite. La boucle relance alors la traversée.');
+}
+
+function startOnSignal({ cube, obstacle, stage }) {
+  const message = Object.values(stage?.variables ?? {}).find(variable => (
+    variable.type === 'broadcast_msg' && String(variable.name).trim().toLowerCase() === 'départ'
+  ));
+  if (!message) return retry('Garde le message « Départ » pour le carré et l’obstacle.');
+  const sendsDeparture = trace => trace.broadcasts.some(sent => sameBroadcast(sent, message));
+  const key = traceProject(cube, 'd', START);
+  if (!key.readable || !sendsDeparture(key)) return retry('Sous « quand la touche d est pressée », relie le bloc qui envoie « Départ ».');
+  const cubeFlag = traceProject(cube, 'flag', START);
+  const otherKeys = ['a', 'e', 'space', 'up arrow', '1'];
+  if (sendsDeparture(cubeFlag) || otherKeys.some(key => sendsDeparture(traceProject(cube, key, START)))) {
+    return retry('Le carré doit envoyer « Départ » avec D seulement. Vérifie le bloc qui déclenche l’envoi.');
+  }
+  const idle = traceProject(obstacle, 'flag', { x: -110, y: -60 });
+  const alreadyAtStart = traceProject(obstacle, 'flag', OBSTACLE_START);
+  const directKey = traceProject(obstacle, 'd', OBSTACLE_START);
+  if (!idle.readable || !alreadyAtStart.readable || !directKey.readable ||
+    !close(idle.state.x, OBSTACLE_START.x) || !close(idle.state.y, OBSTACLE_START.y) ||
+    alreadyAtStart.moves.some(move => !close(move.dx, 0) || !close(move.dy, 0)) ||
+    directKey.moves.some(move => move.dx < 0) || sendsDeparture(idle)) {
+    return retry('Au drapeau vert, place l’obstacle à x = 225, y = −102. Fais-le défiler dans le script qui reçoit le message.');
+  }
+  const received = traceProject(obstacle, message, idle.state, { variables: Object.fromEntries(idle.variables) });
+  if (!received.readable || !received.moves.some(move => move.dx < 0)) {
+    return retry('Accroche le déplacement de l’obstacle sous « quand je reçois Départ » et fais-le partir vers la gauche.');
+  }
+  return pass('L’obstacle attend à droite. Quand le carré envoie « Départ » avec D, il commence à défiler.');
+}
+
+function trackLives({ cube, obstacle, stage }) {
+  const lives = globalVariable(stage, ['vies', 'vie']);
+  if (!lives) return retry('Garde la variable Vies pour tous les sprites.');
+  const { id } = lives;
+  const touchingName = obstacle.getName();
+  const obstacleRun = traceProject(obstacle, 'flag', OBSTACLE_START);
+  if (!obstacleRun.moves.some(move => move.dx < 0)) return retry('Garde le défilement de l’obstacle pour que le carré puisse le toucher.');
+
+  const clear = traceProject(cube, 'flag', START, {
+    touchingName, variables: { [id]: 7 }, contactFrames: Array(24).fill(false), foreverTurns: 24,
+  });
+  if (!clear.readable || !variableEquals(clear, id, 3)) return retry('Au drapeau vert, remets Vies à 3 avant le test de collision.');
+  if (clear.stopped || clear.writes.filter(write => write.id === id).some(write => Number(write.value) !== 3)) {
+    return retry('Quand le carré ne touche rien, Vies doit rester à 3 et la partie doit continuer.');
+  }
+
+  // Distinct contact episodes include sustained collisions and time back on the clear track.
+  const impacts = [[5, 0], [24, 1], [9, 0], [31, 2], [6, 0], [20, 3], [8, 0]]
+    .flatMap(([length, impact]) => Array(length).fill(impact));
+  const collision = traceProject(cube, 'flag', START, {
+    touchingName, variables: { [id]: 3 }, contactFrames: impacts.map(Boolean), foreverTurns: impacts.length,
+  });
+  if (collision.stopped && !variableEquals(collision, id, 0)) {
+    return retry('Place « stop tout » dans le test qui vérifie que Vies vaut 0. La partie doit continuer après les deux premiers chocs.');
+  }
+  const changes = collision.writes.filter(write => write.id === id && Number(write.previous) !== Number(write.value));
+  const singleHits = changes.length === 3 && changes.every((write, index) => (
+    impacts[write.frame] === index + 1 && Number(write.previous) === 3 - index && Number(write.value) === 2 - index
+  ));
+  if (!collision.readable || !singleHits) {
+    return retry('Retire une seule vie au contact de l’obstacle, puis attends que les personnages se séparent avant de tester le choc suivant.');
+  }
+  if (!collision.stopped || impacts[collision.stoppedFrame] !== 3) {
+    return retry('Au troisième choc, Vies vaut 0. Ajoute « stop tout » à cet endroit.');
+  }
+  return pass('Les trois chocs font passer Vies de 3 à 2, puis à 1 et à 0. La partie s’arrête au troisième choc.');
+}
+
 const CHECKS = {
   declencher: { check: launch },
+  positionner: { check: placeCube },
   ordonner: { check: order },
+  costumes: { check: changeCostume },
   sauter: { check: jump },
   tester: { check: oneJump },
   defiler: { check: scroll, needsObstacle: true, needsCube: false },
+  recommencer: { check: keepScrolling, needsObstacle: true, needsCube: false },
+  signal: { check: startOnSignal, needsObstacle: true },
   deboguer: { check: debug, needsObstacle: true },
+  vies: { check: trackLives, needsObstacle: true },
   compter: { check: countJumps },
   'double-commande': { check: secondKey },
   message: { check: addMessage, needsObstacle: true },

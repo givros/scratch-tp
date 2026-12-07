@@ -49,6 +49,11 @@ export function completedCoreCount(progress) {
   return missions.filter(mission => progress.completed.has(mission.id)).length;
 }
 
+export function nextCoreMission(progress) {
+  const next = missions.find(mission => !progress.completed.has(mission.id));
+  return next ? missionById(next.id) : null;
+}
+
 export function completeMission(id) {
   const progress = readProgress();
   progress.completed.add(id);
