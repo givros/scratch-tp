@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fff6e3">
+    <meta name="description" content="Construis ton jeu d’obstacles dans l’éditeur Scratch. Ton travail est enregistré dans ce navigateur.">
+    <title>Mon jeu de saut · Atelier Scratch</title>
+    <link rel="stylesheet" href="./editor.css">
+  </head>
+  <body>
+    <header class="editor-bar" id="editor-bar">
+      <a class="editor-back" id="editor-back" href="./#accueil">← Retour aux missions</a>
+      <details class="editor-brief" id="workshop-brief">
+        <summary>Atelier final</summary>
+        <p><a href="./vendor/scratch-gui/SOURCE.txt" target="_blank" rel="noopener noreferrer">Source et licence de Scratch</a></p>
+      </details>
+      <h1 class="mission-heading" id="mission-heading" hidden><span id="mission-number"></span> <strong id="mission-title"></strong></h1>
+      <div class="editor-tools">
+        <label class="editor-sprite" id="editor-sprite-picker" hidden>
+          Personnage <select id="editor-sprite-select"></select>
+        </label>
+        <button class="editor-button" id="pane-reset" type="button" hidden>Rétablir la disposition</button>
+        <div class="mission-actions" id="mission-actions" hidden>
+          <button class="editor-button" id="mission-reset" type="button" disabled>Recommencer</button>
+          <button class="editor-button editor-primary" id="mission-check" type="button" disabled>Vérifier mon code</button>
+          <a class="editor-button editor-primary" id="mission-next" hidden></a>
+        </div>
+        <p class="editor-status" id="draft-status" role="status" aria-live="polite">Ouverture du projet…</p>
+      </div>
+      <section class="lesson-guide" id="lesson-guide" aria-label="Guide pas à pas" hidden>
+        <div class="guide-navigation">
+          <button type="button" class="editor-button guide-toggle" id="guide-toggle" title="Replier le guide" aria-expanded="true" aria-controls="guide-content guide-step-buttons"><span id="guide-counter"></span></button>
+          <div class="guide-step-buttons" id="guide-step-buttons">
+            <button type="button" class="editor-button" id="guide-previous">Étape précédente</button>
+            <button type="button" class="editor-button" id="guide-next">Étape suivante</button>
+          </div>
+        </div>
+        <div id="guide-content">
+          <p class="guide-copy" aria-live="polite" aria-atomic="true"><strong id="guide-step-title"></strong> <span id="guide-instruction"></span></p>
+          <details class="guide-hint" id="guide-hint" hidden>
+            <summary>Indice</summary>
+            <p id="guide-hint-text"></p>
+          </details>
+        </div>
+        <p class="guide-copy" id="guide-objective" hidden></p>
+      </section>
+      <p class="mission-result" id="mission-result" role="status" hidden></p>
+    </header>
+    <main id="editor-shell" data-state="loading" aria-label="Éditeur Scratch">
+      <p id="editor-loading" class="editor-loading" role="status">Chargement de l’éditeur Scratch…</p>
+      <div id="scratch-gui" inert></div>
+      <div class="pane-controls" id="pane-controls" hidden>
+        <button class="pane-grip" id="code-pane-grip" type="button" aria-label="Déplacer la fenêtre Code" title="Glisser pour déplacer la fenêtre Code"></button>
+        <button class="pane-grip" id="stage-pane-grip" type="button" aria-label="Déplacer la fenêtre Scène" title="Glisser pour déplacer la fenêtre Scène"></button>
+        <div class="pane-divider" id="pane-divider" role="separator" aria-label="Largeur de la scène" aria-orientation="vertical" tabindex="0" title="Tirer pour ajuster la largeur · double-cliquer pour rétablir la largeur"></div>
+      </div>
+    </main>
+    <noscript>Active JavaScript dans ton navigateur pour utiliser Scratch.</noscript>
+    <script type="module" src="./editor.js"></script>
+  </body>
+</html>

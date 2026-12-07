@@ -1,0 +1,1 @@
+vendor/scratch-gui/extension-worker.js

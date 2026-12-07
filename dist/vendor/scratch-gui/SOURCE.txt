@@ -1,0 +1,12 @@
+Scratch GUI 15.3.0
+Copyright Scratch Foundation and contributors
+License: GNU Affero General Public License, version 3
+
+Unmodified standalone release and assets from the official npm package:
+https://registry.npmjs.org/@scratch/scratch-gui/-/scratch-gui-15.3.0.tgz
+
+Corresponding source and build files for the exact published revision:
+https://github.com/scratchfoundation/scratch-editor/archive/b4b934aaf6641a539325a971249234f4a50a2f03.tar.gz
+
+The upstream license, trademark terms and bundled third-party notices are
+included alongside the distribution.
