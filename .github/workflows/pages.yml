@@ -29,12 +29,22 @@ jobs:
           node-version: '24'
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+      - name: Build the 4e workshop
+        working-directory: 4e
+        run: |
+          npm exec --yes --package=pnpm@11.25.0 -- pnpm install --frozen-lockfile
+          npm exec --yes --package=pnpm@11.25.0 -- pnpm test
+          npm exec --yes --package=pnpm@11.25.0 -- pnpm build
       - name: Assemble the Scratch Pages site
         run: node scripts/build-pages.mjs _site
       - name: Upload the site
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
+      # The Pages deploy action can read a stale artifact listing just after upload.
+      # https://github.com/actions/deploy-pages/issues/451
+      - name: Wait for the Pages artifact to become visible
+        run: sleep 60
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
