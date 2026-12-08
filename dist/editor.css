@@ -164,7 +164,19 @@ body > [hidden] { display: none; }
 #scratch-gui[data-beginner-cue="change-key"] [data-id="choisir-touche-carre-space"] > .blocklyPath,
 #scratch-gui[data-beginner-cue="first-loop"] :is([data-id="repeter-bloc-carre-boucle"], [data-id="repeter-bloc-carre-avance"]) > .blocklyPath,
 #scratch-gui[data-beginner-cue="first-condition"] :is([data-id="premier-si-carre-condition"], [data-id="premier-si-carre-monter"]) > .blocklyPath,
-#scratch-gui[data-beginner-cue="first-message"] :is([data-id="premier-message-carre-key-d"], [data-id="premier-message-carre-envoi"]) > .blocklyPath {
+#scratch-gui[data-beginner-cue="first-message"] :is([data-id="premier-message-carre-key-d"], [data-id="premier-message-carre-envoi"]) > .blocklyPath,
+#scratch-gui[data-beginner-cue="intro-speech"] [data-id="parler-carre-carre-message"] > .text > .blocklyPath,
+#scratch-gui[data-beginner-cue="intro-appearance"] .blocklyFlyout .looks_sayforsecs > .blocklyPath,
+#scratch-gui[data-beginner-cue="intro-wait"] :is([data-id="marquer-pause-carre-pause"], [data-id="marquer-pause-carre-avance-encore"]) > .blocklyPath,
+#scratch-gui[data-beginner-cue="intro-discard"] [data-id="enlever-bloc-carre-recul"] > .blocklyPath,
+#scratch-gui[data-beginner-cue="discover-forever"] :is([data-id="decouverte-toujours-carre-boucle"], [data-id="decouverte-toujours-carre-avance"]) > .blocklyPath,
+#scratch-gui[data-beginner-cue="discover-until"] :is([data-id="decouverte-jusqua-carre-boucle"], [data-id="decouverte-jusqua-carre-bord"]) > .blocklyPath,
+#scratch-gui[data-beginner-cue="discover-else"] [data-id^="decouverte-si-sinon-carre-"]:is([data-id$="-choix"], [data-id$="-sol"], [data-id$="-air"]) > .blocklyPath,
+#scratch-gui[data-beginner-cue="discover-logic"] [data-id^="decouverte-"]:is([data-id$="-logique"], [data-id$="-test-x"], [data-id$="-test-y"]) > .blocklyPath,
+#scratch-gui[data-beginner-cue="discover-reset"] :is([data-id="decouverte-variable-carre-flag"], [data-id="decouverte-variable-carre-remise-zero"]) > .blocklyPath,
+#scratch-gui[data-beginner-cue="discover-increment"] :is([data-id="decouverte-variable-carre-space"], [data-id="decouverte-variable-carre-increment"]) > .blocklyPath,
+#scratch-gui[data-beginner-cue="discover-sum"] :is([data-id="decouverte-total-carre-somme"], [data-id="decouverte-total-carre-pieces"], [data-id="decouverte-total-carre-bonus"], [data-id="decouverte-total-carre-score"]) > .blocklyPath,
+#scratch-gui[data-beginner-cue="discover-product"] :is([data-id="decouverte-calcul-carre-double"], [data-id="decouverte-calcul-carre-sauts"], [data-id="decouverte-calcul-carre-score"]) > .blocklyPath {
   stroke: #463075;
   stroke-width: 2px;
 }
@@ -172,7 +184,8 @@ body > [hidden] { display: none; }
   stroke: #463075;
   stroke-width: 2px;
 }
-#scratch-gui[data-beginner-cue="variable-category"] #variables.blocklyToolboxCategory:not(.blocklyToolboxSelected) {
+#scratch-gui[data-beginner-cue="variable-category"] #variables.blocklyToolboxCategory:not(.blocklyToolboxSelected),
+#scratch-gui[data-beginner-cue="intro-appearance"] #looks.blocklyToolboxCategory:not(.blocklyToolboxSelected) {
   border-radius: 6px;
   box-shadow: inset 0 0 0 2px #463075;
 }

@@ -55,6 +55,42 @@ export const missionBriefs = {
       },
     ],
   },
+  'parler-carre': {
+    goals: [
+      {
+        label: 'Faire dire « Salut ! »',
+        cue: 'intro-speech',
+        help: 'Clique sur « Bonjour ! » dans la case blanche du bloc violet. Écris « Salut ! » et appuie sur Entrée. Clique sur la partie violette pour voir la bulle.',
+      },
+    ],
+  },
+  'ajouter-bloc': {
+    goals: [
+      {
+        label: 'Faire avancer puis parler',
+        cue: 'intro-appearance',
+        help: 'Dans Apparence, repère le bloc violet « dire … pendant … secondes ». Emboîte-le sous « avancer de 30 pas ». Au drapeau vert, le carré avance puis affiche une bulle.',
+      },
+    ],
+  },
+  'marquer-pause': {
+    goals: [
+      {
+        label: 'Attendre entre deux déplacements',
+        cue: 'intro-wait',
+        help: 'Glisse « attendre 1 seconde » juste sous le premier « avancer de 30 pas ». Au drapeau vert, le carré avance, fait une pause, puis avance encore.',
+      },
+    ],
+  },
+  'enlever-bloc': {
+    goals: [
+      {
+        label: 'Retirer le bloc qui fait reculer',
+        cue: 'intro-discard',
+        help: 'Fais un clic droit sur le dernier bloc « avancer de −30 pas » et choisis « Supprimer le bloc ». Garde le bloc « avancer de 30 pas » au-dessus.',
+      },
+    ],
+  },
   'choisir-touche': {
     goals: [
       {
@@ -121,6 +157,24 @@ export const missionBriefs = {
       },
     ],
   },
+  'decouverte-toujours': {
+    goals: [
+      {
+        label: 'Avancer sans s’arrêter',
+        cue: 'discover-forever',
+        help: 'Glisse le bloc bleu dans « répéter indéfiniment ». Au drapeau, le carré avance et repart du début chaque fois qu’il touche le bord. Clique sur le bouton rouge pour l’arrêter.',
+      },
+    ],
+  },
+  'decouverte-jusqua': {
+    goals: [
+      {
+        label: 'S’arrêter au bord',
+        cue: 'discover-until',
+        help: 'Glisse « touche le bord ? » dans le trou juste après « répéter jusqu’à ce que ». Au drapeau, le carré avance tant qu’il ne touche pas le bord. Dès qu’il le touche, la boucle s’arrête.',
+      },
+    ],
+  },
   sauter: {
     goals: [
       {
@@ -139,6 +193,33 @@ export const missionBriefs = {
         label: 'Monter seulement au sol',
         cue: 'first-condition',
         help: 'Glisse « ajouter 40 à y » dans l’ouverture du bloc orange « si ». Clique sur le drapeau, puis appuie deux fois sur Espace. Le carré monte au premier appui et reste à sa place au second.',
+      },
+    ],
+  },
+  'decouverte-si-sinon': {
+    goals: [
+      {
+        label: 'Choisir entre deux réponses',
+        cue: 'discover-else',
+        help: 'Glisse « Au sol » sous « alors » et « En l’air » sous « sinon ». Essaie Espace au sol. Attends que la bulle disparaisse, monte avec Flèche haut et essaie de nouveau Espace.',
+      },
+    ],
+  },
+  'decouverte-et': {
+    goals: [
+      {
+        label: 'Exiger les deux conditions',
+        cue: 'discover-logic',
+        help: 'Place un test dans chaque trou de « et ». Après le drapeau, essaie Flèche droite puis Espace. Appuie aussi sur Flèche haut, puis réessaie Espace. « Bravo ! » apparaît quand les deux tests sont vrais.',
+      },
+    ],
+  },
+  'decouverte-ou': {
+    goals: [
+      {
+        label: 'Accepter l’une des conditions',
+        cue: 'discover-logic',
+        help: 'Place un test dans chaque trou de « ou ». Le carré doit dire « Bravo ! » après Flèche droite seule ou Flèche haut seule, suivie d’Espace. Relance le drapeau entre les deux essais.',
       },
     ],
   },
@@ -192,6 +273,38 @@ export const missionBriefs = {
         label: 'Créer la variable Sauts',
         cue: 'variable-category',
         help: 'Clique sur Variables dans la colonne de gauche, puis sur « Créer une variable ». Écris Sauts et laisse l’option « Pour tous les sprites » sélectionnée avant de valider.',
+      },
+    ],
+  },
+  'decouverte-variable': {
+    goals: [
+      {
+        label: 'Repartir à zéro',
+        cue: 'discover-reset',
+        help: 'Glisse « mettre Sauts à 0 » sous le bloc jaune du drapeau. Clique sur le drapeau et regarde le compteur revenir à zéro.',
+      },
+      {
+        label: 'Compter avec Espace',
+        cue: 'discover-increment',
+        help: 'Glisse « ajouter 1 à Sauts » sous le bloc jaune de la touche Espace. Essaie deux fois la touche pour voir le compteur augmenter.',
+      },
+    ],
+  },
+  'decouverte-total': {
+    goals: [
+      {
+        label: 'Additionner Pièces et Bonus',
+        cue: 'discover-sum',
+        help: 'Glisse Pièces et Bonus dans les deux cases du bloc vert. Attrape le bloc vert par le signe + et dépose-le dans la case blanche de Score, sous Espace. Essaie Espace, puis D ou B et de nouveau Espace.',
+      },
+    ],
+  },
+  'decouverte-calcul': {
+    goals: [
+      {
+        label: 'Calculer le double des sauts',
+        cue: 'discover-product',
+        help: 'Glisse Sauts à la place du 0. Le signe * sert à multiplier. Attrape le bloc vert par ce signe et dépose-le dans la case blanche de Score, sous Espace. Essaie Espace, puis D et de nouveau Espace.',
       },
     ],
   },

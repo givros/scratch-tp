@@ -1,5 +1,5 @@
 import {drawStage, initialStage} from './stage.js';
-import {bonusMissions, canOpen, completedCoreCount, editorPath, missionById, missions, nextCoreMission, readProgress} from './course.js';
+import {bonusMissions, canOpen, canOpenWorkshop, completedCoreCount, editorPath, missionById, missions, nextCoreMission, readProgress} from './course.js?v=33.0';
 
 const route = document.querySelector('#route');
 const content = document.querySelector('#content');
@@ -21,7 +21,7 @@ function missionTile(progress, id) {
     <span class="route-label"><strong>${escapeText(mission.title)}</strong><small>${escapeText(label)}</small></span>
     ${available ? '' : '<span class="route-lock" aria-hidden="true"></span>'}`;
   if (!available) {
-    const requirement = prerequisite ? `Valide « ${prerequisite.title} » pour ouvrir ce défi` : 'Valide la mission précédente pour continuer';
+    const requirement = prerequisite ? `Valide les missions jusqu’à « ${prerequisite.title} » pour ouvrir ce défi` : 'Valide les missions précédentes pour continuer';
     return `<li><button type="button" class="route-link" data-mission="${id}" title="${escapeText(requirement)}" disabled>${inside}</button></li>`;
   }
   return `<li><a href="${editorPath(id)}" class="route-link" data-mission="${id}" data-destination="${id}" data-completed="${completed}">${inside}</a></li>`;
@@ -29,21 +29,28 @@ function missionTile(progress, id) {
 
 function updateNavigation(progress) {
   const activeElement = document.activeElement?.dataset?.destination;
+  const firstLoop = missionById('repeter-bloc').index;
+  const firstVariable = missionById('creer-variable').index;
   const firstProgram = missionById('choisir-touche').index;
-  const firstRule = missionById('premier-si').index;
-  const firstCounter = missionById('creer-variable').index;
+  const firstRule = missionById('tester').index;
+  const firstCounter = missionById('compter').index;
   const chapterRows = (start, end) => missions.slice(start, end).map(mission => missionTile(progress, mission.id)).join('');
   const challenges = bonusMissions.map(mission => missionTile(progress, mission.id)).join('');
   const count = completedCoreCount(progress);
-  const workshopAvailable = count === missions.length;
+  const workshopAvailable = canOpenWorkshop(progress);
   const atelierInside = `<span class="route-node atelier-node" aria-hidden="true">${progress.project ? '✓' : '▥'}</span>
     <span class="route-label"><strong>Atelier final</strong><small>${workshopAvailable ? 'Crée ton jeu' : `Après les ${missions.length} missions`}</small></span>
     ${workshopAvailable ? '' : '<span class="route-lock" aria-hidden="true"></span>'}`;
   const atelier = workshopAvailable
     ? `<a class="route-link atelier-link" data-destination="atelier" href="${editorPath()}">${atelierInside}</a>`
     : `<button type="button" class="route-link atelier-link" disabled>${atelierInside}</button>`;
-  route.innerHTML = `<h2 class="route-title" id="intro-title">Premiers clics dans Scratch</h2>
-    <ol class="route-list intro-route-list" aria-labelledby="intro-title">${chapterRows(0, firstProgram)}</ol>
+  route.innerHTML = `<h2 class="route-title" id="intro-title">Découverte de Scratch</h2>
+    <h3 class="discovery-topic" id="first-clicks-title">Premiers clics</h3>
+    <ol class="route-list intro-route-list" aria-labelledby="first-clicks-title">${chapterRows(0, firstLoop)}</ol>
+    <h3 class="discovery-topic" id="discovery-loops-title">Boucles et conditions</h3>
+    <ol class="route-list intro-route-list" start="${firstLoop + 1}" aria-labelledby="discovery-loops-title">${chapterRows(firstLoop, firstVariable)}</ol>
+    <h3 class="discovery-topic" id="discovery-variables-title">Variables et calculs</h3>
+    <ol class="route-list intro-route-list" start="${firstVariable + 1}" aria-labelledby="discovery-variables-title">${chapterRows(firstVariable, firstProgram)}</ol>
     <h2 class="route-title" id="motion-title">Anime le carré</h2>
     <ol class="route-list motion-route-list" start="${firstProgram + 1}" aria-labelledby="motion-title">${chapterRows(firstProgram, firstRule)}</ol>
     <h2 class="route-title" id="rules-title">Construis les règles du jeu</h2>
@@ -61,7 +68,7 @@ function updateNavigation(progress) {
     <strong>${count}/${missions.length} validées</strong>`;
 }
 
-function renderHome(progress) {
+function renderHome(progress, blocked) {
   const next = nextCoreMission(progress);
   const destination = editorPath(next?.id);
   const action = next ? (completedCoreCount(progress) ? 'Reprendre le parcours' : 'Commencer le parcours') : 'Ouvrir mon atelier';
@@ -69,7 +76,9 @@ function renderHome(progress) {
     <div class="home-copy">
       <p class="eyebrow">Ton premier jeu Scratch</p>
       <h1 id="home-title">Code ton jeu<br><em>d’obstacles.</em></h1>
-      <p class="intro-text">Découvre Scratch avec quatre missions courtes. Lance ton premier projet, essaie les blocs, puis apprends à programmer ton jeu d’obstacles.</p>
+      ${blocked
+        ? '<p class="intro-text" role="status">Valide les missions dans l’ordre pour continuer.</p>'
+        : '<p class="intro-text">Découvre Scratch avec des missions courtes. Lance un projet, assemble tes premiers blocs, puis programme ton jeu d’obstacles.</p>'}
       <a class="btn primary home-action" href="${destination}">${action}</a>
     </div>
     <div class="preview-console">
@@ -184,14 +193,16 @@ function navigate(focusContent = false) {
   const progress = readProgress();
   const view = location.hash.slice(1) || 'accueil';
   const mission = view.startsWith('mission/') ? missionById(view.slice(8)) : null;
+  const workshop = view === 'atelier';
   teardown?.();
-  if ((mission && canOpen(progress, mission)) || (view === 'atelier' && completedCoreCount(progress) === missions.length)) {
+  if ((mission && canOpen(progress, mission)) || (workshop && canOpenWorkshop(progress))) {
     location.replace(editorPath(mission?.id));
     return;
   }
+  const blocked = view === 'mission-verrouillee' || workshop || view.startsWith('mission/');
   if (view !== 'accueil' && view !== 'defis') history.replaceState(null, '', '#accueil');
   updateNavigation(progress);
-  teardown = renderHome(progress);
+  teardown = renderHome(progress, blocked);
   if (view === 'defis') {
     const challenges = document.querySelector('#defis');
     challenges.focus({preventScroll: true});

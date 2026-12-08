@@ -1,4 +1,4 @@
-import { beginnerMovementAmount } from './mission-validation.js';
+import { beginnerMovementAmount } from './mission-validation.js?v=33.0';
 
 const MOVEMENT_ATTEMPTS = {
   'essayer-bloc': 10,

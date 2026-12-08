@@ -7,15 +7,75 @@ export const missions = [
   },
   {
     id: 'essayer-bloc', title: 'Essaie un bloc', topic: 'Déplacer un bloc', intro: true,
-    subtitle: 'À gauche, glisse « avancer de 10 pas » de Mouvement vers la zone vide au milieu. Clique sur le bloc posé.',
+    subtitle: 'Prends le bloc bleu « avancer de 10 pas » à gauche. Glisse-le au milieu, puis clique dessus.',
   },
   {
     id: 'changer-valeur', title: 'Change le nombre', topic: 'Modifier un bloc', intro: true,
-    subtitle: 'Clique sur 10, écris 30 et appuie sur Entrée. Clique sur la partie bleue du bloc pour l’essayer.',
+    subtitle: 'Dans le bloc au milieu, remplace 10 par 30 et appuie sur Entrée. Clique sur le bloc bleu pour l’essayer.',
   },
   {
     id: 'premier-script', title: 'Crée ton premier programme', topic: 'Assembler les blocs', intro: true,
     subtitle: 'Glisse le bloc bleu sous le bloc jaune, puis clique sur le drapeau vert pour lancer ton programme.',
+  },
+  {
+    id: 'parler-carre', title: 'Fais parler le carré', topic: 'Modifier un texte', intro: true,
+    subtitle: 'Dans le bloc violet, remplace « Bonjour ! » par « Salut ! ». Clique sur le bloc pour voir la bulle.',
+  },
+  {
+    id: 'ajouter-bloc', title: 'Ajoute un bloc d’Apparence', topic: 'Trouver un bloc', intro: true,
+    subtitle: 'À gauche, clique sur Apparence. Glisse « dire … pendant … secondes » sous le dernier bloc bleu. Clique sur le drapeau vert.',
+  },
+  {
+    id: 'marquer-pause', title: 'Ajoute une pause', topic: 'Insérer un bloc', intro: true,
+    subtitle: 'Glisse le bloc orange « attendre » entre les deux blocs « avancer ». Clique sur le drapeau vert et observe la pause.',
+  },
+  {
+    id: 'enlever-bloc', title: 'Enlève le bloc de trop', topic: 'Supprimer un bloc', intro: true,
+    subtitle: 'Fais un clic droit sur « avancer de −30 pas » et choisis « Supprimer le bloc ». Essaie avec le drapeau vert.',
+  },
+  {
+    id: 'repeter-bloc', title: 'Répète un mouvement', topic: 'Répéter 4 fois', intro: true,
+    subtitle: 'Glisse le bloc bleu dans « répéter 4 fois », juste au-dessus de « attendre ». Lance le drapeau vert.',
+  },
+  {
+    id: 'decouverte-toujours', title: 'Avance en continu', topic: 'Répéter indéfiniment', intro: true,
+    subtitle: 'Glisse « avancer de 20 pas » dans « répéter indéfiniment ». Clique sur le drapeau vert, puis sur le bouton rouge pour arrêter le carré.',
+  },
+  {
+    id: 'decouverte-jusqua', title: 'Avance jusqu’au bord', topic: 'Répéter jusqu’à ce que', intro: true,
+    subtitle: 'Glisse « touche le bord ? » dans le trou après « répéter jusqu’à ce que ». Clique sur le drapeau vert.',
+  },
+  {
+    id: 'premier-si', title: 'Essaie une condition', topic: 'Si… alors', intro: true,
+    subtitle: 'Glisse le bloc bleu dans le bloc orange « si ». Essaie Espace au sol, puis après avoir appuyé sur flèche haut.',
+  },
+  {
+    id: 'decouverte-si-sinon', title: 'Fais parler le carré selon sa position', topic: 'Si… sinon', intro: true,
+    subtitle: 'Glisse « Au sol » sous « alors » et « En l’air » sous « sinon ». Teste Espace au sol puis en l’air.',
+  },
+  {
+    id: 'decouverte-et', title: 'Réunis deux conditions', topic: 'Opérateur ET', intro: true,
+    subtitle: 'Emboîte les deux tests dans « et ». Essaie Flèche droite puis Espace. Appuie aussi sur Flèche haut et réessaie Espace.',
+  },
+  {
+    id: 'decouverte-ou', title: 'Valide avec l’une des conditions', topic: 'Opérateur OU', intro: true,
+    subtitle: 'Emboîte les deux tests dans « ou ». Le carré doit dire « Bravo ! » si tu utilises flèche droite ou flèche haut, puis Espace.',
+  },
+  {
+    id: 'creer-variable', title: 'Crée le compteur de sauts', topic: 'Première variable', intro: true,
+    subtitle: 'À gauche, clique sur Variables, puis sur « Créer une variable ». Nomme-la Sauts et choisis « Pour tous les sprites ».',
+  },
+  {
+    id: 'decouverte-variable', title: 'Fais évoluer le compteur', topic: 'Initialiser et incrémenter', intro: true,
+    subtitle: 'Branche « mettre Sauts à 0 » sous le drapeau et « ajouter 1 à Sauts » sous Espace. Vérifie le compteur sur la scène.',
+  },
+  {
+    id: 'decouverte-total', title: 'Additionne les pièces et le bonus', topic: 'Additionner deux variables', intro: true,
+    subtitle: 'Glisse Pièces et Bonus dans « + ». Place le calcul dans « mettre Score à » sous Espace, puis essaie la touche.',
+  },
+  {
+    id: 'decouverte-calcul', title: 'Double les points des sauts', topic: 'Multiplier une variable', intro: true,
+    subtitle: 'Glisse Sauts dans le bloc vert « 0 * 2 ». Place le calcul dans « mettre Score à » sous Espace, puis essaie la touche.',
   },
   {
     id: 'choisir-touche', title: 'Choisis la touche du carré', topic: 'Clavier', bridge: true,
@@ -38,16 +98,8 @@ export const missions = [
     subtitle: 'Ouvre Costumes pour voir les deux dessins. Dans Code, fais briller le carré un court instant avec Espace.',
   },
   {
-    id: 'repeter-bloc', title: 'Répète un mouvement', topic: 'Première boucle', bridge: true,
-    subtitle: 'Glisse le bloc bleu dans « répéter 4 fois », juste au-dessus de « attendre ». Lance le drapeau vert.',
-  },
-  {
     id: 'sauter', title: 'Fabrique le saut', topic: 'Boucles',
     subtitle: 'Change le nombre de répétitions dans les deux boucles. Le carré doit atteindre le repère puis revenir au sol.',
-  },
-  {
-    id: 'premier-si', title: 'Essaie une condition', topic: 'Si… alors', bridge: true,
-    subtitle: 'Glisse le bloc bleu dans le bloc orange « si ». Essaie Espace au sol, puis après avoir appuyé sur flèche haut.',
   },
   {
     id: 'tester', title: 'Autorise un seul saut', topic: 'Conditions',
@@ -64,10 +116,6 @@ export const missions = [
   {
     id: 'deboguer', title: 'Corrige la collision', topic: 'Débogage',
     subtitle: 'Lance le jeu. Change le test du carré pour que la partie s’arrête seulement quand il touche l’obstacle.',
-  },
-  {
-    id: 'creer-variable', title: 'Crée le compteur de sauts', topic: 'Première variable', bridge: true,
-    subtitle: 'À gauche, clique sur Variables, puis sur « Créer une variable ». Nomme-la Sauts et choisis « Pour tous les sprites ».',
   },
   {
     id: 'compter', title: 'Compte les sauts', topic: 'Variables',
@@ -109,6 +157,10 @@ const obstacleY = -102;
 const SPEED = {id: 'vitesse-variable', name: 'Vitesse'};
 const LIVES = {id: 'vies-variable', name: 'Vies'};
 const START_SIGNAL = {id: 'signal-depart', name: 'Départ'};
+const JUMPS = {id: 'sauts-variable', name: 'Sauts'};
+const COINS = {id: 'pieces-variable', name: 'Pièces'};
+const BONUS = {id: 'bonus-variable', name: 'Bonus'};
+const SCORE = {id: 'score-variable', name: 'Score'};
 const numberInput = (value, type = 4) => [1, [type, String(value)]];
 const variableField = ({id, name}) => ({VARIABLE: [name, id]});
 
@@ -133,8 +185,8 @@ function program(prefix) {
     return first;
   }
 
-  function top(id, y = 44) {
-    Object.assign(blocks[id], {topLevel: true, x: 38, y});
+  function top(id, y = 44, x = 38) {
+    Object.assign(blocks[id], {topLevel: true, x, y});
   }
 
   function attach(id, slot, block) {
@@ -148,9 +200,9 @@ function program(prefix) {
     return id;
   }
 
-  function touching(name) {
+  function touching(name, key) {
     const menu = add('sensing_touchingobjectmenu', undefined, {}, {TOUCHINGOBJECTMENU: [name, null]}, {shadow: true});
-    const id = add('sensing_touchingobject', undefined, {TOUCHINGOBJECTMENU: [1, menu]});
+    const id = add('sensing_touchingobject', key, {TOUCHINGOBJECTMENU: [1, menu]});
     blocks[menu].parent = id;
     return id;
   }
@@ -175,22 +227,29 @@ function program(prefix) {
   const changeY = (amount, key) => add('motion_changeyby', key, {DY: numberInput(amount)});
   const changeX = (amount, key) => add('motion_changexby', key, {DX: numberInput(amount)});
   const wait = (seconds, key) => add('control_wait', key, {DURATION: numberInput(seconds, 5)});
+  const say = (message, seconds, key) => add('looks_sayforsecs', key, {MESSAGE: [1, [10, message]], SECS: numberInput(seconds)});
 
   return {
-    blocks, chain, top, go, glide, moveSteps, changeY, changeX, wait, touching, useCostume,
-    compare: (type, axis, threshold) => compareReporter(type, add(`motion_${axis}position`), threshold),
+    blocks, chain, top, go, glide, moveSteps, changeY, changeX, wait, say, touching, useCostume,
+    compare: (type, axis, threshold, key) => compareReporter(type, add(`motion_${axis}position`), threshold, key),
     compareVariable: (type, variable, threshold, key) => compareReporter(type, add('data_variable', undefined, {}, variableField(variable)), threshold, key),
+    setX: (x, key) => add('motion_setx', key, {X: numberInput(x)}),
+    setY: (y, key) => add('motion_sety', key, {Y: numberInput(y)}),
     flag: () => add('event_whenflagclicked', 'flag'),
     key: key => add('event_whenkeypressed', key.length === 1 ? `key-${key}` : key.replaceAll(' ', '-'), {}, {KEY_OPTION: [key, null]}),
     send: ({id, name}, key) => add('event_broadcast', key, {BROADCAST_INPUT: [1, [11, name, id]]}),
     receive: ({id, name}, key) => add('event_whenbroadcastreceived', key, {}, {BROADCAST_OPTION: [name, id]}),
     setVariable: (variable, value, key) => add('data_setvariableto', key, {VALUE: numberInput(value, 10)}, variableField(variable)),
     changeVariable: (variable, amount, key) => add('data_changevariableby', key, {VALUE: numberInput(amount)}, variableField(variable)),
+    variable: (variable, key) => add('data_variable', key, {}, variableField(variable)),
+    arithmetic: (type, second, key) => add(`operator_${type}`, key, {NUM1: numberInput(0), NUM2: numberInput(second)}),
+    logic: (type, key) => add(`operator_${type}`, key),
     repeat: (count, body, key) => structure('control_repeat', key, {TIMES: numberInput(count, 6)}, null, body),
     until: (test, body, key) => structure('control_repeat_until', key, {}, test, body),
     waitUntil: (test, key) => structure('control_wait_until', key, {}, test),
     forever: (body, key) => structure('control_forever', key, {}, null, body),
     when: (test, body, key) => structure('control_if', key, {}, test, body),
+    whenElse: (test, key) => structure('control_if_else', key, {}, test),
     not(test) {
       const id = add('operator_not');
       attach(id, 'OPERAND', test);
@@ -224,6 +283,16 @@ function coordinateMonitor(spriteName, axis, value, y = 7) {
   };
 }
 
+function prepareLogicDiscovery(cube, operation) {
+  const condition = cube.when(cube.logic(operation, 'logique'), cube.say('Bravo !', 1, 'bravo'), 'choix');
+  cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart')));
+  cube.top(cube.chain(cube.key('space'), condition), 178);
+  cube.top(cube.compare('equals', 'x', -60, 'test-x'), 414);
+  cube.top(cube.compare('equals', 'y', -52, 'test-y'), 482);
+  cube.top(cube.chain(cube.key('right arrow'), cube.setX(-60, 'a-droite')), 567);
+  cube.top(cube.chain(cube.key('up arrow'), cube.setY(-52, 'en-air')), 710);
+}
+
 const setups = {
   'lancer-scratch'(cube) {
     const crossing = cube.chain(cube.glide(2, 145, ground, 'droite'), cube.glide(2, cubeX, ground, 'gauche'));
@@ -236,6 +305,70 @@ const setups = {
   'premier-script'(cube) {
     cube.top(cube.flag());
     cube.top(cube.moveSteps(30, 'avance'), 171);
+  },
+  'parler-carre'(cube) {
+    cube.top(cube.say('Bonjour !', 2, 'message'));
+  },
+  'ajouter-bloc'(cube) {
+    cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart'), cube.moveSteps(30, 'avance')));
+  },
+  'marquer-pause'(cube) {
+    cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart'), cube.moveSteps(30, 'avance'), cube.moveSteps(30, 'avance-encore')));
+    cube.top(cube.wait(1, 'pause'), 276);
+  },
+  'enlever-bloc'(cube) {
+    cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart'), cube.moveSteps(30, 'avance'), cube.moveSteps(-30, 'recul')));
+  },
+  'decouverte-toujours'(cube) {
+    const reset = cube.when(cube.touching('_edge_'), cube.go(cubeX, ground, 'retour'), 'au-bord');
+    const repetition = cube.forever(cube.chain(cube.wait(.25, 'pause'), reset), 'boucle');
+    cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart'), repetition));
+    cube.top(cube.moveSteps(20, 'avance'), 463);
+  },
+  'decouverte-jusqua'(cube) {
+    const movement = cube.chain(cube.moveSteps(20, 'avance'), cube.wait(.12, 'pause'));
+    const repetition = cube.until(null, movement, 'boucle');
+    cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart'), repetition));
+    cube.top(cube.touching('_edge_', 'bord'), 390);
+  },
+  'decouverte-si-sinon'(cube) {
+    const choice = cube.whenElse(cube.compare('equals', 'y', ground), 'choix');
+    cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart')));
+    cube.top(cube.chain(cube.key('space'), choice), 183);
+    cube.top(cube.say('Au sol', 1, 'sol'), 491);
+    cube.top(cube.say('En l’air', 1, 'air'), 567);
+    cube.top(cube.chain(cube.key('up arrow'), cube.setY(-52, 'en-air')), 658);
+  },
+  'decouverte-et'(cube) {
+    prepareLogicDiscovery(cube, 'and');
+  },
+  'decouverte-ou'(cube) {
+    prepareLogicDiscovery(cube, 'or');
+  },
+  'decouverte-variable'(cube) {
+    cube.top(cube.flag());
+    cube.top(cube.setVariable(JUMPS, 0, 'remise-zero'), 143);
+    cube.top(cube.key('space'), 245);
+    cube.top(cube.changeVariable(JUMPS, 1, 'increment'), 337);
+  },
+  'decouverte-total'(cube) {
+    const setCoins = cube.setVariable(COINS, 3, 'init-pieces');
+    const setBonus = cube.setVariable(BONUS, 2, 'init-bonus');
+    cube.top(cube.chain(cube.flag(), setCoins, setBonus, cube.setVariable(SCORE, 0, 'init-score')));
+    cube.top(cube.chain(cube.key('space'), cube.setVariable(SCORE, 0, 'score')), 282);
+    cube.top(cube.arithmetic('add', 0, 'somme'), 435);
+    cube.top(cube.variable(COINS, 'pieces'), 505);
+    cube.top(cube.variable(BONUS, 'bonus'), 505, 163);
+    cube.top(cube.chain(cube.key('d'), cube.changeVariable(COINS, 1, 'plus-piece')), 593);
+    cube.top(cube.chain(cube.key('b'), cube.changeVariable(BONUS, 1, 'plus-bonus')), 735);
+  },
+  'decouverte-calcul'(cube) {
+    const setJumps = cube.setVariable(JUMPS, 3, 'init-sauts');
+    cube.top(cube.chain(cube.flag(), setJumps, cube.setVariable(SCORE, 0, 'init-score')));
+    cube.top(cube.chain(cube.key('space'), cube.setVariable(SCORE, 0, 'score')), 234);
+    cube.top(cube.arithmetic('multiply', 2, 'double'), 386);
+    cube.top(cube.variable(JUMPS, 'sauts'), 386, 201);
+    cube.top(cube.chain(cube.key('d'), cube.changeVariable(JUMPS, 1, 'plus-saut')), 480);
   },
   'choisir-touche'(cube) {
     cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart')));
@@ -347,7 +480,13 @@ const setups = {
 
 const practiceMissions = [...missions, ...bonusMissions];
 const coordinateMissions = ['declencher', 'ordonner', 'sauter', 'tester', 'double-commande'];
-const startingVariables = {vitesse: [SPEED, -4], vies: [LIVES, 1]};
+const startingVariables = {
+  vitesse: [[SPEED, -4]],
+  vies: [[LIVES, 1]],
+  'decouverte-variable': [[JUMPS, 3]],
+  'decouverte-total': [[COINS, 3], [BONUS, 2], [SCORE, 0]],
+  'decouverte-calcul': [[JUMPS, 3], [SCORE, 0]],
+};
 
 export function createMissionProject(id) {
   const mission = practiceMissions.find(mission => mission.id === id);
@@ -366,15 +505,19 @@ export function createMissionProject(id) {
 
   const monitors = [];
   if (coordinateMissions.includes(id)) monitors.push(coordinateMonitor('Carré', 'y', states.cube?.y ?? ground));
-  if (id === 'positionner') monitors.push(coordinateMonitor('Carré', 'x', cubeX), coordinateMonitor('Carré', 'y', ground, 39));
+  if (['positionner', 'decouverte-et', 'decouverte-ou'].includes(id)) {
+    monitors.push(coordinateMonitor('Carré', 'x', cubeX), coordinateMonitor('Carré', 'y', ground, 39));
+  }
   if (['defiler', 'recommencer'].includes(id)) monitors.push(coordinateMonitor('Obstacle', 'x', obstacleX));
-  if (Object.hasOwn(startingVariables, id)) {
-    const [variable, value] = startingVariables[id];
-    states.stage = {variables: {[variable.id]: [variable.name, value]}};
-    monitors.push({
-      id: variable.id, opcode: 'data_variable', spriteName: null, mode: 'default', params: {VARIABLE: variable.name},
-      value, visible: true, x: 7, y: 7, width: 0, height: 0, sliderMin: 0, sliderMax: 100, isDiscrete: true,
-    });
+  const variables = startingVariables[id];
+  if (variables) {
+    states.stage = {variables: Object.fromEntries(variables.map(([{id, name}, value]) => [id, [name, value]]))};
+    for (const [index, [variable, value]] of variables.entries()) {
+      monitors.push({
+        id: variable.id, opcode: 'data_variable', spriteName: null, mode: 'default', params: {VARIABLE: variable.name},
+        value, visible: true, x: 7, y: 7 + index * 26, width: 0, height: 0, sliderMin: 0, sliderMax: 100, isDiscrete: true,
+      });
+    }
   }
 
   return packScratchProject({

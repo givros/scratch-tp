@@ -109,8 +109,9 @@ function traceProject(target, event, initial, facts = {}) {
     if (++frame >= contactFrames.length) throw EXIT_SCRIPT;
   }
 
-  function setVariable(id, value) {
-    writes.push({ id, previous: variables.get(id), value, frame });
+  function setVariable(block, value) {
+    const id = variableId(block);
+    writes.push({ id, previous: variables.get(id), value, frame, block });
     variables.set(id, value);
   }
 
@@ -184,7 +185,7 @@ function traceProject(target, event, initial, facts = {}) {
   function condition(block) {
     const reporter = input(target, block, 'CONDITION');
     const result = Boolean(evaluate(reporter));
-    tests.push({ result, x: state.x, y: state.y, step });
+    tests.push({ result, x: state.x, y: state.y, step, block, reporter });
     return result;
   }
 
@@ -224,10 +225,10 @@ function traceProject(target, event, initial, facts = {}) {
             nextFrame();
           }
           break;
-        case 'data_setvariableto': setVariable(variableId(block), read('VALUE')); break;
+        case 'data_setvariableto': setVariable(block, read('VALUE')); break;
         case 'data_changevariableby': {
           const id = variableId(block);
-          setVariable(id, scalar(variables.get(id)) + num('VALUE'));
+          setVariable(block, scalar(variables.get(id)) + num('VALUE'));
           break;
         }
         case 'control_repeat': {
@@ -276,7 +277,7 @@ function traceProject(target, event, initial, facts = {}) {
         case 'looks_say': case 'looks_sayforsecs': {
           const text = block.inputs?.MESSAGE ? String(read('MESSAGE')) : '';
           const seconds = block.opcode === 'looks_say' ? 0 : Math.max(0, num('SECS'));
-          speeches.push({ text, seconds });
+          speeches.push({ text, seconds, step });
           elapsed += seconds;
           break;
         }
@@ -656,6 +657,53 @@ function firstScript({ cube }, activity) {
   return pass('Le drapeau vert a lancé ton programme et le carré a avancé.');
 }
 
+function greet({ cube }) {
+  const saysHi = cube.blocks.getScripts().some(id => {
+    const block = cube.blocks.getBlock(id);
+    if (block?.opcode !== 'looks_sayforsecs') return false;
+    const message = input(cube, block, 'MESSAGE');
+    const seconds = input(cube, block, 'SECS');
+    const greeting = String(message && field(message, 'TEXT')).trim().toLowerCase().replace(/[\s.!?]+$/, '');
+    return greeting === 'salut' && scalar(seconds && field(seconds, 'NUM')) > 0;
+  });
+  if (!saysHi) return retry('Clique sur « Bonjour ! » dans le bloc violet et écris « Salut ! ».');
+  return pass('Le bloc violet contient « Salut ! ». Clique dessus pour voir la bulle.');
+}
+
+function traceFlagWalk(cube, advancesCount) {
+  const trace = traceProject(cube, 'flag', { x: 0, y: FLOOR });
+  const [reset, ...advances] = trace.moves;
+  const walks = trace.readable && reset && close(reset.x, START.x) && close(reset.y, FLOOR) &&
+    advances.length === advancesCount && advances.every(move => close(move.dx, 30) && close(move.dy, 0));
+  return { trace, advances, walks };
+}
+
+function addAppearanceBlock({ cube }) {
+  const { trace, advances, walks } = traceFlagWalk(cube, 1);
+  const speaksAfterMoving = walks && trace.speeches.some(({ text, seconds, step }) => (
+    step > advances[0].step && text.trim() && seconds >= 1.5 && seconds <= 2.5
+  ));
+  if (!speaksAfterMoving) return retry('Dans Apparence, glisse « dire … pendant 2 secondes » sous le bloc « avancer ».');
+  return pass('Au drapeau vert, le carré avance puis affiche son message.');
+}
+
+function insertPause({ cube }) {
+  const { trace, advances, walks } = traceFlagWalk(cube, 2);
+  const waitsBetweenMoves = walks && trace.waits.some(({ seconds, step }) => (
+    step > advances[0].step && step < advances[1].step && close(seconds, 1)
+  ));
+  if (!waitsBetweenMoves) return retry('Glisse « attendre 1 seconde » entre les deux blocs « avancer ».');
+  return pass('Le carré avance, attend une seconde, puis avance de nouveau.');
+}
+
+function removeExtraBlock({ cube }) {
+  const { walks } = traceFlagWalk(cube, 1);
+  if (!walks || cube.blocks.getBlock('enlever-bloc-carre-recul')) {
+    return retry('Fais un clic droit sur le dernier bloc « avancer de −30 pas » et supprime-le.');
+  }
+  return pass('Le carré avance de 30 pas et reste à sa nouvelle place.');
+}
+
 function chooseKey({ cube }) {
   const right = traceProject(cube, 'right arrow', START);
   const secondPress = traceProject(cube, 'right arrow', right.state);
@@ -682,6 +730,36 @@ function repeatBlock({ cube }) {
   return pass('La boucle fait avancer le carré de 20 pas, quatre fois.');
 }
 
+function continuousLoop({ cube }) {
+  const trace = traceProject(cube, 'flag', { x: 0, y: FLOOR }, { foreverTurns: 3 });
+  const reset = trace.moves[0];
+  const keepsMoving = trace.foreverLoops.some(turns => turns.length === 3 && turns.every(({ start, end }) => {
+    const movement = trace.moves[start];
+    return end === start + 1 && close(movement.dx, 20) && close(movement.dy, 0);
+  }));
+  if (!trace.readable || !reset || !close(reset.x, START.x) || !keepsMoving) {
+    return retry('Glisse « avancer de 20 pas » à l’intérieur de « répéter indéfiniment », avec le bloc d’attente.');
+  }
+  return pass('Le carré avance de 20 pas à chaque tour. Cette boucle recommence jusqu’à ce que tu arrêtes le programme.');
+}
+
+function repeatToEdge({ cube }) {
+  const trace = traceProject(cube, 'flag', { x: 0, y: FLOOR });
+  const edgeTests = trace.tests.filter(({ block, reporter }) => {
+    if (block.opcode !== 'control_repeat_until' || reporter?.opcode !== 'sensing_touchingobject') return false;
+    const menu = input(cube, reporter, 'TOUCHINGOBJECTMENU');
+    return menu && field(menu, 'TOUCHINGOBJECTMENU') === '_edge_';
+  });
+  const [reset, ...moves] = trace.moves;
+  const last = edgeTests.at(-1);
+  const reachesEdge = trace.readable && reset && close(reset.x, START.x) && close(reset.y, FLOOR) &&
+    moves.length > 1 && moves.every(move => close(move.dx, 20) && close(move.dy, 0)) &&
+    edgeTests.length === moves.length + 1 && edgeTests.slice(0, -1).every(test => !test.result) &&
+    last?.result && last.x >= 224 && close(last.x, trace.state.x) && close(last.y, trace.state.y);
+  if (!reachesEdge) return retry('Emboîte « touche le bord ? » dans le trou de « répéter jusqu’à ce que ». Garde le déplacement dans la boucle.');
+  return pass('Le carré avance tant qu’il ne touche pas le bord. Dès que le capteur détecte le bord, la boucle s’arrête.');
+}
+
 function firstCondition({ cube }) {
   const ground = traceProject(cube, 'space', START);
   const risesAtGround = ground.readable && ground.tests.some(test => test.result) &&
@@ -697,11 +775,97 @@ function firstCondition({ cube }) {
   return pass('Grâce à la condition, Espace fait monter le carré seulement depuis le sol.');
 }
 
+function textWords(value) {
+  return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+function choiceOfMessage({ cube }) {
+  const says = (y, expected, branch) => {
+    const trace = traceProject(cube, 'space', { ...START, y });
+    const words = trace.speeches.map(speech => textWords(speech.text)).filter(Boolean);
+    return trace.readable && trace.tests.some(test => test.block.opcode === 'control_if_else' && test.result === branch) &&
+      words.length === 1 && words[0] === expected;
+  };
+  if (!says(FLOOR, 'au sol', true)) return retry('Place « dire Au sol » dans la première ouverture, juste sous « si ».');
+  if (!says(-52, 'en l air', false)) return retry('Place « dire En l’air » dans la deuxième ouverture, sous « sinon ».');
+  return pass('Espace affiche « Au sol » quand le test est vrai, et « En l’air » quand il est faux.');
+}
+
+function combineTests({ cube }, operator) {
+  const bothNeeded = operator === 'and';
+  const name = bothNeeded ? 'et' : 'ou';
+  const cases = [
+    { ...START, expected: false },
+    { ...START, x: -60, expected: !bothNeeded },
+    { ...START, y: -52, expected: !bothNeeded },
+    { x: -60, y: -52, expected: true },
+  ];
+  const combines = cases.every(({ x, y, expected }) => {
+    const trace = traceProject(cube, 'space', { x, y });
+    const messages = trace.speeches.map(speech => textWords(speech.text)).filter(Boolean);
+    const test = trace.tests.find(({ reporter }) => reporter?.opcode === `operator_${operator}`);
+    return trace.readable && test?.result === expected &&
+      (expected ? messages.length === 1 && messages[0] === 'bravo' : messages.length === 0);
+  });
+  if (!combines) return retry(`Emboîte les deux blocs verts de comparaison dans les deux ouvertures du bloc « ${name} ». Essaie avec Espace.`);
+  return pass(bothNeeded ? 'Avec « et », le carré dit « Bravo ! » quand les deux tests sont vrais.' :
+    'Avec « ou », le carré dit « Bravo ! » dès qu’au moins un des deux tests est vrai.');
+}
+
 function createCounter({ stage }) {
   if (!globalVariable(stage, ['sauts'])) {
     return retry('Dans Variables, clique sur « Créer une variable ». Nomme-la Sauts et choisis « Pour tous les sprites ».');
   }
   return pass('La variable Sauts est créée. Tous les personnages peuvent l’utiliser.');
+}
+
+function changeCounter({ cube, stage }) {
+  const counter = globalVariable(stage, ['sauts']);
+  if (!counter) return retry('Garde la variable Sauts pour remettre le compteur à zéro et l’augmenter.');
+  const { id } = counter;
+  const writesValue = (event, initial, expected, opcode) => {
+    const trace = traceProject(cube, event, START, { variables: { [id]: initial } });
+    const writes = trace.writes.filter(write => write.id === id);
+    return trace.readable && writes.length === 1 && writes[0].block.opcode === opcode && variableEquals(trace, id, expected);
+  };
+  const reset = writesValue('flag', 3, 0, 'data_setvariableto');
+  const counts = [0, 3].every(value => writesValue('space', value, value + 1, 'data_changevariableby'));
+  const goals = [reset, counts];
+  if (!reset) return retry('Emboîte « mettre Sauts à 0 » sous le drapeau vert.', goals);
+  if (!counts) return retry('Emboîte « ajouter 1 à Sauts » sous « quand la touche espace est pressée ».', goals);
+  return pass('Le drapeau remet Sauts à zéro. Chaque appui sur Espace ajoute 1 au compteur.');
+}
+
+function writesCalculatedScore(cube, score, operator, variables, result) {
+  const trace = traceProject(cube, 'space', START, { variables });
+  if (!trace.readable || !variableEquals(trace, score, result)) return false;
+  const write = trace.writes.filter(write => write.id === score).at(-1);
+  if (write?.block.opcode !== 'data_setvariableto') return false;
+  const formula = input(cube, write.block, 'VALUE');
+  if (formula?.opcode !== operator) return false;
+  const operands = ['NUM1', 'NUM2'].map(slot => input(cube, formula, slot));
+  return Object.keys(variables).every(id => operands.some(block => block?.opcode === 'data_variable' && variableId(block) === id));
+}
+
+function calculateTotal({ cube, stage }) {
+  const coins = globalVariable(stage, ['pièces', 'pieces']);
+  const bonus = globalVariable(stage, ['bonus']);
+  const score = globalVariable(stage, ['score']);
+  if (!coins || !bonus || !score) return retry('Garde les variables Pièces, Bonus et Score.');
+  const sums = [[3, 2], [4, 2], [3, 5]].every(([amount, extra]) =>
+    writesCalculatedScore(cube, score.id, 'operator_add', { [coins.id]: amount, [bonus.id]: extra }, amount + extra));
+  if (!sums) return retry('Glisse Pièces et Bonus dans le bloc « + ». Emboîte ensuite le calcul dans « mettre Score à ».');
+  return pass('Sur Espace, Score prend le total des Pièces et du Bonus. Le calcul s’adapte quand l’une des variables change.');
+}
+
+function doubleScore({ cube, stage }) {
+  const jumps = globalVariable(stage, ['sauts']);
+  const score = globalVariable(stage, ['score']);
+  if (!jumps || !score) return retry('Garde les variables Sauts et Score.');
+  const doubles = [0, 3, 4].every(value =>
+    writesCalculatedScore(cube, score.id, 'operator_multiply', { [jumps.id]: value }, value * 2));
+  if (!doubles) return retry('Glisse Sauts dans le bloc vert « 0 * 2 ». Emboîte le calcul dans « mettre Score à » sous la touche Espace.');
+  return pass('Sur Espace, Score prend le double de Sauts, même si Sauts change.');
 }
 
 function sendFirstMessage({ cube, obstacle, stage }) {
@@ -723,6 +887,18 @@ const CHECKS = {
   'essayer-bloc': { check: (characters, activity) => tryMovement(characters, activity, 10) },
   'changer-valeur': { check: (characters, activity) => tryMovement(characters, activity, 30) },
   'premier-script': { check: firstScript },
+  'parler-carre': { check: greet, goalCount: 1 },
+  'ajouter-bloc': { check: addAppearanceBlock, goalCount: 1 },
+  'marquer-pause': { check: insertPause, goalCount: 1 },
+  'enlever-bloc': { check: removeExtraBlock, goalCount: 1 },
+  'decouverte-toujours': { check: continuousLoop, goalCount: 1 },
+  'decouverte-jusqua': { check: repeatToEdge, goalCount: 1 },
+  'decouverte-si-sinon': { check: choiceOfMessage, goalCount: 1 },
+  'decouverte-et': { check: characters => combineTests(characters, 'and'), goalCount: 1 },
+  'decouverte-ou': { check: characters => combineTests(characters, 'or'), goalCount: 1 },
+  'decouverte-variable': { check: changeCounter },
+  'decouverte-total': { check: calculateTotal, goalCount: 1 },
+  'decouverte-calcul': { check: doubleScore, goalCount: 1 },
   'choisir-touche': { check: chooseKey, goalCount: 1 },
   declencher: { check: launch },
   positionner: { check: placeCube },

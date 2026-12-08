@@ -1,9 +1,9 @@
-import { canOpen, completeMission, editorPath, missionById, missions, nextCoreMission, readProgress } from './course.js';
-import { trackBeginnerActivity } from './beginner-activity.js';
-import { missionBriefs } from './lesson-guides.js';
+import { canOpen, canOpenWorkshop, completeMission, editorPath, missionById, missions, nextCoreMission, readProgress } from './course.js?v=33.0';
+import { trackBeginnerActivity } from './beginner-activity.js?v=33.0';
+import { missionBriefs } from './lesson-guides.js?v=33.0';
 import { mountMissionHud } from './mission-hud.js';
-import { createMissionProject } from './mission-projects.js';
-import { inspectWorkshopGoals, validateMission } from './mission-validation.js';
+import { createMissionProject } from './mission-projects.js?v=33.0';
+import { inspectWorkshopGoals, validateMission } from './mission-validation.js?v=33.0';
 import { mountPaneLayout, notifyScratchResize } from './pane-layout.js';
 import { exportScratch } from './scratch.js';
 import { mountScratchGui } from './vendor/scratch-gui/host.js';
@@ -15,7 +15,7 @@ const requestedMission = new URLSearchParams(location.search).get('mission');
 const mission = missionById(requestedMission);
 const brief = missionBriefs[mission?.id ?? 'atelier'];
 const progress = readProgress();
-const accessAllowed = requestedMission === null || (mission && canOpen(progress, mission));
+const accessAllowed = hasAccess(progress);
 const slot = mission ? `mission:${mission.id}` : 'jeu-de-saut';
 const ACTORS = { cube: 'Carré', obstacle: 'Obstacle' };
 const LEGACY_BLOCKS = new Set([
@@ -50,9 +50,20 @@ let dirty = false;
 let missionHud;
 let goalTimer;
 let beginnerActivity;
+let departurePrompt;
+
+function hasAccess(currentProgress) {
+  if (requestedMission === null) return canOpenWorkshop(currentProgress);
+  return Boolean(mission && canOpen(currentProgress, mission));
+}
+
+function returnToCourse() {
+  location.replace('./#mission-verrouillee');
+}
 
 function showMissionResult(message, kind = '') {
   result.dataset.kind = kind;
+  delete result.dataset.retry;
   result.textContent = message;
   result.hidden = !message;
 }
@@ -330,6 +341,7 @@ function changed() {
 
 function showGoals(checks = []) {
   missionHud.update(checks);
+  if (result.dataset.retry && checks.length && checks.every(Boolean)) showMissionResult('');
   if (mission?.intro || mission?.bridge) {
     const pending = brief.goals.find((_, index) => !checks[index]);
     container.dataset.beginnerCue = pending?.cue ?? '';
@@ -411,11 +423,19 @@ async function initialise() {
 async function leaveEditor(event) {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const link = event.currentTarget;
-  if (!dirty && !saveTask) return;
+  const advancing = link === next;
+  if (!advancing && !dirty && !saveTask) return;
   event.preventDefault();
   if (link.getAttribute('aria-disabled') === 'true') return;
   link.setAttribute('aria-disabled', 'true');
   await flush();
+  if (advancing && status.dataset.kind === 'success') {
+    // Scratch keeps its own changed flag after the local draft has been saved.
+    departurePrompt = window.onbeforeunload;
+    window.onbeforeunload = null;
+  } else if (advancing) {
+    link.removeAttribute('aria-disabled');
+  }
   location.assign(link.href);
 }
 
@@ -424,11 +444,21 @@ next.addEventListener('click', leaveEditor);
 spriteSelect.addEventListener('change', () => vm.setEditingTarget(spriteSelect.value));
 window.addEventListener('pageshow', event => {
   if (!event.persisted) return;
+  if (!hasAccess(readProgress())) {
+    returnToCourse();
+    return;
+  }
+  if (departurePrompt && !window.onbeforeunload) window.onbeforeunload = departurePrompt;
+  departurePrompt = undefined;
   back.removeAttribute('aria-disabled');
   next.removeAttribute('aria-disabled');
 });
 
 check.addEventListener('click', async () => {
+  if (!hasAccess(readProgress())) {
+    returnToCourse();
+    return;
+  }
   check.disabled = true;
   reset.disabled = true;
   showMissionResult('Vérification de la mission…');
@@ -436,11 +466,12 @@ check.addEventListener('click', async () => {
     const outcome = await validateMission(vm, mission.id, beginnerActivity?.facts);
     showGoals(outcome.goals);
     if (outcome.passed && !completeMission(mission.id)) {
-      showMissionResult('Mission réussie. Le navigateur a bloqué l’enregistrement de ta progression.', 'error');
+      showMissionResult('Mission réussie, mais la validation n’a pas pu être enregistrée.', 'error');
       return;
     }
     showMissionResult(outcome.message, outcome.passed ? 'success' : 'error');
     if (outcome.passed) showAdvance(readProgress());
+    else result.dataset.retry = 'true';
   } catch {
     showMissionResult('Vérification indisponible. Réessaie ou recharge la page.', 'error');
   } finally {
@@ -478,7 +509,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 if (!accessAllowed) {
-  location.replace(back.href);
+  returnToCourse();
 } else {
   showMissionHeader();
   const objective = mission?.subtitle ?? 'Programme un jeu où le carré saute et évite l’obstacle.';
