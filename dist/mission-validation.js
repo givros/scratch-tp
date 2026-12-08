@@ -8,7 +8,7 @@ const STOP_GAME = Symbol('stop all');
 const UNREADABLE = Symbol('unreadable block');
 
 const pass = message => ({ passed: true, message });
-const retry = message => ({ passed: false, message });
+const retry = (message, goals) => ({ passed: false, message, goals });
 const close = (a, b) => Math.abs(a - b) < 0.00001;
 const field = (block, name) => block.fields?.[name]?.value;
 const costumeNames = target => (target.getCostumes?.() ?? target.sprite?.costumes ?? []).map(costume => costume.name);
@@ -48,6 +48,12 @@ const variableId = block => block.fields?.VARIABLE?.id ?? field(block, 'VARIABLE
 function globalVariable(stage, names) {
   return Object.values(stage?.variables ?? {}).find(variable => (
     variable.type === '' && typeof variable.name === 'string' && names.includes(variable.name.trim().toLowerCase())
+  ));
+}
+
+function departureMessage(stage) {
+  return Object.values(stage?.variables ?? {}).find(variable => (
+    variable.type === 'broadcast_msg' && String(variable.name).trim().toLowerCase() === 'départ'
   ));
 }
 
@@ -304,16 +310,19 @@ function traceProject(target, event, initial, facts = {}) {
       break;
     }
   }
-  return { state, moves, waits, repetitions, tests, variables, speeches, appearances, broadcasts, foreverLoops, writes, stopped, stoppedFrame, readable, hats };
+  return { state, moves, waits, repetitions, tests, variables, speeches, appearances, broadcasts, foreverLoops, writes, stopped, stoppedFrame, readable, hats, elapsed };
 }
 
 function launch({ cube }) {
   const flag = traceProject(cube, 'flag', START);
   const space = traceProject(cube, 'space', START);
-  if (!flag.readable || !space.readable) return retry('Pour ce défi, relie le bloc qui monte le carré à un seul événement.');
-  if (flag.moves.some(move => !close(move.y, FLOOR))) return retry('Le drapeau fait monter le carré. C’est la touche Espace qui doit le déclencher.');
-  if (!space.hats.length || !space.moves.some(move => move.dy > 0)) return retry('Emboîte le bloc qui monte le carré sous « quand la touche espace est pressée ».');
-  if (!close(space.state.y, -60)) return retry('Le carré doit monter de 40 pas à partir du sol. Vérifie la valeur du déplacement.');
+  const spaceMoves = space.hats.length > 0 && space.moves.some(move => move.dy > 0);
+  const flagMoves = flag.moves.some(move => !close(move.y, FLOOR));
+  const goals = [space.readable && spaceMoves && close(space.state.y, -60), flag.readable && !flagMoves];
+  if (!flag.readable || !space.readable) return retry('Pour ce défi, relie le bloc qui monte le carré à un seul événement.', goals);
+  if (flagMoves) return retry('Le drapeau fait monter le carré. C’est la touche Espace qui doit le déclencher.', goals);
+  if (!spaceMoves) return retry('Emboîte le bloc qui monte le carré sous « quand la touche espace est pressée ».', goals);
+  if (!goals[0]) return retry('Le carré doit monter de 40 pas à partir du sol. Vérifie la valeur du déplacement.', goals);
   return pass('Espace fait monter le carré de 40 pas. Le drapeau ne déclenche pas la montée.');
 }
 
@@ -323,11 +332,13 @@ function order({ cube }) {
   if (!result.readable) return retry('Relie les trois blocs fournis au drapeau, dans l’ordre où ils doivent se lancer.');
   const placement = result.moves.find(move => close(move.y, FLOOR) && close(move.x, START.x));
   const rise = result.moves.find(move => placement && move.step > placement.step && close(move.y, -60) && close(move.x, START.x));
+  const pause = result.waits.some(wait => rise && wait.step > rise.step && close(wait.y, -60) && close(wait.seconds, 0.5));
+  const goals = [Boolean(placement && placement === result.moves[0]), Boolean(rise && pause && close(result.state.y, -60) && close(result.state.x, START.x))];
   if (!placement || !rise || !close(result.state.y, -60) || !close(result.state.x, START.x)) {
-    return retry('Place d’abord le carré au départ, puis fais-le monter de 40 pas. Un retour au départ après la montée efface son déplacement.');
+    return retry('Place d’abord le carré au départ, puis fais-le monter de 40 pas. Un retour au départ après la montée efface son déplacement.', goals);
   }
-  if (!result.waits.some(wait => wait.step > rise.step && close(wait.y, -60) && close(wait.seconds, 0.5))) {
-    return retry('Le carré monte bien. Place l’attente de 0,5 seconde après la montée.');
+  if (!pause) {
+    return retry('Le carré monte bien. Place l’attente de 0,5 seconde après la montée.', goals);
   }
   return pass('Le carré se place au départ, monte de 40 pas puis marque la pause en haut.');
 }
@@ -342,11 +353,14 @@ function jump({ cube }) {
   });
   const climbs = repeatsBy(1);
   const landings = repeatsBy(-1);
+  const reachesMarker = result.moves.some(move => move.y >= -36);
+  const returnsToFloor = close(result.state.y, FLOOR);
+  const goals = [climbs.length > 0 && reachesMarker, landings.length > 0 && returnsToFloor];
   if (!climbs.length || !landings.some(landing => climbs.some(climb => landing.start >= climb.end))) {
-    return retry('Utilise une boucle qui ajoute 8 à y pour la montée, puis une boucle qui enlève 8 à y pour la descente.');
+    return retry('Utilise une boucle qui ajoute 8 à y pour la montée, puis une boucle qui enlève 8 à y pour la descente.', goals);
   }
-  if (!result.moves.some(move => move.y >= -36)) return retry('Le saut est trop bas. Augmente le nombre de tours de la boucle de montée pour atteindre y = −36.');
-  if (!close(result.state.y, FLOOR)) return retry('Le carré atteint le repère. Règle la descente pour le ramener au sol, à y = −100.');
+  if (!reachesMarker) return retry('Le saut est trop bas. Augmente le nombre de tours de la boucle de montée pour atteindre y = −36.', goals);
+  if (!returnsToFloor) return retry('Le carré atteint le repère. Règle la descente pour le ramener au sol, à y = −100.', goals);
   return pass('Le carré atteint le repère puis revient au sol grâce aux deux boucles.');
 }
 
@@ -355,9 +369,13 @@ function oneJump({ cube }) {
   const air = [-99, -52].map(y => ({ y, trace: traceProject(cube, 'space', { ...START, y }) }));
   if (!ground.hats.length) return retry('Garde le test du saut sous « quand la touche espace est pressée ».');
   if (!ground.readable || air.some(({ trace }) => !trace.readable) || !ground.tests.length) return retry('Place le test dans un bloc « si » qui autorise ou bloque le saut.');
-  if (!ground.moves.some(move => move.y > FLOOR)) return retry('Ton test bloque le carré au sol. À cet endroit, y vaut −100.');
-  if (air.some(({ y, trace }) => trace.moves.some(move => !close(move.y, y)))) return retry('Le carré peut sauter en plein vol. Il doit rester à la même hauteur quand il est déjà en l’air.');
-  if (!close(ground.state.y, FLOOR)) return retry('Le saut démarre au sol. Il faut aussi terminer en revenant à y = −100.');
+  const rises = ground.moves.some(move => move.y > FLOOR);
+  const remainsInAir = air.every(({ y, trace }) => trace.moves.every(move => close(move.y, y)));
+  const lands = close(ground.state.y, FLOOR);
+  const goals = [rises && lands, remainsInAir];
+  if (!rises) return retry('Ton test bloque le carré au sol. À cet endroit, y vaut −100.', goals);
+  if (!remainsInAir) return retry('Le carré peut sauter en plein vol. Il doit rester à la même hauteur quand il est déjà en l’air.', goals);
+  if (!lands) return retry('Le saut démarre au sol. Il faut aussi terminer en revenant à y = −100.', goals);
   return pass('Au sol, Espace lance le saut. En l’air, le test empêche de sauter une deuxième fois.');
 }
 
@@ -369,9 +387,11 @@ function scroll({ obstacle }) {
   const offscreen = result.moves.findIndex(move => move.x < EXIT);
   if (offscreen < 0) return retry('Fais reculer l’obstacle dans la boucle jusqu’à ce que sa position x soit inférieure à −230.');
   const stride = result.moves.slice(0, offscreen + 1).filter(move => !close(move.dx, 0));
-  if (!stride.length || stride.some(move => move.dx < -8 || move.dx > -4)) return retry('Fais reculer l’obstacle de 4 à 8 pas à chaque tour, par exemple en ajoutant −6 à x.');
-  const returned = result.moves.slice(offscreen + 1).find(move => close(move.x, OBSTACLE_START.x) && close(move.y, OBSTACLE_START.y));
-  if (!returned) return retry('L’obstacle traverse bien la piste. Replace-le à droite, à x = 225 et y = −102, après la boucle.');
+  const stridesCorrectly = stride.length > 0 && stride.every(move => move.dx >= -8 && move.dx <= -4);
+  const returned = result.moves.slice(offscreen + 1).some(move => close(move.x, OBSTACLE_START.x) && close(move.y, OBSTACLE_START.y));
+  const goals = [stridesCorrectly, returned];
+  if (!stridesCorrectly) return retry('Fais reculer l’obstacle de 4 à 8 pas à chaque tour, par exemple en ajoutant −6 à x.', goals);
+  if (!returned) return retry('L’obstacle traverse bien la piste. Replace-le à droite, à x = 225 et y = −102, après la boucle.', goals);
   return pass('L’obstacle traverse vers la gauche et revient à droite après être sorti.');
 }
 
@@ -382,8 +402,9 @@ function debug({ cube, obstacle }) {
   const contact = traceProject(cube, 'flag', START, { contact: true, touchingName });
   const clear = traceProject(cube, 'flag', START, { contact: false, touchingName });
   if (!contact.hats.length) return retry('Garde le test de collision du carré dans le programme lancé par le drapeau.');
-  if (clear.stopped) return retry('Le jeu s’arrête alors que le carré ne touche rien. Remplace le test qui arrête la partie trop tôt.');
-  if (!contact.stopped) return retry(`Utilise « touche ${touchingName} ? » pour que le contact déclenche « stop tout ».`);
+  const goals = [clear.readable && !clear.stopped, contact.readable && contact.stopped];
+  if (clear.stopped) return retry('Le jeu s’arrête alors que le carré ne touche rien. Remplace le test qui arrête la partie trop tôt.', goals);
+  if (!contact.stopped) return retry(`Utilise « touche ${touchingName} ? » pour que le contact déclenche « stop tout ».`, goals);
   return pass('Le contact avec l’obstacle arrête la partie. Sans contact, elle continue.');
 }
 
@@ -393,26 +414,26 @@ function countJumps({ cube, stage }) {
   const { id } = counter;
   const variables = value => ({ variables: { [id]: value } });
   const flag = traceProject(cube, 'flag', { ...START, y: -52 }, variables(6));
-  if (!flag.readable || !variableEquals(flag, id, 0) || !close(flag.state.y, FLOOR)) {
-    return retry('Au drapeau vert, replace le carré au sol et remets Sauts à 0.');
-  }
   const first = traceProject(cube, 'space', START, variables(0));
   const second = traceProject(cube, 'space', first.state, variables(1));
   const later = traceProject(cube, 'space', START, variables(7));
-  if ([first, second, later].some(result => (
-    !result.readable || !result.moves.some(move => move.y > FLOOR) || !close(result.state.y, FLOOR)
-  ))) {
-    return retry('Garde le saut sous Espace. Il doit partir du sol et s’y terminer.');
-  }
-  if (!variableEquals(first, id, 1) || !variableEquals(second, id, 2) || !variableEquals(later, id, 8)) {
-    return retry('À chaque saut autorisé, augmente Sauts de 1. Le compteur doit passer de 0 à 1, puis de 1 à 2.');
-  }
+  const startsAtZero = flag.readable && variableEquals(flag, id, 0) && close(flag.state.y, FLOOR);
+  const jumps = [first, second, later].every(result => (
+    result.readable && result.moves.some(move => move.y > FLOOR) && close(result.state.y, FLOOR)
+  ));
+  const counts = variableEquals(first, id, 1) && variableEquals(second, id, 2) && variableEquals(later, id, 8);
   const canRepeatInAir = [-99, -52].some(y => {
     const result = traceProject(cube, 'space', { ...START, y }, variables(2));
     return !result.readable || !variableEquals(result, id, 2) || result.moves.some(move => !close(move.y, y));
   });
+  const goals = [startsAtZero, jumps && counts && !canRepeatInAir];
+  if (!startsAtZero) {
+    return retry('Au drapeau vert, replace le carré au sol et remets Sauts à 0.', goals);
+  }
+  if (!jumps) return retry('Garde le saut sous Espace. Il doit partir du sol et s’y terminer.', goals);
+  if (!counts) return retry('À chaque saut autorisé, augmente Sauts de 1. Le compteur doit passer de 0 à 1, puis de 1 à 2.', goals);
   if (canRepeatInAir) {
-    return retry('Place l’ajout de 1 à l’intérieur du « si » du saut. Pendant un saut, Espace doit laisser le compteur intact.');
+    return retry('Place l’ajout de 1 à l’intérieur du « si » du saut. Pendant un saut, Espace doit laisser le compteur intact.', goals);
   }
   return pass('Le drapeau remet Sauts à 0. Chaque saut fait avancer le compteur d’une unité.');
 }
@@ -453,29 +474,35 @@ function changeSpeed({ obstacle, stage }) {
   const keySpeed = key => traceProject(obstacle, key, OBSTACLE_START, { variables: { [id]: 21 } });
   const slow = keySpeed('1');
   const fast = keySpeed('2');
-  if (!slow.readable || !variableEquals(slow, id, -4)) return retry('Avec la touche 1, mets Vitesse à −4.');
-  if (!fast.readable || !variableEquals(fast, id, -8)) return retry('Avec la touche 2, mets Vitesse à −8.');
-  for (const [amount, keyResult] of [[-4, slow], [-8, fast]]) {
-    const crossing = traceProject(obstacle, 'flag', OBSTACLE_START, { loopVariables: keyResult.variables });
+  const slowReady = slow.readable && variableEquals(slow, id, -4);
+  const fastReady = fast.readable && variableEquals(fast, id, -8);
+  function crossingIssue(amount, keyResult) {
+    const loopVariables = new Map(keyResult.variables);
+    loopVariables.set(id, amount);
+    const crossing = traceProject(obstacle, 'flag', OBSTACLE_START, { loopVariables });
     const exit = crossing.moves.findIndex(move => move.x < EXIT);
     const strides = crossing.moves.slice(0, exit + 1).filter(move => !close(move.dx, 0));
     if (!crossing.readable || exit < 0 || !strides.length || strides.some(move => !close(move.dx, amount))) {
-      return retry('Branche le bloc ovale Vitesse dans « ajouter … à x ». L’obstacle doit faire des pas de −4 ou −8 selon la touche pressée.');
+      return 'Branche le bloc ovale Vitesse dans « ajouter … à x ». L’obstacle doit faire des pas de −4 ou −8 selon la touche pressée.';
     }
     if (!crossing.moves.slice(exit + 1).some(move => close(move.x, OBSTACLE_START.x) && close(move.y, OBSTACLE_START.y))) {
-      return retry('Après avoir traversé, l’obstacle doit revenir à droite de la scène. Garde son bloc de retour.');
+      return 'Après avoir traversé, l’obstacle doit revenir à droite de la scène. Garde son bloc de retour.';
     }
   }
+  const issue = crossingIssue(-4, slow) ?? crossingIssue(-8, fast);
+  const goals = [slowReady && fastReady, !issue];
+  if (!slowReady) return retry('Avec la touche 1, mets Vitesse à −4.', goals);
+  if (!fastReady) return retry('Avec la touche 2, mets Vitesse à −8.', goals);
+  if (issue) return retry(issue, goals);
   return pass('La touche 1 règle les pas à −4. La touche 2 les règle à −8. L’obstacle utilise Vitesse en cours de jeu.');
 }
 
 function placeCube({ cube }) {
   const starts = [START, { x: 146, y: 88 }, { x: 60, y: -40 }];
-  const reachesGoal = starts.every(start => {
-    const trace = traceProject(cube, 'flag', start);
-    return trace.readable && trace.moves.length && close(trace.state.x, 60) && close(trace.state.y, -40);
-  });
-  if (!reachesGoal) return retry('Au drapeau vert, le carré doit arriver à x = 60 et y = −40, même s’il part d’un autre endroit.');
+  const traces = starts.map(start => traceProject(cube, 'flag', start));
+  const reaches = (axis, coordinate) => traces.every(trace => trace.readable && trace.moves.length > 0 && close(trace.state[axis], coordinate));
+  const goals = [reaches('x', 60), reaches('y', -40)];
+  if (!goals.every(Boolean)) return retry('Au drapeau vert, le carré doit arriver à x = 60 et y = −40, même s’il part d’un autre endroit.', goals);
   return pass('Le drapeau place le carré au même point, x = 60 et y = −40, quel que soit son départ.');
 }
 
@@ -486,25 +513,27 @@ function changeCostume({ cube }) {
   if (![normal, lit].every(name => names.includes(name))) return retry('Garde les deux costumes « Carré » et « Carré éclairé ».');
   const start = costume => ({ ...START, costume, visible: true });
   const flags = [normal, lit].map(costume => traceProject(cube, 'flag', start(costume)));
-  if (flags.some(trace => !trace.readable || trace.state.costume !== normal || trace.state.visible === false)) {
-    return retry('Sous le drapeau vert, affiche le costume « Carré » pour repartir avec le carré normal.');
-  }
+  const resets = flags.every(trace => trace.readable && trace.state.costume === normal && trace.state.visible !== false);
   const space = traceProject(cube, 'space', start(normal));
   const lightOn = space.appearances.findIndex(({ costume, visible }) => costume === lit && visible);
-  if (!space.readable || lightOn < 0) return retry('Relie le costume « Carré éclairé » au script de la touche Espace.');
   const lightOff = space.appearances.slice(lightOn + 1).find(({ costume, visible }) => costume !== lit || !visible);
-  if (!lightOff?.visible || lightOff.costume !== normal || space.state.costume !== normal || space.state.visible === false) {
-    return retry('Après avoir affiché le carré éclairé, reviens au costume « Carré » dans le même script.');
+  const lights = space.readable && lightOn >= 0;
+  const returns = lights && lightOff?.visible && lightOff.costume === normal && space.state.costume === normal && space.state.visible !== false;
+  const lasts = lights && (lightOff?.elapsed ?? space.elapsed) - space.appearances[lightOn].elapsed >= 0.4 - 0.00001;
+  const goals = [lasts, resets && Boolean(returns)];
+  if (!resets) return retry('Sous le drapeau vert, affiche le costume « Carré » pour repartir avec le carré normal.', goals);
+  if (!lights) return retry('Relie le costume « Carré éclairé » au script de la touche Espace.', goals);
+  if (!returns) {
+    return retry('Après avoir affiché le carré éclairé, reviens au costume « Carré » dans le même script.', goals);
   }
-  if (lightOff.elapsed - space.appearances[lightOn].elapsed < 0.4 - 0.00001) {
-    return retry('Intercale une attente d’au moins 0,4 seconde entre le costume éclairé et le costume normal.');
+  if (!lasts) {
+    return retry('Intercale une attente d’au moins 0,4 seconde entre le costume éclairé et le costume normal.', goals);
   }
   return pass('Espace allume le carré pendant au moins 0,4 seconde, puis le costume normal revient.');
 }
 
-function keepScrolling({ obstacle }) {
-  const trace = traceProject(obstacle, 'flag', OBSTACLE_START, { foreverTurns: 2 });
-  const repeated = trace.foreverLoops.some(turns => turns.length >= 2 && turns.every(({ start, end }) => {
+function repeatsCrossing(trace) {
+  return trace.readable && trace.foreverLoops.some(turns => turns.length >= 2 && turns.every(({ start, end }) => {
     const moves = trace.moves.slice(start, end);
     const edge = moves.findIndex(move => move.x < EXIT);
     if (edge < 0 || edge === moves.length - 1) return false;
@@ -513,37 +542,42 @@ function keepScrolling({ obstacle }) {
     return strides.length >= 2 && strides.every(move => move.dx < 0 && close(move.y, OBSTACLE_START.y)) &&
       close(last.x, OBSTACLE_START.x) && close(last.y, OBSTACLE_START.y);
   }));
-  if (!trace.readable || !repeated) {
+}
+
+function keepScrolling({ obstacle }) {
+  const trace = traceProject(obstacle, 'flag', OBSTACLE_START, { foreverTurns: 2 });
+  if (!repeatsCrossing(trace)) {
     return retry('Place la traversée et le retour à x = 225, y = −102 ensemble dans « répéter indéfiniment ». L’obstacle doit franchir x = −230 et repartir à droite à chaque tour.');
   }
   return pass('Chaque traversée se termine par un retour à droite. La boucle relance alors la traversée.');
 }
 
 function startOnSignal({ cube, obstacle, stage }) {
-  const message = Object.values(stage?.variables ?? {}).find(variable => (
-    variable.type === 'broadcast_msg' && String(variable.name).trim().toLowerCase() === 'départ'
-  ));
+  const message = departureMessage(stage);
   if (!message) return retry('Garde le message « Départ » pour le carré et l’obstacle.');
   const sendsDeparture = trace => trace.broadcasts.some(sent => sameBroadcast(sent, message));
   const key = traceProject(cube, 'd', START);
-  if (!key.readable || !sendsDeparture(key)) return retry('Sous « quand la touche d est pressée », relie le bloc qui envoie « Départ ».');
   const cubeFlag = traceProject(cube, 'flag', START);
   const otherKeys = ['a', 'e', 'space', 'up arrow', '1'];
-  if (sendsDeparture(cubeFlag) || otherKeys.some(key => sendsDeparture(traceProject(cube, key, START)))) {
-    return retry('Le carré doit envoyer « Départ » avec D seulement. Vérifie le bloc qui déclenche l’envoi.');
-  }
+  const sendsOnD = key.readable && sendsDeparture(key);
+  const sendsOnOtherEvents = sendsDeparture(cubeFlag) || otherKeys.some(key => sendsDeparture(traceProject(cube, key, START)));
   const idle = traceProject(obstacle, 'flag', { x: -110, y: -60 });
   const alreadyAtStart = traceProject(obstacle, 'flag', OBSTACLE_START);
   const directKey = traceProject(obstacle, 'd', OBSTACLE_START);
-  if (!idle.readable || !alreadyAtStart.readable || !directKey.readable ||
-    !close(idle.state.x, OBSTACLE_START.x) || !close(idle.state.y, OBSTACLE_START.y) ||
-    alreadyAtStart.moves.some(move => !close(move.dx, 0) || !close(move.dy, 0)) ||
-    directKey.moves.some(move => move.dx < 0) || sendsDeparture(idle)) {
-    return retry('Au drapeau vert, place l’obstacle à x = 225, y = −102. Fais-le défiler dans le script qui reçoit le message.');
-  }
+  const waitsAtStart = idle.readable && alreadyAtStart.readable && directKey.readable &&
+    close(idle.state.x, OBSTACLE_START.x) && close(idle.state.y, OBSTACLE_START.y) &&
+    alreadyAtStart.moves.every(move => close(move.dx, 0) && close(move.dy, 0)) &&
+    directKey.moves.every(move => move.dx >= 0) && !sendsDeparture(idle);
   const received = traceProject(obstacle, message, idle.state, { variables: Object.fromEntries(idle.variables) });
-  if (!received.readable || !received.moves.some(move => move.dx < 0)) {
-    return retry('Accroche le déplacement de l’obstacle sous « quand je reçois Départ » et fais-le partir vers la gauche.');
+  const reacts = received.readable && received.moves.some(move => move.dx < 0);
+  const goals = [sendsOnD && !sendsOnOtherEvents, waitsAtStart && reacts];
+  if (!sendsOnD) return retry('Sous « quand la touche d est pressée », relie le bloc qui envoie « Départ ».', goals);
+  if (sendsOnOtherEvents) return retry('Le carré doit envoyer « Départ » avec D seulement. Vérifie le bloc qui déclenche l’envoi.', goals);
+  if (!waitsAtStart) {
+    return retry('Au drapeau vert, place l’obstacle à x = 225, y = −102. Fais-le défiler dans le script qui reçoit le message.', goals);
+  }
+  if (!reacts) {
+    return retry('Accroche le déplacement de l’obstacle sous « quand je reçois Départ » et fais-le partir vers la gauche.', goals);
   }
   return pass('L’obstacle attend à droite. Quand le carré envoie « Départ » avec D, il commence à défiler.');
 }
@@ -553,63 +587,200 @@ function trackLives({ cube, obstacle, stage }) {
   if (!lives) return retry('Garde la variable Vies pour tous les sprites.');
   const { id } = lives;
   const touchingName = obstacle.getName();
-  const obstacleRun = traceProject(obstacle, 'flag', OBSTACLE_START);
-  if (!obstacleRun.moves.some(move => move.dx < 0)) return retry('Garde le défilement de l’obstacle pour que le carré puisse le toucher.');
-
   const clear = traceProject(cube, 'flag', START, {
     touchingName, variables: { [id]: 7 }, contactFrames: Array(24).fill(false), foreverTurns: 24,
   });
-  if (!clear.readable || !variableEquals(clear, id, 3)) return retry('Au drapeau vert, remets Vies à 3 avant le test de collision.');
-  if (clear.stopped || clear.writes.filter(write => write.id === id).some(write => Number(write.value) !== 3)) {
-    return retry('Quand le carré ne touche rien, Vies doit rester à 3 et la partie doit continuer.');
-  }
-
   // Distinct contact episodes include sustained collisions and time back on the clear track.
   const impacts = [[5, 0], [24, 1], [9, 0], [31, 2], [6, 0], [20, 3], [8, 0]]
     .flatMap(([length, impact]) => Array(length).fill(impact));
   const collision = traceProject(cube, 'flag', START, {
     touchingName, variables: { [id]: 3 }, contactFrames: impacts.map(Boolean), foreverTurns: impacts.length,
   });
-  if (collision.stopped && !variableEquals(collision, id, 0)) {
-    return retry('Place « stop tout » dans le test qui vérifie que Vies vaut 0. La partie doit continuer après les deux premiers chocs.');
-  }
   const changes = collision.writes.filter(write => write.id === id && Number(write.previous) !== Number(write.value));
   const singleHits = changes.length === 3 && changes.every((write, index) => (
     impacts[write.frame] === index + 1 && Number(write.previous) === 3 - index && Number(write.value) === 2 - index
   ));
+  const resetsLives = clear.readable && variableEquals(clear, id, 3);
+  const remainsAtThree = !clear.stopped && clear.writes.every(write => write.id !== id || Number(write.value) === 3);
+  const stopsAtZero = collision.stopped && variableEquals(collision, id, 0);
+  const obstacleRun = traceProject(obstacle, 'flag', OBSTACLE_START);
+  const movesObstacle = obstacleRun.moves.some(move => move.dx < 0);
+  const goals = [resetsLives && remainsAtThree, movesObstacle && collision.readable && singleHits, stopsAtZero && impacts[collision.stoppedFrame] === 3];
+  if (!movesObstacle) return retry('Garde le défilement de l’obstacle pour que le carré puisse le toucher.', goals);
+  if (!resetsLives) return retry('Au drapeau vert, remets Vies à 3 avant le test de collision.', goals);
+  if (!remainsAtThree) return retry('Quand le carré ne touche rien, Vies doit rester à 3 et la partie doit continuer.', goals);
+  if (collision.stopped && !stopsAtZero) {
+    return retry('Place « stop tout » dans le test qui vérifie que Vies vaut 0. La partie doit continuer après les deux premiers chocs.', goals);
+  }
   if (!collision.readable || !singleHits) {
-    return retry('Retire une seule vie au contact de l’obstacle, puis attends que les personnages se séparent avant de tester le choc suivant.');
+    return retry('Retire une seule vie au contact de l’obstacle, puis attends que les personnages se séparent avant de tester le choc suivant.', goals);
   }
   if (!collision.stopped || impacts[collision.stoppedFrame] !== 3) {
-    return retry('Au troisième choc, Vies vaut 0. Ajoute « stop tout » à cet endroit.');
+    return retry('Au troisième choc, Vies vaut 0. Ajoute « stop tout » à cet endroit.', goals);
   }
   return pass('Les trois chocs font passer Vies de 3 à 2, puis à 1 et à 0. La partie s’arrête au troisième choc.');
 }
 
+export function beginnerMovementAmount(target, block) {
+  if (block?.opcode !== 'motion_movesteps') return null;
+  const steps = input(target, block, 'STEPS');
+  return steps?.opcode === 'math_number' ? scalar(field(steps, 'NUM')) : null;
+}
+
+function startAndStop(_characters, activity) {
+  if (!activity.started) return retry('Clique sur le drapeau vert au-dessus de la scène, à droite.');
+  if (!activity.stopped) return retry('Le carré bouge. Clique sur le bouton rouge situé à côté du drapeau.', [true, false]);
+  return pass('Tu as lancé le projet avec le drapeau vert, puis tu l’as arrêté.');
+}
+
+function tryMovement({ cube }, activity, amount) {
+  const movements = cube.blocks.getScripts().map(id => cube.blocks.getBlock(id))
+    .filter(block => beginnerMovementAmount(cube, block) === amount);
+  if (movements.length === 0) {
+    return retry(amount === 10
+      ? 'Glisse le bloc bleu « avancer de 10 pas » depuis la colonne de gauche vers la zone vide au milieu.'
+      : 'Clique sur le nombre 10 dans le bloc bleu, écris 30, puis appuie sur Entrée.');
+  }
+  if (!movements.some(block => activity.usedBlocks?.has(block.id))) {
+    return retry('Clique sur le bloc bleu au milieu et regarde le carré sur la scène.', [true, false]);
+  }
+  return pass(amount === 10 ? 'Ton premier bloc a fait avancer le carré.' : 'Le carré a avancé de 30 pas.');
+}
+
+function firstScript({ cube }, activity) {
+  const scripts = eventStacks(cube, 'flag').filter(hat => beginnerMovementAmount(cube, cube.blocks.getBlock(hat.next)) === 30);
+  if (scripts.length === 0) return retry('Glisse « avancer de 30 pas » juste sous le bloc jaune du drapeau.');
+  if (!scripts.some(hat => activity.testedFlags?.has(hat.id))) {
+    return retry('Tes blocs sont emboîtés. Clique sur le drapeau vert au-dessus de la scène pour les lancer.', [true, false]);
+  }
+  return pass('Le drapeau vert a lancé ton programme et le carré a avancé.');
+}
+
+function chooseKey({ cube }) {
+  const right = traceProject(cube, 'right arrow', START);
+  const secondPress = traceProject(cube, 'right arrow', right.state);
+  const space = traceProject(cube, 'space', START);
+  const startsWithRight = right.hats.some(hat => field(hat, 'KEY_OPTION') === 'right arrow');
+  const advances = right.readable && secondPress.readable && close(right.state.x, START.x + 30) &&
+    close(secondPress.state.x, START.x + 60) && close(right.state.y, FLOOR) && close(secondPress.state.y, FLOOR);
+  const spaceDoesNotMove = space.readable && space.moves.every(move => close(move.dx, 0) && close(move.dy, 0));
+  if (!startsWithRight || !advances || !spaceDoesNotMove) {
+    return retry('Dans le bloc jaune du clavier, ouvre le menu « espace » et choisis « flèche droite ». Garde le bloc bleu branché en dessous.');
+  }
+  return pass('Chaque pression sur Flèche droite fait avancer le carré de 30 pas.');
+}
+
+function repeatBlock({ cube }) {
+  const trace = traceProject(cube, 'flag', START);
+  const repeatsMovement = trace.repetitions.some(({ start, end, count }) => {
+    const moves = trace.moves.slice(start, end);
+    return count === 4 && moves.length === 4 && moves.every(move => close(move.dx, 20) && close(move.dy, 0));
+  });
+  if (!trace.readable || !repeatsMovement || !close(trace.state.x, START.x + 80) || !close(trace.state.y, FLOOR)) {
+    return retry('Glisse « avancer de 20 pas » à l’intérieur de « répéter 4 fois », avec le bloc d’attente.');
+  }
+  return pass('La boucle fait avancer le carré de 20 pas, quatre fois.');
+}
+
+function firstCondition({ cube }) {
+  const ground = traceProject(cube, 'space', START);
+  const risesAtGround = ground.readable && ground.tests.some(test => test.result) &&
+    close(ground.state.x, START.x) && close(ground.state.y, FLOOR + 40);
+  const remainsInAir = [-52, FLOOR + 40].every(y => {
+    const trace = traceProject(cube, 'space', { ...START, y });
+    return trace.readable && trace.tests.some(test => !test.result) &&
+      trace.moves.every(move => close(move.dx, 0) && close(move.dy, 0));
+  });
+  if (!risesAtGround || !remainsInAir) {
+    return retry('Glisse « ajouter 40 à y » dans le bloc « si ». Le carré doit monter avec Espace seulement quand il est au sol.');
+  }
+  return pass('Grâce à la condition, Espace fait monter le carré seulement depuis le sol.');
+}
+
+function createCounter({ stage }) {
+  if (!globalVariable(stage, ['sauts'])) {
+    return retry('Dans Variables, clique sur « Créer une variable ». Nomme-la Sauts et choisis « Pour tous les sprites ».');
+  }
+  return pass('La variable Sauts est créée. Tous les personnages peuvent l’utiliser.');
+}
+
+function sendFirstMessage({ cube, obstacle, stage }) {
+  const message = departureMessage(stage);
+  if (!message) return retry('Garde le message « Départ » dans le bloc à envoyer.');
+  const key = traceProject(cube, 'd', START);
+  const sendsOnD = key.readable && key.hats.some(hat => field(hat, 'KEY_OPTION') === 'd') &&
+    key.broadcasts.some(sent => sameBroadcast(sent, message));
+  if (!sendsOnD) return retry('Glisse « envoyer à tous Départ » sous « quand la touche d est pressée », dans le code du carré.');
+  const receiving = traceProject(obstacle, message, OBSTACLE_START);
+  if (!receiving.readable || !close(receiving.state.x, OBSTACLE_START.x - 60) || !close(receiving.state.y, OBSTACLE_START.y)) {
+    return retry('L’obstacle doit toujours reculer de 60 pas à la réception de Départ. Vérifie son code ou recharge le projet de départ.');
+  }
+  return pass('D envoie le message Départ à l’obstacle, qui recule de 60 pas.');
+}
+
 const CHECKS = {
+  'lancer-scratch': { check: startAndStop },
+  'essayer-bloc': { check: (characters, activity) => tryMovement(characters, activity, 10) },
+  'changer-valeur': { check: (characters, activity) => tryMovement(characters, activity, 30) },
+  'premier-script': { check: firstScript },
+  'choisir-touche': { check: chooseKey, goalCount: 1 },
   declencher: { check: launch },
   positionner: { check: placeCube },
   ordonner: { check: order },
   costumes: { check: changeCostume },
+  'repeter-bloc': { check: repeatBlock, goalCount: 1 },
   sauter: { check: jump },
+  'premier-si': { check: firstCondition, goalCount: 1 },
   tester: { check: oneJump },
   defiler: { check: scroll, needsObstacle: true, needsCube: false },
-  recommencer: { check: keepScrolling, needsObstacle: true, needsCube: false },
+  recommencer: { check: keepScrolling, needsObstacle: true, needsCube: false, goalCount: 1 },
+  'premier-message': { check: sendFirstMessage, needsObstacle: true, goalCount: 1 },
   signal: { check: startOnSignal, needsObstacle: true },
   deboguer: { check: debug, needsObstacle: true },
-  vies: { check: trackLives, needsObstacle: true },
+  vies: { check: trackLives, needsObstacle: true, goalCount: 3 },
+  'creer-variable': { check: createCounter, goalCount: 1 },
   compter: { check: countJumps },
-  'double-commande': { check: secondKey },
-  message: { check: addMessage, needsObstacle: true },
+  'double-commande': { check: secondKey, goalCount: 1 },
+  message: { check: addMessage, needsObstacle: true, goalCount: 1 },
   vitesse: { check: changeSpeed, needsObstacle: true, needsCube: false },
 };
 
-export async function validateMission(vm, id) {
-  if (!Object.hasOwn(CHECKS, id)) return retry('Cette mission n’est pas disponible.');
-  if (!vm?.runtime?.targets?.length) return retry('Attends que le projet Scratch soit chargé, puis réessaie.');
+export async function validateMission(vm, id, activity = {}) {
+  if (!Object.hasOwn(CHECKS, id)) return retry('Cette mission n’est pas disponible.', []);
   const mission = CHECKS[id];
+  const fillGoals = outcome => ({
+    ...outcome,
+    goals: outcome.goals ?? Array(mission.goalCount ?? 2).fill(outcome.passed),
+  });
+  if (!vm?.runtime?.targets?.length) return fillGoals(retry('Attends que le projet Scratch soit chargé, puis réessaie.'));
   const characters = actors(vm);
-  if (mission.needsCube !== false && !characters.cube) return retry('Il manque le personnage Carré pour vérifier la mission.');
-  if (mission.needsObstacle && !characters.obstacle) return retry('Il manque le personnage Obstacle pour vérifier la mission.');
-  return mission.check(characters);
+  if (mission.needsCube !== false && !characters.cube) return fillGoals(retry('Il manque le personnage Carré pour vérifier la mission.'));
+  if (mission.needsObstacle && !characters.obstacle) return fillGoals(retry('Il manque le personnage Obstacle pour vérifier la mission.'));
+  return fillGoals(mission.check(characters, activity));
+}
+
+function workshopScrolling({ cube, obstacle, stage }) {
+  const flag = traceProject(obstacle, 'flag', { x: -110, y: -60 }, { foreverTurns: 2 });
+  if (repeatsCrossing(flag)) return true;
+  if (!cube || !flag.readable || !close(flag.state.x, OBSTACLE_START.x) || !close(flag.state.y, OBSTACLE_START.y)) return false;
+  const departure = traceProject(cube, 'd', START);
+  if (!departure.readable) return false;
+  return Object.values(stage?.variables ?? {}).some(message => (
+    message.type === 'broadcast_msg' && departure.broadcasts.some(sent => sameBroadcast(sent, message)) &&
+    repeatsCrossing(traceProject(obstacle, message, flag.state, { foreverTurns: 2 }))
+  ));
+}
+
+export function inspectWorkshopGoals(vm) {
+  if (!vm?.runtime?.targets?.length) return Array(5).fill(false);
+  const characters = actors(vm);
+  const { cube, obstacle } = characters;
+  const scrolling = obstacle ? workshopScrolling(characters) : false;
+  if (!cube) return [false, false, scrolling, false, false];
+  const touchingName = obstacle?.getName();
+  const clear = traceProject(cube, 'flag', { x: 113, y: -24 }, { contact: false, touchingName });
+  const placed = clear.readable && close(clear.state.x, START.x) && close(clear.state.y, FLOOR);
+  const contact = obstacle && traceProject(cube, 'flag', START, { contact: true, touchingName });
+  const stopsOnContact = Boolean(clear.readable && !clear.stopped && contact?.readable && contact.stopped);
+  return [placed, oneJump(characters).passed, scrolling, stopsOnContact, countJumps(characters).passed];
 }

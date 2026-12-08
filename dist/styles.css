@@ -146,6 +146,10 @@ main:focus { outline: none; }
   padding: 0;
   margin: 0;
 }
+.intro-route-list, .motion-route-list, .rules-route-list { grid-column: 1 / -1; margin-bottom: 12px; }
+.intro-route-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.motion-route-list { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.rules-route-list, .counter-route-list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .route-list li { position: relative; min-width: 0; }
 .route-list li:not(:last-child)::after {
   content: '';
@@ -156,7 +160,6 @@ main:focus { outline: none; }
   width: 9px;
   border-top: 2px dotted #a68fc3;
 }
-.route-list li:nth-child(6n)::after { content: none; }
 .route-link {
   position: relative;
   border: 1px solid #c5b4aa;

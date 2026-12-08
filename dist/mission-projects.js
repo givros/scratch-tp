@@ -2,64 +2,88 @@ import {packScratchProject} from './scratch.js';
 
 export const missions = [
   {
+    id: 'lancer-scratch', title: 'Lance et arrête le projet', topic: 'Découvrir la scène', intro: true,
+    subtitle: 'Clique sur le drapeau vert au-dessus de la scène. Regarde le carré bouger, puis clique sur le bouton rouge.',
+  },
+  {
+    id: 'essayer-bloc', title: 'Essaie un bloc', topic: 'Déplacer un bloc', intro: true,
+    subtitle: 'À gauche, glisse « avancer de 10 pas » de Mouvement vers la zone vide au milieu. Clique sur le bloc posé.',
+  },
+  {
+    id: 'changer-valeur', title: 'Change le nombre', topic: 'Modifier un bloc', intro: true,
+    subtitle: 'Clique sur 10, écris 30 et appuie sur Entrée. Clique sur la partie bleue du bloc pour l’essayer.',
+  },
+  {
+    id: 'premier-script', title: 'Crée ton premier programme', topic: 'Assembler les blocs', intro: true,
+    subtitle: 'Glisse le bloc bleu sous le bloc jaune, puis clique sur le drapeau vert pour lancer ton programme.',
+  },
+  {
+    id: 'choisir-touche', title: 'Choisis la touche du carré', topic: 'Clavier', bridge: true,
+    subtitle: 'Dans le bloc jaune, clique sur « espace » et choisis « flèche droite ». Essaie cette touche.',
+  },
+  {
     id: 'declencher', title: 'Déclenche le mouvement', topic: 'Événements',
-    subtitle: 'Choisis ce qui lance le programme.',
-    instruction: 'Emboîte le bloc qui fait monter le carré sous le bon bloc de départ. Sur la scène, compare le drapeau vert et la touche Espace. Le carré doit monter de 40 pas seulement avec Espace.',
+    subtitle: 'Branche le bloc bleu sous le bloc jaune de la touche Espace. Appuie sur Espace pour faire monter le carré.',
   },
   {
     id: 'positionner', title: 'Place le carré au bon endroit', topic: 'Coordonnées',
-    subtitle: 'Utilise x et y pour viser un point précis.',
-    instruction: 'Modifie les deux valeurs du bloc « aller à » pour que le carré se place en x = 60 et y = −40 au drapeau vert. Vérifie les deux valeurs affichées sur la scène.',
+    subtitle: 'Dans « aller à », règle x sur 60 et y sur −40. Clique sur le drapeau vert pour voir la nouvelle position.',
   },
   {
     id: 'ordonner', title: 'Remets les blocs dans l’ordre', topic: 'Instructions',
-    subtitle: 'Observe le résultat de chaque bloc.',
-    instruction: 'Remets les blocs sous le drapeau dans le bon ordre. Le carré doit d’abord revenir au départ, ensuite monter de 40 pas, puis rester en haut une demi-seconde. Lance le programme pour observer le résultat.',
+    subtitle: 'Place les blocs pour que le carré reparte du sol, monte puis marque une pause. Essaie avec le drapeau vert.',
   },
   {
     id: 'costumes', title: 'Fais briller le carré', topic: 'Costumes',
-    subtitle: 'Change son apparence le temps d’un éclair.',
-    instruction: 'Quand tu appuies sur Espace, le carré doit prendre le costume « Carré éclairé » pendant au moins 0,4 seconde, puis reprendre le costume « Carré ». Garde le costume normal au drapeau vert.',
+    subtitle: 'Ouvre Costumes pour voir les deux dessins. Dans Code, fais briller le carré un court instant avec Espace.',
+  },
+  {
+    id: 'repeter-bloc', title: 'Répète un mouvement', topic: 'Première boucle', bridge: true,
+    subtitle: 'Glisse le bloc bleu dans « répéter 4 fois », juste au-dessus de « attendre ». Lance le drapeau vert.',
   },
   {
     id: 'sauter', title: 'Fabrique le saut', topic: 'Boucles',
-    subtitle: 'Répète un petit mouvement pour créer un saut.',
-    instruction: 'Règle les nombres de tours des deux boucles. Quand tu cliques sur le drapeau, le carré doit monter jusqu’à y = −36 ou plus haut, puis revenir à y = −100. Observe l’ordonnée y sur la scène pour vérifier.',
+    subtitle: 'Change le nombre de répétitions dans les deux boucles. Le carré doit atteindre le repère puis revenir au sol.',
+  },
+  {
+    id: 'premier-si', title: 'Essaie une condition', topic: 'Si… alors', bridge: true,
+    subtitle: 'Glisse le bloc bleu dans le bloc orange « si ». Essaie Espace au sol, puis après avoir appuyé sur flèche haut.',
   },
   {
     id: 'tester', title: 'Autorise un seul saut', topic: 'Conditions',
-    subtitle: 'Décide quand le carré a le droit de sauter.',
-    instruction: 'Remplace le bloc vert de comparaison pour qu’Espace fasse monter le carré seulement au sol. Clique sur le drapeau pour partir du sol. Utilise ensuite la flèche Haut pour placer le carré en l’air et reteste Espace.',
+    subtitle: 'Teste Espace au sol et en l’air. Corrige le « si » pour empêcher un deuxième saut en l’air.',
   },
   {
     id: 'defiler', title: 'Fais défiler l’obstacle', topic: 'Mouvement', actor: 'Obstacle',
-    subtitle: 'Règle le déplacement et fais revenir l’obstacle.',
-    instruction: 'Règle le déplacement pour que l’obstacle avance de 4 à 8 pas par tour vers la gauche. Branche le bloc libre qui le remet à droite une fois la traversée terminée. Lance le drapeau pour tester le trajet.',
+    subtitle: 'Règle le déplacement de l’obstacle vers la gauche. Branche son retour à droite à la fin de la traversée.',
   },
   {
     id: 'recommencer', title: 'Enchaîne les traversées', topic: 'Boucles', actor: 'Obstacle',
-    subtitle: 'Fais revenir l’obstacle encore et encore.',
-    instruction: 'L’obstacle traverse déjà la scène et revient à droite une fois. Fais répéter la traversée et le retour, puis observe au moins deux traversées sans recliquer sur le drapeau.',
+    subtitle: 'Place la traversée et le retour dans « répéter indéfiniment ». Vérifie que le trajet recommence tout seul.',
   },
   {
     id: 'deboguer', title: 'Corrige la collision', topic: 'Débogage',
-    subtitle: 'Repère ce qui doit interrompre la partie.',
-    instruction: 'Lance le jeu et observe pourquoi il s’arrête trop tôt. Dans le script du carré, remplace le test du bloc « si » pour arrêter la partie seulement au contact de l’obstacle. Vérifie sans sauter, puis utilise Espace pour essayer de le franchir.',
+    subtitle: 'Lance le jeu. Change le test du carré pour que la partie s’arrête seulement quand il touche l’obstacle.',
+  },
+  {
+    id: 'creer-variable', title: 'Crée le compteur de sauts', topic: 'Première variable', bridge: true,
+    subtitle: 'À gauche, clique sur Variables, puis sur « Créer une variable ». Nomme-la Sauts et choisis « Pour tous les sprites ».',
   },
   {
     id: 'compter', title: 'Compte les sauts', topic: 'Variables',
-    subtitle: 'Enregistre le nombre de sauts dans une variable.',
-    instruction: 'Dans Variables, crée Sauts pour tous les sprites. Au drapeau vert, le compteur repart à 0. Ajoute 1 seulement quand le carré commence un saut au sol. Lance le jeu, fais deux sauts, puis relance avec le drapeau.',
+    subtitle: 'Crée Sauts, puis règle son départ à zéro. Ajoute 1 seulement quand le carré saute depuis le sol.',
+  },
+  {
+    id: 'premier-message', title: 'Envoie ton premier message', topic: 'Premier message', bridge: true,
+    subtitle: 'Glisse « envoyer à tous Départ » sous le bloc jaune de la touche D. Appuie sur D et observe l’obstacle.',
   },
   {
     id: 'signal', title: 'Donne le signal de départ', topic: 'Messages',
-    subtitle: 'Fais communiquer le carré et l’obstacle.',
-    instruction: 'Relie les deux blocs libres du carré pour que la touche D envoie « Départ ». Déplace le défilement de l’obstacle sous « quand je reçois Départ ». Au drapeau, l’obstacle doit se placer à droite et attendre D.',
+    subtitle: 'Envoie Départ avec D chez Carré. Chez Obstacle, branche le défilement au bloc qui reçoit Départ.',
   },
   {
     id: 'vies', title: 'Donne trois vies au carré', topic: 'Variables',
-    subtitle: 'Décompte les contacts jusqu’à la fin de partie.',
-    instruction: 'Au drapeau vert, le compteur Vies doit partir à 3. Chaque nouveau contact enlève une vie. Corrige la comparaison pour arrêter le jeu quand Vies atteint 0.',
+    subtitle: 'Fais démarrer le carré avec 3 vies. Retire une vie à chaque contact et arrête le jeu à zéro.',
   },
 ];
 
@@ -67,17 +91,14 @@ export const bonusMissions = [
   {
     id: 'double-commande', title: 'Ajoute une deuxième commande', topic: 'Événements', prerequisite: 'declencher',
     subtitle: 'Deux touches déclenchent le même mouvement.',
-    instruction: 'Espace fait déjà monter le carré de 40 pas. Ajoute un deuxième programme pour que Flèche haut fasse la même chose. Clique sur le drapeau pour replacer le carré avant le test de chaque touche.',
   },
   {
     id: 'message', title: 'Annonce la fin de partie', topic: 'Apparence', prerequisite: 'deboguer',
     subtitle: 'Affiche un message au moment de la collision.',
-    instruction: 'Ajoute un bloc « dire … pendant … secondes ». Le carré doit annoncer la fin de partie pendant au moins une seconde quand il touche l’obstacle, puis seulement arrêter le jeu. Choisis le texte du message.',
   },
   {
     id: 'vitesse', title: 'Change la vitesse de l’obstacle', topic: 'Variables', actor: 'Obstacle', prerequisite: 'compter',
     subtitle: 'Utilise une variable pour régler la difficulté.',
-    instruction: 'Règle Vitesse à −4 avec la touche 1 et à −8 avec la touche 2. Place le bloc ovale Vitesse dans « ajouter … à x » pour que l’obstacle utilise cette valeur. Change de vitesse pendant qu’il traverse la scène.',
   },
 ];
 
@@ -149,12 +170,14 @@ function program(prefix) {
   }
 
   const go = (x, y, key) => add('motion_gotoxy', key, {X: numberInput(x), Y: numberInput(y)});
+  const glide = (seconds, x, y, key) => add('motion_glidesecstoxy', key, {SECS: numberInput(seconds), X: numberInput(x), Y: numberInput(y)});
+  const moveSteps = (steps, key) => add('motion_movesteps', key, {STEPS: numberInput(steps)});
   const changeY = (amount, key) => add('motion_changeyby', key, {DY: numberInput(amount)});
   const changeX = (amount, key) => add('motion_changexby', key, {DX: numberInput(amount)});
   const wait = (seconds, key) => add('control_wait', key, {DURATION: numberInput(seconds, 5)});
 
   return {
-    blocks, chain, top, go, changeY, changeX, wait, touching, useCostume,
+    blocks, chain, top, go, glide, moveSteps, changeY, changeX, wait, touching, useCostume,
     compare: (type, axis, threshold) => compareReporter(type, add(`motion_${axis}position`), threshold),
     compareVariable: (type, variable, threshold, key) => compareReporter(type, add('data_variable', undefined, {}, variableField(variable)), threshold, key),
     flag: () => add('event_whenflagclicked', 'flag'),
@@ -202,6 +225,22 @@ function coordinateMonitor(spriteName, axis, value, y = 7) {
 }
 
 const setups = {
+  'lancer-scratch'(cube) {
+    const crossing = cube.chain(cube.glide(2, 145, ground, 'droite'), cube.glide(2, cubeX, ground, 'gauche'));
+    cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart'), cube.forever(crossing)));
+  },
+  'essayer-bloc'() {},
+  'changer-valeur'(cube) {
+    cube.top(cube.moveSteps(10, 'avance'));
+  },
+  'premier-script'(cube) {
+    cube.top(cube.flag());
+    cube.top(cube.moveSteps(30, 'avance'), 171);
+  },
+  'choisir-touche'(cube) {
+    cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart')));
+    cube.top(cube.chain(cube.key('space'), cube.moveSteps(30, 'avance')), 171);
+  },
   declencher(cube) {
     cube.top(cube.flag());
     cube.top(cube.key('space'), 145);
@@ -217,10 +256,22 @@ const setups = {
     cube.top(cube.chain(cube.flag(), cube.useCostume('Carré', 'normal')));
     cube.top(cube.key('space'), 192);
   },
+  'repeter-bloc'(cube) {
+    const repetition = cube.repeat(4, cube.wait(.25, 'pause'), 'boucle');
+    cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart'), repetition));
+    cube.top(cube.moveSteps(20, 'avance'), 335);
+  },
   sauter(cube) {
     const rise = cube.repeat(5, cube.chain(cube.changeY(8), cube.wait(.09)), 'montee');
     const fall = cube.repeat(5, cube.chain(cube.changeY(-8), cube.wait(.09)), 'descente');
     cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground), rise, cube.wait(.35), fall));
+  },
+  'premier-si'(cube) {
+    const condition = cube.when(cube.compare('equals', 'y', ground), null, 'condition');
+    cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart')));
+    cube.top(cube.chain(cube.key('space'), condition), 192);
+    cube.top(cube.changeY(40, 'monter'), 412);
+    cube.top(cube.chain(cube.key('up arrow'), cube.go(cubeX, -52, 'en-air')), 488);
   },
   tester(cube) {
     cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground)));
@@ -244,9 +295,17 @@ const setups = {
     prepareGroundedJump(cube);
     prepareScrollingObstacle(obstacle);
   },
+  'creer-variable'() {},
   compter(cube) {
     cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart')));
     prepareGroundedJump(cube, 193);
+  },
+  'premier-message'(cube, obstacle) {
+    cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart')));
+    cube.top(cube.key('d'), 184);
+    cube.top(cube.send(START_SIGNAL, 'envoi'), 284);
+    obstacle.top(obstacle.chain(obstacle.flag(), obstacle.go(obstacleX, obstacleY, 'depart')));
+    obstacle.top(obstacle.chain(obstacle.receive(START_SIGNAL, 'reception'), obstacle.changeX(-60, 'recul')), 184);
   },
   signal(cube, obstacle) {
     cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart')));
@@ -299,8 +358,10 @@ export function createMissionProject(id) {
   setups[id](cube, obstacle);
 
   const states = {};
-  if (coordinateMissions.includes(id) || ['positionner', 'costumes', 'compter'].includes(id)) states.obstacle = {visible: false};
-  if (id === 'signal') states.stage = {broadcasts: {[START_SIGNAL.id]: START_SIGNAL.name}};
+  if (coordinateMissions.includes(id) || ['positionner', 'costumes', 'compter'].includes(id)) {
+    states.obstacle = {visible: false};
+  }
+  if (id === 'signal' || id === 'premier-message') states.stage = {broadcasts: {[START_SIGNAL.id]: START_SIGNAL.name}};
   if (id === 'ordonner') states.cube = {y: -54};
 
   const monitors = [];
@@ -316,5 +377,9 @@ export function createMissionProject(id) {
     });
   }
 
-  return packScratchProject({blocks: {cube: cube.blocks, obstacle: obstacle.blocks}, states, monitors, cubeFlash: id === 'costumes'});
+  return packScratchProject({
+    blocks: {cube: cube.blocks, obstacle: obstacle.blocks}, states, monitors,
+    cubeFlash: id === 'costumes',
+    includeObstacle: !mission.intro && (!mission.bridge || id === 'premier-message'),
+  });
 }

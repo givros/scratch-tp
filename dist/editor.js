@@ -1,8 +1,9 @@
 import { canOpen, completeMission, editorPath, missionById, missions, nextCoreMission, readProgress } from './course.js';
-import { mountLessonGuide } from './lesson-guide.js';
-import { lessonGuides } from './lesson-guides.js';
+import { trackBeginnerActivity } from './beginner-activity.js';
+import { missionBriefs } from './lesson-guides.js';
+import { mountMissionHud } from './mission-hud.js';
 import { createMissionProject } from './mission-projects.js';
-import { validateMission } from './mission-validation.js';
+import { inspectWorkshopGoals, validateMission } from './mission-validation.js';
 import { mountPaneLayout, notifyScratchResize } from './pane-layout.js';
 import { exportScratch } from './scratch.js';
 import { mountScratchGui } from './vendor/scratch-gui/host.js';
@@ -12,6 +13,7 @@ const DATABASE = 'atelier-scratch-projets';
 const STORE = 'projets';
 const requestedMission = new URLSearchParams(location.search).get('mission');
 const mission = missionById(requestedMission);
+const brief = missionBriefs[mission?.id ?? 'atelier'];
 const progress = readProgress();
 const accessAllowed = requestedMission === null || (mission && canOpen(progress, mission));
 const slot = mission ? `mission:${mission.id}` : 'jeu-de-saut';
@@ -27,7 +29,6 @@ const LEGACY_BLOCKS = new Set([
 const shell = document.querySelector('#editor-shell');
 const container = document.querySelector('#scratch-gui');
 const paneControls = document.querySelector('#pane-controls');
-const lessonGuide = document.querySelector('#lesson-guide');
 const loading = document.querySelector('#editor-loading');
 const status = document.querySelector('#draft-status');
 const back = document.querySelector('#editor-back');
@@ -46,7 +47,9 @@ let revision = null;
 let saveTask;
 let saveTimer;
 let dirty = false;
-let guideSession;
+let missionHud;
+let goalTimer;
+let beginnerActivity;
 
 function showMissionResult(message, kind = '') {
   result.dataset.kind = kind;
@@ -67,19 +70,23 @@ function showAdvance(currentProgress) {
   next.hidden = false;
 }
 
-function showMission() {
-  document.title = `${mission.title} · Atelier Scratch`;
-  document.querySelector('#editor-bar').dataset.mode = 'mission';
-  document.querySelector('#workshop-brief').hidden = true;
-  document.querySelector('#mission-number').textContent = mission.bonus
-    ? 'Défi facultatif'
-    : `Mission ${mission.index + 1} sur ${missions.length}`;
-  document.querySelector('#mission-title').textContent = mission.title;
+function showMissionHeader() {
+  const title = mission?.title ?? 'Crée ton jeu d’obstacles';
+  document.title = `${title} · Atelier Scratch`;
+  document.querySelector('#editor-bar').dataset.mode = mission ? 'mission' : 'workshop';
+  let marker = 'Atelier final';
+  if (mission?.bonus) marker = 'Défi facultatif';
+  else if (mission?.intro) marker = `Découverte · ${mission.index + 1} sur ${missions.filter(item => item.intro).length}`;
+  else if (mission) marker = `Mission ${mission.index + 1} sur ${missions.length}`;
+  document.querySelector('#mission-number').textContent = marker;
+  document.querySelector('#mission-title').textContent = title;
   document.querySelector('#mission-heading').hidden = false;
-  document.querySelector('#mission-actions').hidden = false;
-  if (progress.completed.has(mission.id)) {
+  document.querySelector('#mission-actions').hidden = !mission;
+  document.querySelector('#editor-source').hidden = Boolean(mission);
+  if (mission?.intro || mission?.bridge) check.textContent = 'Valider la mission';
+  if (mission && progress.completed.has(mission.id)) {
     showAdvance(progress);
-    showMissionResult(mission.bonus ? 'Défi validé' : 'Mission validée', 'success');
+    showMissionResult(mission.bonus ? 'Défi déjà validé' : 'Mission déjà validée', 'success');
   }
 }
 
@@ -249,9 +256,18 @@ function refreshSpritePicker() {
   ))) {
     spriteSelect.replaceChildren(...sprites.map(({ id, name }) => new Option(name, id)));
   }
-  spritePicker.hidden = sprites.length === 0;
+  spritePicker.hidden = Boolean(mission?.intro) || sprites.length < 2;
   const selected = vm.editingTarget?.id ?? '';
   if (spriteSelect.value !== selected) spriteSelect.value = selected;
+}
+
+function openActorCode(name) {
+  if (!ready) return;
+  const target = vm.runtime.targets.find(actor => actor.isOriginal && !actor.isStage && actor.getName() === name);
+  if (!target) return;
+  const codeTab = container.querySelector('[role="tablist"] > [role="tab"]');
+  if (codeTab?.getAttribute('aria-selected') === 'false') codeTab.click();
+  vm.setEditingTarget(target.id);
 }
 
 function observeStageSize() {
@@ -312,6 +328,30 @@ function changed() {
   saveTimer = setTimeout(save, 450);
 }
 
+function showGoals(checks = []) {
+  missionHud.update(checks);
+  if (mission?.intro || mission?.bridge) {
+    const pending = brief.goals.find((_, index) => !checks[index]);
+    container.dataset.beginnerCue = pending?.cue ?? '';
+  }
+}
+
+async function updateGoals() {
+  if (!ready) return;
+  try {
+    const checks = mission ? (await validateMission(vm, mission.id, beginnerActivity?.facts)).goals : inspectWorkshopGoals(vm);
+    showGoals(checks);
+  } catch {
+    showGoals();
+  }
+}
+
+function onProjectChanged() {
+  changed();
+  clearTimeout(goalTimer);
+  goalTimer = setTimeout(updateGoals, 180);
+}
+
 function flush() {
   clearTimeout(saveTimer);
   return saveTask ?? save();
@@ -348,11 +388,15 @@ async function initialise() {
     container.inert = false;
     shell.dataset.state = 'ready';
     loading.hidden = true;
-    vm.on('PROJECT_CHANGED', changed);
+    vm.on('PROJECT_CHANGED', onProjectChanged);
     vm.on('targetsUpdate', refreshSpritePicker);
     refreshSpritePicker();
     const canvas = observeStageSize();
     if (canvas) mountPaneLayout(container, paneControls, canvas);
+    if (mission?.intro) {
+      beginnerActivity = trackBeginnerActivity({ vm, container, missionId: mission.id, onChange: () => void updateGoals() });
+    }
+    void updateGoals();
     if (activeDb) {
       if (restored) displayStatus('Brouillon enregistré dans ce navigateur', 'success');
       else changed();
@@ -387,9 +431,10 @@ window.addEventListener('pageshow', event => {
 check.addEventListener('click', async () => {
   check.disabled = true;
   reset.disabled = true;
-  showMissionResult('Vérification du code…');
+  showMissionResult('Vérification de la mission…');
   try {
-    const outcome = await validateMission(vm, mission.id);
+    const outcome = await validateMission(vm, mission.id, beginnerActivity?.facts);
+    showGoals(outcome.goals);
     if (outcome.passed && !completeMission(mission.id)) {
       showMissionResult('Mission réussie. Le navigateur a bloqué l’enregistrement de ta progression.', 'error');
       return;
@@ -412,10 +457,11 @@ reset.addEventListener('click', async () => {
   spriteSelect.disabled = true;
   try {
     await loadStarter();
+    beginnerActivity?.reset();
     selectMissionActor();
     refreshSpritePicker();
-    guideSession?.restart();
     changed();
+    void updateGoals();
     showMissionResult('Projet de départ rechargé.');
   } catch {
     showMissionResult('Le projet de départ n’a pas pu être rechargé.', 'error');
@@ -434,11 +480,9 @@ document.addEventListener('visibilitychange', () => {
 if (!accessAllowed) {
   location.replace(back.href);
 } else {
-  if (mission) showMission();
-  const lessonId = mission?.id ?? 'atelier';
-  const objective = mission?.instruction ??
-    'Crée un jeu où le carré saute avec Espace, évite l’obstacle et compte les sauts. Termine en sauvegardant ton projet Scratch.';
-  guideSession = mountLessonGuide(lessonGuide, lessonId, lessonGuides[lessonId], objective);
+  showMissionHeader();
+  const objective = mission?.subtitle ?? 'Programme un jeu où le carré saute et évite l’obstacle.';
+  missionHud = mountMissionHud(document.querySelector('#mission-hud'), objective, brief, openActorCode);
   try {
     await mountScratchGui(container, {
       projectTitle: mission?.title ?? 'Mon jeu de saut',

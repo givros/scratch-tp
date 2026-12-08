@@ -277,15 +277,16 @@ function zipFiles(files) {
   return new Blob([...localRecords, ...centralRecords, end.buffer], {type: 'application/x.scratch.sb3'});
 }
 
-export function packScratchProject({blocks = {}, states = {}, monitors = [], cubeFlash = false} = {}) {
-  const targets = ['stage', 'obstacle', 'cube'].map((key, index) => {
+export function packScratchProject({blocks = {}, states = {}, monitors = [], cubeFlash = false, includeObstacle = true} = {}) {
+  const actors = includeObstacle ? ['stage', 'obstacle', 'cube'] : ['stage', 'cube'];
+  const targets = actors.map((key, index) => {
     const target = makeTarget(key, [], index, key === 'cube' && cubeFlash ? [FLASH_COSTUME] : []);
     return {...target, ...states[key], blocks: blocks[key] ?? {}};
   });
   const sb3 = {
     targets, monitors, extensions: [], meta: {semver: '3.0.0', vm: '5.0.300', agent: 'Circuit Scratch'}
   };
-  const costumes = Object.values(COSTUMES);
+  const costumes = Object.entries(COSTUMES).filter(([key]) => actors.includes(key)).map(([, costume]) => costume);
   if (cubeFlash) costumes.push(FLASH_COSTUME);
   const assets = costumes.map(costume => [`${costume.id}.svg`, costume.art]);
   return zipFiles([['project.json', JSON.stringify(sb3)], ...assets]);

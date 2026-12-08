@@ -29,7 +29,10 @@ function missionTile(progress, id) {
 
 function updateNavigation(progress) {
   const activeElement = document.activeElement?.dataset?.destination;
-  const rows = missions.map(mission => missionTile(progress, mission.id)).join('');
+  const firstProgram = missionById('choisir-touche').index;
+  const firstRule = missionById('premier-si').index;
+  const firstCounter = missionById('creer-variable').index;
+  const chapterRows = (start, end) => missions.slice(start, end).map(mission => missionTile(progress, mission.id)).join('');
   const challenges = bonusMissions.map(mission => missionTile(progress, mission.id)).join('');
   const count = completedCoreCount(progress);
   const workshopAvailable = count === missions.length;
@@ -39,8 +42,14 @@ function updateNavigation(progress) {
   const atelier = workshopAvailable
     ? `<a class="route-link atelier-link" data-destination="atelier" href="${editorPath()}">${atelierInside}</a>`
     : `<button type="button" class="route-link atelier-link" disabled>${atelierInside}</button>`;
-  route.innerHTML = `<h2 class="route-title">Missions guidées</h2>
-    <ol class="route-list">${rows}</ol><div class="atelier-entry">${atelier}</div>
+  route.innerHTML = `<h2 class="route-title" id="intro-title">Premiers clics dans Scratch</h2>
+    <ol class="route-list intro-route-list" aria-labelledby="intro-title">${chapterRows(0, firstProgram)}</ol>
+    <h2 class="route-title" id="motion-title">Anime le carré</h2>
+    <ol class="route-list motion-route-list" start="${firstProgram + 1}" aria-labelledby="motion-title">${chapterRows(firstProgram, firstRule)}</ol>
+    <h2 class="route-title" id="rules-title">Construis les règles du jeu</h2>
+    <ol class="route-list rules-route-list" start="${firstRule + 1}" aria-labelledby="rules-title">${chapterRows(firstRule, firstCounter)}</ol>
+    <h2 class="route-title" id="counter-title">Ajoute un compteur et des messages</h2>
+    <ol class="route-list counter-route-list" start="${firstCounter + 1}" aria-labelledby="counter-title">${chapterRows(firstCounter)}</ol><div class="atelier-entry">${atelier}</div>
     <section class="bonus-route" id="defis" tabindex="-1" aria-labelledby="bonus-title">
       <h2 class="route-title" id="bonus-title">Défis facultatifs</h2>
       <ul class="route-list bonus-route-list">${challenges}</ul>
@@ -60,7 +69,7 @@ function renderHome(progress) {
     <div class="home-copy">
       <p class="eyebrow">Ton premier jeu Scratch</p>
       <h1 id="home-title">Code ton jeu<br><em>d’obstacles.</em></h1>
-      <p class="intro-text">Progresse en ${missions.length} missions guidées, une étape à la fois, puis programme ton jeu d’obstacles. Essaie les défis facultatifs si tu veux aller plus loin.</p>
+      <p class="intro-text">Découvre Scratch avec quatre missions courtes. Lance ton premier projet, essaie les blocs, puis apprends à programmer ton jeu d’obstacles.</p>
       <a class="btn primary home-action" href="${destination}">${action}</a>
     </div>
     <div class="preview-console">
