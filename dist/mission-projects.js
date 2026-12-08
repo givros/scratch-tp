@@ -34,6 +34,10 @@ export const missions = [
     subtitle: 'Fais un clic droit sur « avancer de −30 pas » et choisis « Supprimer le bloc ». Essaie avec le drapeau vert.',
   },
   {
+    id: 'mini-programme-depart', title: 'Fais avancer et parler le carré', topic: 'Mini-programme', intro: true, checkpoint: true,
+    subtitle: 'Au drapeau vert, fais avancer le carré de 30 pas. Attends 1 seconde, puis fais-lui dire « Salut ! ».',
+  },
+  {
     id: 'repeter-bloc', title: 'Répète un mouvement', topic: 'Répéter 4 fois', intro: true,
     subtitle: 'Glisse le bloc bleu dans « répéter 4 fois », juste au-dessus de « attendre ». Lance le drapeau vert.',
   },
@@ -44,6 +48,10 @@ export const missions = [
   {
     id: 'decouverte-jusqua', title: 'Avance jusqu’au bord', topic: 'Répéter jusqu’à ce que', intro: true,
     subtitle: 'Glisse « touche le bord ? » dans le trou après « répéter jusqu’à ce que ». Clique sur le drapeau vert.',
+  },
+  {
+    id: 'mini-programme-bord', title: 'Annonce l’arrivée au bord', topic: 'Mini-programme', intro: true, checkpoint: true,
+    subtitle: 'Au drapeau vert, fais avancer le carré par petits pas jusqu’au bord droit. Le carré s’arrête au bord, puis dit « Arrivé ! ».',
   },
   {
     id: 'premier-si', title: 'Essaie une condition', topic: 'Si… alors', intro: true,
@@ -62,6 +70,10 @@ export const missions = [
     subtitle: 'Emboîte les deux tests dans « ou ». Le carré doit dire « Bravo ! » si tu utilises flèche droite ou flèche haut, puis Espace.',
   },
   {
+    id: 'mini-programme-regle', title: 'Donne une réponse selon la position', topic: 'Mini-programme', intro: true, checkpoint: true,
+    subtitle: 'Avec Espace, dis « Bravo ! » si le carré est à x = 60 ET y = −52. Dans les autres cas, dis « Réessaie ! ».',
+  },
+  {
     id: 'creer-variable', title: 'Crée le compteur de sauts', topic: 'Première variable', intro: true,
     subtitle: 'À gauche, clique sur Variables, puis sur « Créer une variable ». Nomme-la Sauts et choisis « Pour tous les sprites ».',
   },
@@ -76,6 +88,10 @@ export const missions = [
   {
     id: 'decouverte-calcul', title: 'Double les points des sauts', topic: 'Multiplier une variable', intro: true,
     subtitle: 'Glisse Sauts dans le bloc vert « 0 * 2 ». Place le calcul dans « mettre Score à » sous Espace, puis essaie la touche.',
+  },
+  {
+    id: 'mini-programme-score', title: 'Programme un score de jetons', topic: 'Mini-programme', intro: true, checkpoint: true,
+    subtitle: 'Crée Jetons et Score. Au drapeau, remets les deux à zéro. Espace ajoute un jeton. Avec D, Score prend le triple de Jetons.',
   },
   {
     id: 'choisir-touche', title: 'Choisis la touche du carré', topic: 'Clavier', bridge: true,
@@ -319,6 +335,7 @@ const setups = {
   'enlever-bloc'(cube) {
     cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart'), cube.moveSteps(30, 'avance'), cube.moveSteps(-30, 'recul')));
   },
+  'mini-programme-depart'() {},
   'decouverte-toujours'(cube) {
     const reset = cube.when(cube.touching('_edge_'), cube.go(cubeX, ground, 'retour'), 'au-bord');
     const repetition = cube.forever(cube.chain(cube.wait(.25, 'pause'), reset), 'boucle');
@@ -331,6 +348,7 @@ const setups = {
     cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart'), repetition));
     cube.top(cube.touching('_edge_', 'bord'), 390);
   },
+  'mini-programme-bord'() {},
   'decouverte-si-sinon'(cube) {
     const choice = cube.whenElse(cube.compare('equals', 'y', ground), 'choix');
     cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart')));
@@ -344,6 +362,11 @@ const setups = {
   },
   'decouverte-ou'(cube) {
     prepareLogicDiscovery(cube, 'or');
+  },
+  'mini-programme-regle'(cube) {
+    cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart')));
+    cube.top(cube.chain(cube.key('right arrow'), cube.setX(60, 'a-droite')), 185);
+    cube.top(cube.chain(cube.key('up arrow'), cube.setY(-52, 'en-air')), 326);
   },
   'decouverte-variable'(cube) {
     cube.top(cube.flag());
@@ -370,6 +393,7 @@ const setups = {
     cube.top(cube.variable(JUMPS, 'sauts'), 386, 201);
     cube.top(cube.chain(cube.key('d'), cube.changeVariable(JUMPS, 1, 'plus-saut')), 480);
   },
+  'mini-programme-score'() {},
   'choisir-touche'(cube) {
     cube.top(cube.chain(cube.flag(), cube.go(cubeX, ground, 'depart')));
     cube.top(cube.chain(cube.key('space'), cube.moveSteps(30, 'avance')), 171);
@@ -505,7 +529,7 @@ export function createMissionProject(id) {
 
   const monitors = [];
   if (coordinateMissions.includes(id)) monitors.push(coordinateMonitor('Carré', 'y', states.cube?.y ?? ground));
-  if (['positionner', 'decouverte-et', 'decouverte-ou'].includes(id)) {
+  if (['positionner', 'decouverte-et', 'decouverte-ou', 'mini-programme-regle'].includes(id)) {
     monitors.push(coordinateMonitor('Carré', 'x', cubeX), coordinateMonitor('Carré', 'y', ground, 39));
   }
   if (['defiler', 'recommencer'].includes(id)) monitors.push(coordinateMonitor('Obstacle', 'x', obstacleX));

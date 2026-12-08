@@ -186,6 +186,12 @@ main:focus { outline: none; }
 .route-link:not(:disabled):not([data-completed="true"]) { border-color: #584291; background: #fff0bf; }
 .route-link[aria-current="page"] { border-color: #4a2da8 !important; background: #eee5ff !important; box-shadow: 0 2px #b19be6; }
 .route-link:disabled { color: #665971; background: #f5edde; }
+.checkpoint-link { border-color: #9c84bd; background: #f1e7fc; }
+.route-link.checkpoint-link:disabled { border-color: #bea9d2; background: #f0e5f6; }
+.checkpoint-link .route-label small { color: #60417e; font-weight: 750; }
+.intro-route-list > li:last-child:has(.checkpoint-link) { grid-column: 1 / -1; }
+.intro-route-list > li:last-child > .checkpoint-link { min-height: 52px; padding-inline-end: 35px; }
+.intro-route-list > li:last-child > .checkpoint-link .route-lock { right: 15px; bottom: 17px; left: auto; }
 .route-node {
   width: 31px;
   height: 31px;

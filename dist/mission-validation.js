@@ -743,13 +743,17 @@ function continuousLoop({ cube }) {
   return pass('Le carré avance de 20 pas à chaque tour. Cette boucle recommence jusqu’à ce que tu arrêtes le programme.');
 }
 
-function repeatToEdge({ cube }) {
-  const trace = traceProject(cube, 'flag', { x: 0, y: FLOOR });
-  const edgeTests = trace.tests.filter(({ block, reporter }) => {
+function edgeLoopTests(cube, trace) {
+  return trace.tests.filter(({ block, reporter }) => {
     if (block.opcode !== 'control_repeat_until' || reporter?.opcode !== 'sensing_touchingobject') return false;
     const menu = input(cube, reporter, 'TOUCHINGOBJECTMENU');
     return menu && field(menu, 'TOUCHINGOBJECTMENU') === '_edge_';
   });
+}
+
+function repeatToEdge({ cube }) {
+  const trace = traceProject(cube, 'flag', { x: 0, y: FLOOR });
+  const edgeTests = edgeLoopTests(cube, trace);
   const [reset, ...moves] = trace.moves;
   const last = edgeTests.at(-1);
   const reachesEdge = trace.readable && reset && close(reset.x, START.x) && close(reset.y, FLOOR) &&
@@ -836,8 +840,8 @@ function changeCounter({ cube, stage }) {
   return pass('Le drapeau remet Sauts à zéro. Chaque appui sur Espace ajoute 1 au compteur.');
 }
 
-function writesCalculatedScore(cube, score, operator, variables, result) {
-  const trace = traceProject(cube, 'space', START, { variables });
+function writesCalculatedScore(cube, score, operator, variables, result, event = 'space') {
+  const trace = traceProject(cube, event, START, { variables });
   if (!trace.readable || !variableEquals(trace, score, result)) return false;
   const write = trace.writes.filter(write => write.id === score).at(-1);
   if (write?.block.opcode !== 'data_setvariableto') return false;
@@ -868,6 +872,102 @@ function doubleScore({ cube, stage }) {
   return pass('Sur Espace, Score prend le double de Sauts, même si Sauts change.');
 }
 
+function hasOneActiveFlag(trace) {
+  return trace.hats.filter(hat => hat.next).length === 1;
+}
+
+function hasKeyScript(cube, key) {
+  return eventStacks(cube, key).some(hat => hat.next && field(hat, 'KEY_OPTION') === key);
+}
+
+function departureCheckpoint({ cube }) {
+  const trials = [START, { x: 0, y: FLOOR }].map(start => {
+    const trace = traceProject(cube, 'flag', start);
+    const [firstMove] = trace.moves;
+    const resets = firstMove && close(firstMove.x, START.x) && close(firstMove.y, FLOOR);
+    const moves = trace.moves.slice(resets ? 1 : 0).filter(move => !close(move.dx, 0) || !close(move.dy, 0));
+    return { trace, moves, startX: resets ? START.x : start.x };
+  });
+  const advances = trials.every(({ trace, moves, startX }) => (
+    trace.readable && hasOneActiveFlag(trace) && moves.every(move => move.dx > 0 && close(move.dy, 0)) &&
+    close(trace.state.x - startX, 30)
+  ));
+  const pausesAndSpeaks = trials.every(({ trace, moves }) => {
+    if (!trace.readable || !hasOneActiveFlag(trace) || !moves.length) return false;
+    const messages = trace.speeches.filter(speech => textWords(speech.text));
+    const lastMove = moves.at(-1).step;
+    const [message] = messages;
+    if (messages.length !== 1 || textWords(message.text) !== 'salut' || message.step <= lastMove) return false;
+    const pause = trace.waits.filter(wait => wait.step > lastMove && wait.step < message.step)
+      .reduce((seconds, wait) => seconds + wait.seconds, 0);
+    return pause >= .9 && pause <= 1.1;
+  });
+  const goals = [advances, pausesAndSpeaks];
+  if (!advances) return retry('Au drapeau vert, le carré doit avancer de 30 pas vers la droite. Assemble les instructions sous un seul drapeau.', goals);
+  if (!pausesAndSpeaks) return retry('Après le déplacement, le carré doit attendre une seconde avant de dire « Salut ! ».', goals);
+  return pass('Au drapeau vert, le carré avance de 30 pas, attend une seconde puis dit « Salut ! ».');
+}
+
+function edgeCheckpoint({ cube }) {
+  const trace = traceProject(cube, 'flag', START);
+  const tests = edgeLoopTests(cube, trace);
+  const first = tests[0];
+  const last = tests.at(-1);
+  const moves = first ? trace.moves.filter(move => move.step > first.step && move.step < last.step) : [];
+  const atEdge = trace.readable && hasOneActiveFlag(trace) && tests.length > 2 &&
+    tests.slice(0, -1).every(test => !test.result && test.block.id === last.block.id) &&
+    moves.length > 1 && moves.every(move => move.dx > 0 && move.dx <= 60 && close(move.dy, 0)) &&
+    last.result && last.x >= 224 && close(last.x, trace.state.x) && close(last.y, trace.state.y);
+  const messages = trace.speeches.filter(speech => textWords(speech.text));
+  const announcesArrival = atEdge && messages.length === 1 && messages[0].step > last.step &&
+    textWords(messages[0].text) === 'arrive';
+  const goals = [atEdge, announcesArrival];
+  if (!atEdge) return retry('Au drapeau vert, fais avancer le carré par petits pas dans une boucle qui s’arrête quand il touche le bord droit.', goals);
+  if (!announcesArrival) return retry('Le carré doit dire « Arrivé ! » une seule fois après la boucle.', goals);
+  return pass('Le carré avance par petits pas, s’arrête au bord droit puis dit « Arrivé ! ».');
+}
+
+function ruleCheckpoint({ cube }) {
+  const cases = [START, { ...START, x: 60 }, { ...START, y: -52 }, { x: 60, y: -52 },
+    { x: 59, y: -52 }, { x: 60, y: -51 }];
+  const traces = cases.map(position => traceProject(cube, 'space', position));
+  const truthValues = cases.map(({ x, y }) => x === 60 && y === -52);
+  const combinesTests = hasKeyScript(cube, 'space') && traces.every((trace, index) => (
+    trace.readable && trace.tests.some(test => test.block.opcode === 'control_if_else' &&
+      test.reporter?.opcode === 'operator_and' && test.result === truthValues[index])
+  ));
+  const choosesMessage = combinesTests && traces.every((trace, index) => {
+    const messages = trace.speeches.map(speech => textWords(speech.text)).filter(Boolean);
+    const expected = truthValues[index] ? ['bravo'] : ['reessaie', 'reessaye'];
+    return messages.length === 1 && expected.includes(messages[0]);
+  });
+  const goals = [combinesTests, choosesMessage];
+  if (!combinesTests) return retry('Avec Espace, ton « si… sinon » doit tester ensemble x = 60 et y = −52 avec le bloc « et ».', goals);
+  if (!choosesMessage) return retry('Dis « Bravo ! » quand les deux tests sont vrais. Dis « Réessaie ! » dans les autres cas.', goals);
+  return pass('Le carré réserve « Bravo ! » aux deux conditions réunies et dit « Réessaie ! » dans les autres cas.');
+}
+
+function scoreCheckpoint({ cube, stage }) {
+  const tokens = globalVariable(stage, ['jetons'])?.id;
+  const score = globalVariable(stage, ['score'])?.id;
+  const resets = Boolean(tokens && score && [[4, 19], [8, 3]].every(([amount, points]) => {
+    const trace = traceProject(cube, 'flag', START, { variables: { [tokens]: amount, [score]: points } });
+    return trace.readable && variableEquals(trace, tokens, 0) && variableEquals(trace, score, 0);
+  }));
+  const counts = Boolean(tokens && hasKeyScript(cube, 'space') && [0, 2, 7].every(value => {
+    const trace = traceProject(cube, 'space', START, { variables: { [tokens]: value } });
+    return trace.readable && variableEquals(trace, tokens, value + 1);
+  }));
+  const triples = Boolean(tokens && score && hasKeyScript(cube, 'd') && [0, 2, 7].every(value =>
+    writesCalculatedScore(cube, score, 'operator_multiply', { [tokens]: value }, value * 3, 'd')));
+  const goals = [resets, counts, triples];
+  if (!tokens || !score) return retry('Crée les variables Jetons et Score pour tous les sprites.', goals);
+  if (!resets) return retry('Au drapeau vert, remets Jetons et Score à zéro.', goals);
+  if (!counts) return retry('Chaque appui sur Espace doit ajouter exactement un jeton.', goals);
+  if (!triples) return retry('Avec D, mets dans Score le nombre actuel de jetons multiplié par trois.', goals);
+  return pass('Le drapeau remet les compteurs à zéro, Espace ajoute un jeton et D calcule le triple dans Score.');
+}
+
 function sendFirstMessage({ cube, obstacle, stage }) {
   const message = departureMessage(stage);
   if (!message) return retry('Garde le message « Départ » dans le bloc à envoyer.');
@@ -891,14 +991,18 @@ const CHECKS = {
   'ajouter-bloc': { check: addAppearanceBlock, goalCount: 1 },
   'marquer-pause': { check: insertPause, goalCount: 1 },
   'enlever-bloc': { check: removeExtraBlock, goalCount: 1 },
+  'mini-programme-depart': { check: departureCheckpoint },
   'decouverte-toujours': { check: continuousLoop, goalCount: 1 },
   'decouverte-jusqua': { check: repeatToEdge, goalCount: 1 },
+  'mini-programme-bord': { check: edgeCheckpoint },
   'decouverte-si-sinon': { check: choiceOfMessage, goalCount: 1 },
   'decouverte-et': { check: characters => combineTests(characters, 'and'), goalCount: 1 },
   'decouverte-ou': { check: characters => combineTests(characters, 'or'), goalCount: 1 },
+  'mini-programme-regle': { check: ruleCheckpoint },
   'decouverte-variable': { check: changeCounter },
   'decouverte-total': { check: calculateTotal, goalCount: 1 },
   'decouverte-calcul': { check: doubleScore, goalCount: 1 },
+  'mini-programme-score': { check: scoreCheckpoint, goalCount: 3 },
   'choisir-touche': { check: chooseKey, goalCount: 1 },
   declencher: { check: launch },
   positionner: { check: placeCube },

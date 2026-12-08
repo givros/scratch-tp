@@ -1,9 +1,9 @@
-import { canOpen, canOpenWorkshop, completeMission, editorPath, missionById, missions, nextCoreMission, readProgress } from './course.js?v=33.0';
-import { trackBeginnerActivity } from './beginner-activity.js?v=33.0';
-import { missionBriefs } from './lesson-guides.js?v=33.0';
+import { canOpen, canOpenWorkshop, completeMission, editorPath, missionById, missions, nextCoreMission, readProgress } from './course.js?v=37.0';
+import { trackBeginnerActivity } from './beginner-activity.js?v=37.0';
+import { missionBriefs } from './lesson-guides.js?v=37.0';
 import { mountMissionHud } from './mission-hud.js';
-import { createMissionProject } from './mission-projects.js?v=33.0';
-import { inspectWorkshopGoals, validateMission } from './mission-validation.js?v=33.0';
+import { createMissionProject } from './mission-projects.js?v=37.0';
+import { inspectWorkshopGoals, validateMission } from './mission-validation.js?v=37.0';
 import { mountPaneLayout, notifyScratchResize } from './pane-layout.js';
 import { exportScratch } from './scratch.js';
 import { mountScratchGui } from './vendor/scratch-gui/host.js';
@@ -87,7 +87,7 @@ function showMissionHeader() {
   document.querySelector('#editor-bar').dataset.mode = mission ? 'mission' : 'workshop';
   let marker = 'Atelier final';
   if (mission?.bonus) marker = 'Défi facultatif';
-  else if (mission?.intro) marker = `Découverte · ${mission.index + 1} sur ${missions.filter(item => item.intro).length}`;
+  else if (mission?.intro) marker = `${mission.checkpoint ? 'Mini-programme' : 'Découverte'} · ${mission.index + 1} sur ${missions.filter(item => item.intro).length}`;
   else if (mission) marker = `Mission ${mission.index + 1} sur ${missions.length}`;
   document.querySelector('#mission-number').textContent = marker;
   document.querySelector('#mission-title').textContent = title;

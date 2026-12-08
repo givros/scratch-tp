@@ -91,6 +91,18 @@ export const missionBriefs = {
       },
     ],
   },
+  'mini-programme-depart': {
+    goals: [
+      {
+        label: 'Avancer au drapeau vert',
+        help: 'Cherche le bloc du drapeau dans Événements et un bloc pour avancer dans Mouvement.',
+      },
+      {
+        label: 'Attendre, puis dire « Salut ! »',
+        help: 'Cherche dans Contrôle et Apparence. Lance le programme pour vérifier que la bulle apparaît après la pause.',
+      },
+    ],
+  },
   'choisir-touche': {
     goals: [
       {
@@ -175,6 +187,18 @@ export const missionBriefs = {
       },
     ],
   },
+  'mini-programme-bord': {
+    goals: [
+      {
+        label: 'S’arrêter au bord droit',
+        help: 'Cherche une boucle dans Contrôle et un moyen de détecter le bord dans Capteurs. Une courte attente permet de voir le carré avancer par petits pas.',
+      },
+      {
+        label: 'Dire « Arrivé ! » à la fin',
+        help: 'Observe le moment où la bulle apparaît. Elle doit apparaître une fois, quand le carré a fini sa traversée.',
+      },
+    ],
+  },
   sauter: {
     goals: [
       {
@@ -220,6 +244,18 @@ export const missionBriefs = {
         label: 'Accepter l’une des conditions',
         cue: 'discover-logic',
         help: 'Place un test dans chaque trou de « ou ». Le carré doit dire « Bravo ! » après Flèche droite seule ou Flèche haut seule, suivie d’Espace. Relance le drapeau entre les deux essais.',
+      },
+    ],
+  },
+  'mini-programme-regle': {
+    goals: [
+      {
+        label: 'Vérifier les deux positions',
+        help: 'Le drapeau replace le carré. Flèche droite change x et Flèche haut change y. Relance le drapeau entre les essais avec une seule flèche et avec les deux.',
+      },
+      {
+        label: 'Afficher la bonne réponse',
+        help: 'Appuie sur Espace après chaque essai. Note quand le carré doit dire « Bravo ! » et quand il doit dire « Réessaie ! ». Attends que la bulle disparaisse avant de refaire un essai.',
       },
     ],
   },
@@ -305,6 +341,22 @@ export const missionBriefs = {
         label: 'Calculer le double des sauts',
         cue: 'discover-product',
         help: 'Glisse Sauts à la place du 0. Le signe * sert à multiplier. Attrape le bloc vert par ce signe et dépose-le dans la case blanche de Score, sous Espace. Essaie Espace, puis D et de nouveau Espace.',
+      },
+    ],
+  },
+  'mini-programme-score': {
+    goals: [
+      {
+        label: 'Remettre Jetons et Score à zéro',
+        help: 'Crée Jetons et Score pour tous les sprites. Au drapeau vert, les deux compteurs doivent afficher 0.',
+      },
+      {
+        label: 'Ajouter un jeton avec Espace',
+        help: 'Après le drapeau, appuie deux fois sur Espace. Vérifie que le compteur affiche 1 puis 2.',
+      },
+      {
+        label: 'Calculer le triple avec D',
+        help: 'Essaie D avec 0, 1 puis 2 jetons. Score doit afficher 0, 3 puis 6. Le signe * dans les blocs verts sert à multiplier.',
       },
     ],
   },

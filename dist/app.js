@@ -1,5 +1,5 @@
 import {drawStage, initialStage} from './stage.js';
-import {bonusMissions, canOpen, canOpenWorkshop, completedCoreCount, editorPath, missionById, missions, nextCoreMission, readProgress} from './course.js?v=33.0';
+import {bonusMissions, canOpen, canOpenWorkshop, completedCoreCount, editorPath, missionById, missions, nextCoreMission, readProgress} from './course.js?v=37.0';
 
 const route = document.querySelector('#route');
 const content = document.querySelector('#content');
@@ -15,6 +15,7 @@ function missionTile(progress, id) {
   const available = canOpen(progress, mission);
   const completed = progress.completed.has(id);
   const prerequisite = missionById(mission.prerequisite);
+  const classes = mission.checkpoint ? 'route-link checkpoint-link' : 'route-link';
   const marker = mission.bonus ? '+' : String(mission.index + 1).padStart(2, '0');
   const label = !available && prerequisite ? `Après la mission ${prerequisite.index + 1}` : mission.topic;
   const inside = `<span class="route-node" aria-hidden="true">${completed ? '✓' : marker}</span>
@@ -22,9 +23,9 @@ function missionTile(progress, id) {
     ${available ? '' : '<span class="route-lock" aria-hidden="true"></span>'}`;
   if (!available) {
     const requirement = prerequisite ? `Valide les missions jusqu’à « ${prerequisite.title} » pour ouvrir ce défi` : 'Valide les missions précédentes pour continuer';
-    return `<li><button type="button" class="route-link" data-mission="${id}" title="${escapeText(requirement)}" disabled>${inside}</button></li>`;
+    return `<li><button type="button" class="${classes}" data-mission="${id}" title="${escapeText(requirement)}" disabled>${inside}</button></li>`;
   }
-  return `<li><a href="${editorPath(id)}" class="route-link" data-mission="${id}" data-destination="${id}" data-completed="${completed}">${inside}</a></li>`;
+  return `<li><a href="${editorPath(id)}" class="${classes}" data-mission="${id}" data-destination="${id}" data-completed="${completed}">${inside}</a></li>`;
 }
 
 function updateNavigation(progress) {

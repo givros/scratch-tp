@@ -1,4 +1,4 @@
-import { missions, bonusMissions } from './mission-projects.js?v=33.0';
+import { missions, bonusMissions } from './mission-projects.js?v=37.0';
 
 const progressKey = 'atelier-scratch:progress-v1';
 const indexedMissions = new Map([
