@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Corrigés du carrefour · 4e</title>
+  <link rel="icon" href="/scratch-media/green-flag.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="top-content">
+      <div>
+        <p>Technologie · 4e</p>
+        <h1>Corrigés du carrefour</h1>
+      </div>
+      <button id="download" class="download" type="button" disabled>Télécharger le programme</button>
+    </div>
+  </header>
+
+  <nav class="steps" aria-label="Corrigés par étape">
+    <button type="button" data-stage="1" aria-current="step">1 <span>Un feu</span></button>
+    <button type="button" data-stage="2">2 <span>Quatre feux</span></button>
+    <button type="button" data-stage="3">3 <span>Passage piéton</span></button>
+    <button type="button" data-stage="4">4 <span>Deux passages piétons</span></button>
+  </nav>
+
+  <main>
+    <section class="program" aria-labelledby="stage-title">
+      <header class="program-title">
+        <h2 id="stage-title">Étape 1 · Un feu</h2>
+        <span>Lecture seule</span>
+      </header>
+      <div class="viewer">
+        <div id="scratch" aria-label="Programme corrigé en blocs Scratch"></div>
+        <p id="program-error" role="alert" hidden>Le programme Scratch n’a pas pu être affiché.</p>
+      </div>
+      <p class="program-navigation" id="program-navigation" hidden>Faites glisser le fond ou utilisez la barre à droite pour lire la suite.</p>
+    </section>
+
+    <aside class="details" aria-labelledby="explanation-title">
+      <h2 id="explanation-title">Logique du corrigé</h2>
+      <p id="explanation"></p>
+      <div class="results-title">
+        <h2>Vérification</h2>
+        <output id="score" aria-label="Critères réussis"></output>
+      </div>
+      <ul id="results"></ul>
+    </aside>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

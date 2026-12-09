@@ -221,7 +221,7 @@ export function createEditor(container, {
     trashcan: !readOnly,
     comments: !readOnly,
     grid: {spacing: 24, length: 2, colour: '#374b68', snap: false},
-    move: {scrollbars: true, drag: true, wheel: false},
+    move: {scrollbars: true, drag: true, wheel: readOnly},
     zoom: {controls: true, wheel: false, startScale, minScale: 0.36, maxScale: 1.5, scaleSpeed: 1.15},
   });
 
