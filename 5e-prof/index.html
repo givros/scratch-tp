@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Corrigés Scratch 5e</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Corrigés Scratch <span>5e</span></h1>
+    <a class="button" href="../5e/">Ouvrir le parcours élève</a>
+  </header>
+
+  <div class="page">
+    <aside class="catalogue">
+      <label for="search">Rechercher un exercice</label>
+      <input id="search" type="search" placeholder="Ex. boucle, mission 10" autocomplete="off">
+      <nav id="exercises" aria-label="Corrigés des exercices"></nav>
+      <p id="no-results" role="status" hidden>Aucun exercice trouvé.</p>
+    </aside>
+
+    <main>
+      <section class="exercise" aria-labelledby="exercise-title">
+        <header class="exercise-header">
+          <div>
+            <p id="exercise-label" class="exercise-label"></p>
+            <h2 id="exercise-title">Corrigé de l’exercice</h2>
+          </div>
+          <div class="download">
+            <button type="button" id="download" class="button primary" disabled>Télécharger le corrigé (.sb3)</button>
+            <p id="download-error" role="status" hidden>Le fichier n’a pas pu être téléchargé.</p>
+          </div>
+        </header>
+        <div class="correction">
+          <section aria-labelledby="solution-title">
+            <h3 id="solution-title">Solution</h3>
+            <p id="explanation"></p>
+          </section>
+          <section aria-labelledby="checks-title">
+            <h3 id="checks-title">À vérifier sur la scène</h3>
+            <ul id="checks"></ul>
+          </section>
+        </div>
+      </section>
+
+      <section class="program" aria-labelledby="program-title">
+        <header class="program-header">
+          <h3 id="program-title">Programme Scratch</h3>
+          <div class="actions">
+            <button type="button" id="reset" class="button" disabled>Recharger</button>
+            <button type="button" id="expand" class="button" disabled>Plein écran</button>
+          </div>
+        </header>
+        <div class="viewer">
+          <iframe id="scratch-frame" title="Éditeur Scratch du corrigé" allow="fullscreen" allowfullscreen></iframe>
+          <p id="scratch-status" class="scratch-status" role="status">Chargement de Scratch…</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,39 @@
+:root {
+  color: #000;
+  background: #f0f2f7;
+}
+
+#scratch-gui [class^="gui_stage-and-target-wrapper_"]:has(
+  [class^="stage-header_stage-size-row_"] [class^="toggle-buttons_row_"] > button:last-child[aria-pressed="true"]
+) {
+  --stage-width: clamp(248px, calc(100cqw - 805px), 540px);
+  --stage-height: calc(var(--stage-width) * .75);
+
+  & :is([class^="stage_stage_"], [class^="stage_stage_"] canvas, [class^="stage_stage-bottom-wrapper_"]) {
+    width: var(--stage-width) !important;
+    height: var(--stage-height) !important;
+  }
+}
+
+#actor-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 3px 11px;
+  min-height: 34px;
+  border-bottom: 1px solid #cbd4df;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+#actor-bar[hidden] { display: none; }
+#actor {
+  min-height: 25px;
+  padding: 0 5px;
+  border: 1px solid #cbd4df;
+  border-radius: 4px;
+  background: #fff;
+  color: #000;
+  font: inherit;
+}

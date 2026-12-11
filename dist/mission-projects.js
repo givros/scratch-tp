@@ -180,7 +180,7 @@ const SCORE = {id: 'score-variable', name: 'Score'};
 const numberInput = (value, type = 4) => [1, [type, String(value)]];
 const variableField = ({id, name}) => ({VARIABLE: [name, id]});
 
-function program(prefix) {
+export function createProgram(prefix) {
   const blocks = {};
   let sequence = 0;
 
@@ -206,7 +206,8 @@ function program(prefix) {
   }
 
   function attach(id, slot, block) {
-    blocks[id].inputs[slot] = [2, block];
+    const previous = blocks[id].inputs[slot];
+    blocks[id].inputs[slot] = previous?.[0] === 1 ? [3, block, previous[1]] : [2, block];
     blocks[block].parent = id;
   }
 
@@ -246,7 +247,7 @@ function program(prefix) {
   const say = (message, seconds, key) => add('looks_sayforsecs', key, {MESSAGE: [1, [10, message]], SECS: numberInput(seconds)});
 
   return {
-    blocks, chain, top, go, glide, moveSteps, changeY, changeX, wait, say, touching, useCostume,
+    blocks, add, attach, chain, top, go, glide, moveSteps, changeY, changeX, wait, say, touching, useCostume,
     compare: (type, axis, threshold, key) => compareReporter(type, add(`motion_${axis}position`), threshold, key),
     compareVariable: (type, variable, threshold, key) => compareReporter(type, add('data_variable', undefined, {}, variableField(variable)), threshold, key),
     setX: (x, key) => add('motion_setx', key, {X: numberInput(x)}),
@@ -512,13 +513,9 @@ const startingVariables = {
   'decouverte-calcul': [[JUMPS, 3], [SCORE, 0]],
 };
 
-export function createMissionProject(id) {
+export function getMissionProjectOptions(id) {
   const mission = practiceMissions.find(mission => mission.id === id);
   if (!mission) throw new RangeError(`Mission inconnue : ${id}`);
-
-  const cube = program(`${id}-carre`);
-  const obstacle = program(`${id}-obstacle`);
-  setups[id](cube, obstacle);
 
   const states = {};
   if (coordinateMissions.includes(id) || ['positionner', 'costumes', 'compter'].includes(id)) {
@@ -544,9 +541,20 @@ export function createMissionProject(id) {
     }
   }
 
-  return packScratchProject({
-    blocks: {cube: cube.blocks, obstacle: obstacle.blocks}, states, monitors,
+  return {
+    states, monitors,
     cubeFlash: id === 'costumes',
     includeObstacle: !mission.intro && (!mission.bridge || id === 'premier-message'),
+  };
+}
+
+export function createMissionProject(id) {
+  const options = getMissionProjectOptions(id);
+  const cube = createProgram(`${id}-carre`);
+  const obstacle = createProgram(`${id}-obstacle`);
+  setups[id](cube, obstacle);
+  return packScratchProject({
+    blocks: {cube: cube.blocks, obstacle: obstacle.blocks},
+    ...options,
   });
 }
