@@ -39,11 +39,6 @@ export function readProgress() {
   return { completed, project };
 }
 
-export function canOpen(progress, mission) {
-  const requiredCount = mission.bonus ? indexedMissions.get(mission.prerequisite).index + 1 : mission.index;
-  return missions.slice(0, requiredCount).every(item => progress.completed.has(item.id));
-}
-
 export function canOpenWorkshop(progress) {
   return missions.every(mission => progress.completed.has(mission.id));
 }
@@ -52,15 +47,15 @@ export function completedCoreCount(progress) {
   return missions.filter(mission => progress.completed.has(mission.id)).length;
 }
 
-export function nextCoreMission(progress) {
-  const next = missions.find(mission => !progress.completed.has(mission.id));
+export function nextCoreMission(progress, afterIndex) {
+  const incomplete = mission => !progress.completed.has(mission.id);
+  const next = missions.find((mission, index) => index > afterIndex && incomplete(mission)) ?? missions.find(incomplete);
   return next ? missionById(next.id) : null;
 }
 
 export function completeMission(id) {
+  if (!indexedMissions.has(id)) return false;
   const progress = readProgress();
-  const mission = missionById(id);
-  if (!mission || !canOpen(progress, mission)) return false;
   progress.completed.add(id);
   const value = JSON.stringify({ completed: [...progress.completed], project: progress.project });
   for (const storage of ['localStorage', 'sessionStorage']) {

@@ -106,7 +106,7 @@ main:focus { outline: none; }
 .progress-hud strong { white-space: nowrap; }
 .progress-ticks { display: flex; gap: 4px; }
 .progress-ticks i { width: 9px; height: 11px; display: block; border-radius: 2px; background: #dfd0fd; border: 1px solid #bca3ee; }
-.progress-ticks .lit { background: #6a46e1; border-color: #583bc3; }
+.progress-ticks .lit { background: #287c50; border-color: #236742; }
 
 .shell {
   width: min(1510px, 100%);
@@ -182,16 +182,12 @@ main:focus { outline: none; }
   color: #302347;
   padding: 10px 9px;
 }
-.route-link:not(:disabled):hover { background: #fff0c8; border-color: #624592; }
-.route-link:not(:disabled):not([data-completed="true"]) { border-color: #584291; background: #fff0bf; }
-.route-link[aria-current="page"] { border-color: #4a2da8 !important; background: #eee5ff !important; box-shadow: 0 2px #b19be6; }
+.route-link:hover:not(:disabled) { background: #fff0c8; border-color: #624592; }
 .route-link:disabled { color: #665971; background: #f5edde; }
 .checkpoint-link { border-color: #9c84bd; background: #f1e7fc; }
-.route-link.checkpoint-link:disabled { border-color: #bea9d2; background: #f0e5f6; }
 .checkpoint-link .route-label small { color: #60417e; font-weight: 750; }
 .intro-route-list > li:last-child:has(.checkpoint-link) { grid-column: 1 / -1; }
-.intro-route-list > li:last-child > .checkpoint-link { min-height: 52px; padding-inline-end: 35px; }
-.intro-route-list > li:last-child > .checkpoint-link .route-lock { right: 15px; bottom: 17px; left: auto; }
+.intro-route-list > li:last-child > .checkpoint-link { min-height: 52px; }
 .route-node {
   width: 31px;
   height: 31px;
@@ -203,9 +199,7 @@ main:focus { outline: none; }
   color: #593981;
   font: 800 .82rem var(--code);
 }
-.route-link:not(:disabled):not([data-completed="true"]) .route-node { color: #342043; background: #ffd867; border-color: #8155a9; box-shadow: 0 2px #8f6bb0; }
-.route-link[aria-current="page"] .route-node { color: #fff; background: #633fd4; border-color: #5131b5; box-shadow: 0 2px #3d2488; }
-.route-link[data-completed="true"] .route-node { background: #dcf4e3; border-color: #69ab92; color: #116047; }
+.route-link:not([data-completed="true"]):hover:not(:disabled) .route-node { color: #342043; background: #ffd867; border-color: #8155a9; }
 .route-link:disabled .route-node { color: #6b586f; background: #eee1dc; border-color: #cbb8bc; }
 .route-label { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .route-label strong { font-size: .85rem; line-height: 1.12; }
@@ -227,10 +221,12 @@ main:focus { outline: none; }
 .bonus-route { grid-column: 1 / -1; display: grid; gap: 8px; margin-top: 12px; }
 .bonus-route-list { grid-template-columns: repeat(3,minmax(0,1fr)); }
 .bonus-route-list li:not(:last-child)::after { content: none; }
-.bonus-route-list .route-link { min-height: 58px; padding-inline-end: 33px; }
-.bonus-route-list .route-lock { left: auto; right: 15px; bottom: 14px; }
-.bonus-route-list .route-link:not(:disabled):not([data-completed="true"]) { border-color: #765797; background: #f0e5ff; }
-.bonus-route-list .route-link:not(:disabled):not([data-completed="true"]):hover { background: #e8d7fc; }
+.bonus-route-list .route-link { min-height: 58px; border-color: #765797; background: #f0e5ff; }
+.bonus-route-list .route-link:not([data-completed="true"]):hover { background: #e8d7fc; }
+.route-link[data-completed="true"] { border-color: #478769; background: #e0f3e7; color: #194733; }
+.route-link[data-completed="true"]:hover { border-color: #2a694d; background: #cdebd8; }
+.route-link[data-completed="true"] .route-node { border-color: #246949; background: #287952; color: #fff; }
+.route-status { color: #246044; font-weight: 800; }
 
 .home-board {
   position: relative;

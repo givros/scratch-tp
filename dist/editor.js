@@ -1,4 +1,4 @@
-import { canOpen, canOpenWorkshop, completeMission, editorPath, missionById, missions, nextCoreMission, readProgress } from './course.js?v=37.0';
+import { canOpenWorkshop, completeMission, editorPath, missionById, missions, nextCoreMission, readProgress } from './course.js?v=37.1';
 import { trackBeginnerActivity } from './beginner-activity.js?v=37.0';
 import { missionBriefs } from './lesson-guides.js?v=37.0';
 import { mountMissionHud } from './mission-hud.js';
@@ -54,11 +54,11 @@ let departurePrompt;
 
 function hasAccess(currentProgress) {
   if (requestedMission === null) return canOpenWorkshop(currentProgress);
-  return Boolean(mission && canOpen(currentProgress, mission));
+  return Boolean(mission);
 }
 
 function returnToCourse() {
-  location.replace('./#mission-verrouillee');
+  location.replace(requestedMission === null ? './#atelier-verrouille' : './#route');
 }
 
 function showMissionResult(message, kind = '') {
@@ -73,7 +73,7 @@ function showAdvance(currentProgress) {
     next.href = './#defis';
     next.textContent = 'Voir les autres défis';
   } else {
-    const following = nextCoreMission(currentProgress);
+    const following = nextCoreMission(currentProgress, mission.index);
     next.href = editorPath(following?.id);
     if (!following) next.textContent = 'Ouvrir l’atelier final';
     else next.textContent = following.index > mission.index ? 'Mission suivante' : 'Reprendre le parcours';
@@ -423,17 +423,16 @@ async function initialise() {
 async function leaveEditor(event) {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const link = event.currentTarget;
-  const advancing = link === next;
-  if (!advancing && !dirty && !saveTask) return;
+  if (link === back && !dirty && !saveTask && status.dataset.kind !== 'success') return;
   event.preventDefault();
   if (link.getAttribute('aria-disabled') === 'true') return;
   link.setAttribute('aria-disabled', 'true');
   await flush();
-  if (advancing && status.dataset.kind === 'success') {
+  if (!dirty && status.dataset.kind === 'success') {
     // Scratch keeps its own changed flag after the local draft has been saved.
     departurePrompt = window.onbeforeunload;
     window.onbeforeunload = null;
-  } else if (advancing) {
+  } else {
     link.removeAttribute('aria-disabled');
   }
   location.assign(link.href);
@@ -455,10 +454,7 @@ window.addEventListener('pageshow', event => {
 });
 
 check.addEventListener('click', async () => {
-  if (!hasAccess(readProgress())) {
-    returnToCourse();
-    return;
-  }
+  if (!mission) return;
   check.disabled = true;
   reset.disabled = true;
   showMissionResult('Vérification de la mission…');
