@@ -28,11 +28,11 @@ export const signalMissions = [
     id: 'suite-appel',
     title: 'Fais répondre l’obstacle',
     topic: 'Message et réponse',
-    subtitle: 'Avec D, Carré envoie « Appel ». Quand Obstacle reçoit ce message, il dit « Reçu ! » pendant une seconde.',
+    subtitle: 'Fais dire « Reçu ! » à Obstacle quand tu appuies sur D.',
     includeObstacle: true,
     goals: [
-      {label: 'Envoyer Appel avec D', actor: 'Carré', help: 'Emboîte le bloc « envoyer à tous Appel » sous le bloc jaune de la touche D.'},
-      {label: 'Répondre à Appel', actor: 'Obstacle', help: 'Relie le bloc violet « dire Reçu ! pendant 1 seconde » au bloc jaune « quand je reçois Appel ».'},
+      {label: 'Envoyer « Appel » avec D', actor: 'Carré', help: 'Dans le code de Carré, les deux blocs sont déjà posés. Glisse « envoyer à tous Appel » sous le bloc jaune de la touche D.'},
+      {label: 'Afficher la bulle « Reçu ! »', actor: 'Obstacle', help: 'Emboîte le bloc violet déjà posé sous « quand je reçois Appel ». Appuie sur D. Obstacle doit dire « Reçu ! » pendant une seconde.'},
     ],
     correction: {
       explanation: 'Chez Carré, la touche D envoie « Appel ». Chez Obstacle, le bloc « quand je reçois Appel » lance la bulle « Reçu ! » pendant une seconde.',
@@ -60,11 +60,11 @@ export const signalMissions = [
     id: 'suite-deux-signaux',
     title: 'Pilote l’obstacle avec deux messages',
     topic: 'Deux événements',
-    subtitle: 'Chez Carré, la flèche gauche envoie « Gauche » et la flèche droite envoie « Droite ». Obstacle se place à x = −80 pour Gauche et à x = 120 pour Droite.',
+    subtitle: 'La flèche gauche place déjà Obstacle à x = −80. Avec la flèche droite, fais-le aller à x = 120.',
     includeObstacle: true,
     goals: [
-      {label: 'Envoyer le bon message', actor: 'Carré', help: 'Suis l’exemple avec la flèche gauche. Sous la flèche droite, ajoute un autre bloc d’envoi et choisis le message Droite dans son menu.'},
-      {label: 'Placer Obstacle selon le message', actor: 'Obstacle', help: 'Suis l’exemple qui reçoit Gauche. Ajoute le bloc « mettre x à … » sous celui qui reçoit Droite.'},
+      {label: 'Envoyer « Droite » avec →', actor: 'Carré', help: 'Le bloc jaune de la flèche droite est déjà posé. Ajoute « envoyer à tous … » depuis la catégorie Événements, puis choisis « Droite » dans le menu du bloc.'},
+      {label: 'Placer Obstacle à x = 120', actor: 'Obstacle', help: 'Sous « quand je reçois Droite », ajoute « mettre x à 120 » depuis la catégorie Mouvement. Essaie les deux flèches et lis x sur la scène.'},
     ],
     correction: {
       explanation: 'Carré a un script par flèche. Chacun envoie son propre message. Obstacle a un script par message reçu. Chaque script règle seulement son abscisse.',
@@ -102,12 +102,12 @@ export const signalMissions = [
     id: 'suite-visibilite',
     title: 'Affiche ou masque l’obstacle',
     topic: 'Apparence et messages',
-    subtitle: 'Carré envoie déjà « Masque » avec M et « Affiche » avec A. Programme Obstacle pour le faire disparaître et réapparaître selon le message reçu.',
+    subtitle: 'Fais disparaître Obstacle avec M et revenir au même endroit avec A. Carré envoie déjà les messages.',
     includeObstacle: true,
     actor: 'Obstacle',
     goals: [
-      {label: 'Masquer Obstacle avec M', actor: 'Obstacle', help: 'Dans Apparence, trouve le bloc violet « cacher ». Place-le sous « quand je reçois Masque ».'},
-      {label: 'Faire réapparaître Obstacle avec A', actor: 'Obstacle', help: 'Cherche « montrer » dans Apparence. Place-le sous « quand je reçois Affiche ». Teste M, puis A.'},
+      {label: 'Cacher Obstacle avec M', actor: 'Obstacle', help: 'Dans Apparence, prends « cacher » et glisse-le sous le bloc « quand je reçois Masque » déjà posé. Appuie sur M pour vérifier.'},
+      {label: 'Montrer Obstacle avec A', actor: 'Obstacle', help: 'Dans Apparence, prends « montrer ». Place-le sous « quand je reçois Affiche ». Essaie M, puis A.'},
     ],
     correction: {
       explanation: 'Chez Obstacle, « quand je reçois Masque » lance « cacher ». « Quand je reçois Affiche » lance « montrer ». Les messages sont déjà envoyés par Carré.',
@@ -139,11 +139,11 @@ export const signalMissions = [
     id: 'suite-accord',
     title: 'Attends l’accord de l’obstacle',
     topic: 'Condition et réponse',
-    subtitle: 'D envoie « Demande ». Obstacle répond « Accord » seulement si Prêt vaut 1. Quand Carré reçoit « Accord », il dit « On y va ! » pendant une seconde. Avec P, Prêt passe à 1.',
+    subtitle: 'Programme la réponse de Carré. Après le drapeau vert, D seul ne doit afficher aucune bulle. Avec P puis D, Carré doit dire « On y va ! ».',
     includeObstacle: true,
     goals: [
-      {label: 'Renvoyer Accord si Prêt vaut 1', actor: 'Obstacle', help: 'Sous « quand je reçois Demande », combine un « si », un test d’égalité et un bloc qui envoie Accord. Le message part seulement à l’intérieur du « si ».'},
-      {label: 'Faire parler Carré à la réception', actor: 'Carré', help: 'Utilise le message de retour Accord dans le bloc d’événement. Relie-le à un bloc violet pour afficher « On y va ! ».'},
+      {label: 'Envoyer « Accord » si Prêt vaut 1', actor: 'Obstacle', help: 'Pars du bloc « quand je reçois Demande » déjà posé. Mets l’envoi d’« Accord » dans un « si » qui teste Prêt = 1. Carré règle déjà Prêt avec P.'},
+      {label: 'Dire « On y va ! » après « Accord »', actor: 'Carré', help: 'Le bloc « quand je reçois Accord » est prêt. Ajoute le bloc violet qui affiche « On y va ! » pendant une seconde.'},
     ],
     correction: {
       explanation: 'Carré remet Prêt à 0 au drapeau, passe Prêt à 1 avec P et envoie « Demande » avec D. À la réception, Obstacle teste Prêt = 1 avant de renvoyer « Accord ». Le message de retour fait parler Carré.',
@@ -191,12 +191,12 @@ export const signalMissions = [
     id: 'suite-nouvelle-manche',
     title: 'Relance une manche avec une seule touche',
     topic: 'Mini-programme à deux personnages',
-    subtitle: 'Avec R, Carré envoie « Nouvelle manche ». Les deux personnages retrouvent leur position de départ et Obstacle redevient visible. Le score repart à zéro. Utilise T pour préparer ton essai.',
+    subtitle: 'Teste T pour déplacer Carré et cacher Obstacle. Programme R pour remettre les personnages au départ et le score à zéro.',
     includeObstacle: true,
     goals: [
-      {label: 'Lancer la nouvelle manche avec R', actor: 'Carré', help: 'Un seul bloc d’envoi peut déclencher plusieurs scripts. Crée le script de la touche R pour envoyer le message Nouvelle manche.'},
-      {label: 'Replacer Carré et remettre le score à zéro', actor: 'Carré', help: 'Fais réagir Carré au message qu’il envoie. Il doit revenir à x = −145, y = −100 et Score doit valoir 0.'},
-      {label: 'Replacer et remontrer Obstacle', actor: 'Obstacle', help: 'Fais aussi réagir Obstacle à Nouvelle manche. Retrouve la position x = 225, y = −102 et rends-le visible.'},
+      {label: 'Envoyer « Nouvelle manche » avec R', actor: 'Carré', help: 'Crée un script pour R dans le code de Carré. Le message « Nouvelle manche » existe déjà dans le menu du bloc d’envoi.'},
+      {label: 'Replacer Carré et remettre Score à 0', actor: 'Carré', help: 'Quand Carré reçoit « Nouvelle manche », il revient à x = −145, y = −100 et remet Score à 0.'},
+      {label: 'Faire revenir Obstacle', actor: 'Obstacle', help: 'Le même message doit replacer Obstacle à x = 225, y = −102 et le rendre visible. Essaie T, puis R pour vérifier.'},
     ],
     correction: {
       explanation: 'Le script de R envoie « Nouvelle manche ». À la réception, Carré se replace à x = −145, y = −100 et règle Score à 0. Obstacle reçoit le même message, se place à x = 225, y = −102 et se montre.',

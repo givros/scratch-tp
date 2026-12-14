@@ -75,10 +75,10 @@ export const movementMissions = [
     id: 'suite-fleches-horizontales',
     title: 'Avance et recule au clavier',
     topic: 'Touches et déplacements',
-    subtitle: 'Flèche droite ajoute 20 à x. Flèche gauche retire 20 à x. Termine les deux commandes de Carré.',
+    subtitle: 'Fais avancer Carré de 20 vers la droite avec → et de 20 vers la gauche avec ←.',
     goals: [
-      { label: 'Avancer de 20', help: 'Emboîte le bloc bleu qui ajoute 20 à x sous le bloc jaune de la flèche droite. Essaie la touche.' },
-      { label: 'Reculer de 20', help: 'Repère le bloc avec −20. Avec la flèche gauche, l’abscisse x doit diminuer de 20.' },
+      { label: 'Avancer avec →', help: 'Glisse « ajouter 20 à x » sous le bloc jaune de la flèche droite. Clique sur le drapeau vert puis appuie sur →. Le compteur x passe de 0 à 20.' },
+      { label: 'Reculer avec ←', help: 'Repère le bloc bleu « ajouter −20 à x » et place-le sous le bloc jaune de la flèche gauche. Si x vaut 20, un appui sur ← le ramène à 0.' },
     ],
     correction: {
       explanation: 'Associe un déplacement à chaque touche. Sous Flèche droite, ajoute 20 à x. Sous Flèche gauche, ajoute −20 à x. Les deux déplacements s’annulent quand on appuie une fois sur chaque touche.',
@@ -105,10 +105,10 @@ export const movementMissions = [
     id: 'suite-changer-etage',
     title: 'Change d’étage au clavier',
     topic: 'Abscisse et ordonnée',
-    subtitle: 'Flèche haut place Carré à y = −40. Flèche bas le ramène à y = −100. Le carré reste à la même abscisse.',
+    subtitle: '↑ fait déjà monter Carré à y = −40. Ajoute la commande ↓ pour le ramener au sol, à y = −100.',
     goals: [
-      { label: 'Monter à y = −40', help: 'Teste Flèche haut, puis appuie une deuxième fois. « Mettre y à » donne une position fixe.' },
-      { label: 'Revenir à y = −100', help: 'Ajoute l’événement Flèche bas et un bloc « mettre y à ». Observe le compteur après deux appuis.' },
+      { label: 'Observer la montée avec ↑', help: 'Appuie deux fois sur ↑. Le bloc « mettre y à −40 » place Carré à cette hauteur. Au deuxième appui, le compteur y reste à −40.' },
+      { label: 'Redescendre avec ↓', help: 'Dans Événements, prends « quand la touche … est pressée » et choisis « flèche bas ». Dans Mouvement, prends « mettre y à » et branche-le dessous avec la valeur −100. Essaie ↑ puis ↓.' },
     ],
     correction: {
       explanation: 'Sous Flèche haut, utilise « mettre y à −40 ». Sous Flèche bas, utilise « mettre y à −100 ». L’instruction fixe y sans modifier x.',
@@ -129,10 +129,10 @@ export const movementMissions = [
     id: 'suite-limites-scene',
     title: 'Délimite le terrain de jeu',
     topic: 'Conditions et limites',
-    subtitle: 'Carré avance par pas de 20. Pose deux conditions pour le bloquer à x = −160 et x = 160, tout en lui laissant la possibilité de repartir en sens inverse.',
+    subtitle: 'Carré se déplace déjà avec les flèches. Empêche-le de dépasser x = −160 à gauche et x = 160 à droite.',
     goals: [
-      { label: 'Respecter la limite droite', help: 'Place le déplacement de 20 dans le « si » du côté droit, puis accroche le « si » à la touche. Pars du centre et vérifie que le neuvième appui ne fait plus avancer Carré.' },
-      { label: 'Respecter la limite gauche', help: 'Place le déplacement de −20 dans l’autre « si ». À x = −160, la flèche gauche est bloquée et la flèche droite reste utilisable.' },
+      { label: 'S’arrêter à droite', help: 'Détache « ajouter 20 à x » de la flèche droite. Mets-le dans le premier « si » et branche ce « si » sous le bloc jaune. Avec →, Carré doit s’arrêter à x = 160.' },
+      { label: 'S’arrêter à gauche', help: 'Mets « ajouter −20 à x » dans l’autre « si » et branche le tout sous la flèche gauche. À x = −160, essaie ← pour vérifier l’arrêt, puis → pour repartir.' },
     ],
     correction: {
       explanation: 'Place chaque déplacement dans une condition. Vers la droite, avance si x ne dépasse pas 140 avant le pas. Vers la gauche, recule si x ne descend pas sous −140 avant le pas. Carré peut atteindre les deux limites sans les dépasser.',
@@ -160,11 +160,11 @@ export const movementMissions = [
     id: 'suite-patrouille',
     title: 'Programme un aller-retour',
     topic: 'Boucles et temporisation',
-    subtitle: 'Avec Espace, déplace Carré de x = −100 à x = 0 en quatre pas de 25. Attends 0,5 seconde au milieu, puis fais le trajet inverse.',
+    subtitle: 'Avec Espace, fais aller Carré de x = −100 à x = 0. Après une pause de 0,5 seconde, ramène-le au départ.',
     goals: [
-      { label: 'Avancer en quatre pas', help: 'Sous le placement de départ, emboîte « répéter 4 fois ». À l’intérieur, ajoute 25 à x puis attends 0,1 seconde pour qu’on voie chaque pas.' },
-      { label: 'Attendre au milieu', help: 'Place une attente de 0,5 seconde après la première boucle. Avec Espace, regarde la pause à x = 0.' },
-      { label: 'Revenir en quatre pas', help: 'Sous l’attente, ajoute une seconde boucle de quatre tours. À chaque tour, retire 25 à x puis attends 0,1 seconde.' },
+      { label: 'Faire l’aller en quatre pas', help: 'Glisse le bloc « répéter 4 fois » déjà fourni sous le bloc « aller à » du script d’Espace. Dans la boucle, ajoute 25 à x puis attends 0,1 seconde.' },
+      { label: 'Faire une pause à x = 0', help: 'Branche « attendre 0,5 seconde » sous la boucle, à l’extérieur. Appuie sur Espace et observe la pause à x = 0.' },
+      { label: 'Revenir en quatre pas', help: 'Après la pause, ajoute une seconde boucle. Cette fois, fais quatre pas de −25 avec 0,1 seconde d’attente à chaque pas. Le compteur doit revenir à −100.' },
     ],
     correction: {
       explanation: 'Sous Espace, place Carré à x = −100 et y = −100. Répète quatre fois « ajouter 25 à x » puis « attendre 0,1 seconde ». Attends 0,5 seconde hors de la boucle, puis répète quatre pas de −25 avec une pause de 0,1 seconde par pas.',
@@ -202,11 +202,11 @@ export const movementMissions = [
     id: 'suite-telecommande',
     title: 'Construis une télécommande',
     topic: 'Mini-programme',
-    subtitle: 'Programme les flèches pour avancer à gauche ou à droite de 20 et changer d’étage. Avec R, ramène Carré au point de départ.',
+    subtitle: 'Le départ est prêt. Programme les quatre flèches pour déplacer Carré et la touche R pour le ramener à sa place.',
     goals: [
-      { label: 'Commander les déplacements horizontaux', help: 'Flèche gauche retire 20 à x et Flèche droite ajoute 20 à x. Garde Carré entre x = −160 et x = 160.' },
-      { label: 'Choisir l’étage', help: 'Flèche haut fixe y à −40. Flèche bas fixe y à −100. Les deux touches laissent x inchangé.' },
-      { label: 'Revenir au départ', help: 'Avec R, place Carré à x = 0 et y = −100. Essaie après avoir changé à la fois x et y.' },
+      { label: 'Aller à gauche ou à droite', help: 'Chaque appui sur ← enlève 20 à x et chaque appui sur → ajoute 20 à x. Reprends l’idée de « Délimite le terrain de jeu » pour arrêter Carré à −160 et à 160.' },
+      { label: 'Monter et redescendre', help: 'Avec ↑, y doit passer à −40. Avec ↓, y doit revenir à −100. Quel bloc de Mouvement permet de fixer y en gardant le même x ?' },
+      { label: 'Revenir au départ avec R', help: 'La touche R doit refaire le même placement que le drapeau. Déplace Carré avec → et ↑, puis appuie sur R. Les compteurs doivent revenir à x = 0 et y = −100.' },
     ],
     correction: {
       explanation: 'Utilise un événement par touche. Les flèches gauche et droite font varier x par pas de 20 à l’intérieur des limites. Les flèches haut et bas fixent y à −40 ou −100. Sous R, utilise « aller à x : 0 y : −100 ».',

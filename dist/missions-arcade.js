@@ -84,10 +84,10 @@ function victoryResult(trace, won) {
 export const arcadeMissions = [
   {
     id: 'suite-passages', title: 'Compte les traversées', topic: 'Message et score', includeObstacle: true, actor: 'Obstacle',
-    subtitle: 'Envoie « Passage » après chaque traversée de l’obstacle. Carré doit compter un point à la réception.',
+    subtitle: 'Fais gagner un point à Carré chaque fois qu’Obstacle termine sa traversée vers la gauche.',
     goals: [
-      {label: 'Envoyer à gauche', actor: 'Obstacle', help: 'Place « envoyer à tous Passage » après la boucle de traversée, avant le retour à droite. Garde le tout dans la grande boucle.'},
-      {label: 'Compter à la réception', actor: 'Carré', help: 'Sous « quand je reçois Passage », place « ajouter 1 à Score ». Au drapeau, Score doit repartir de 0.'},
+      {label: 'Envoyer « Passage » en fin de trajet', actor: 'Obstacle', help: 'Glisse « envoyer à tous Passage » juste sous « répéter jusqu’à ce que… », avant le bloc qui ramène Obstacle à droite. Ces blocs restent dans « répéter indéfiniment ».'},
+      {label: 'Ajouter 1 à Score', actor: 'Carré', help: 'Place le bloc « ajouter 1 à Score », déjà posé dans la zone de code, sous « quand je reçois Passage ». Clique sur le drapeau. Après deux traversées, Score doit afficher 2.'},
     ],
     correction: {
       explanation: 'Obstacle parcourt la scène. À gauche, il envoie Passage avant de revenir à droite. Quand Carré reçoit ce message, il ajoute exactement 1 à Score.',
@@ -113,10 +113,10 @@ export const arcadeMissions = [
   },
   {
     id: 'suite-vitesse-score', title: 'Accélère avec le score', topic: 'Deux vitesses', includeObstacle: true, actor: 'Obstacle',
-    subtitle: 'L’obstacle avance de −4 à chaque tour avec un score de 0 ou 1, puis de −8 dès que Score atteint 2. Espace ajoute un point pour tes essais.',
+    subtitle: 'Fais défiler Obstacle plus vite à partir de 2 points. Pour essayer, appuie sur Espace pour ajouter un point.',
     goals: [
-      {label: 'Avancer de −4 au départ', actor: 'Obstacle', help: 'Dans « si… sinon », place le déplacement lent dans la branche qui correspond à Score inférieur à 2.'},
-      {label: 'Accélérer dès 2 points', actor: 'Obstacle', help: 'Teste avec 0, 1, 2 puis 3 points. Après le changement de vitesse, l’obstacle doit continuer à traverser et à revenir à droite.'},
+      {label: 'Défiler lentement à 0 ou 1 point', actor: 'Obstacle', help: 'Le test « Score > 1 » est déjà en place. Glisse « ajouter −4 à x » sous « sinon ». Lance le jeu. Avec 0 puis 1 point, la vitesse doit rester la même.'},
+      {label: 'Accélérer dès 2 points', actor: 'Obstacle', help: 'Glisse « ajouter −8 à x » sous « alors ». Appuie sur Espace jusqu’à atteindre 2 points. Obstacle doit aller plus vite et revenir à droite après chaque traversée.'},
     ],
     correction: {
       explanation: 'Dans le défilement d’Obstacle, teste chaque tour si Score est supérieur à 1. Avance de −8 si le test est vrai, et de −4 sous sinon. Le retour à droite et la courte attente restent dans la boucle.',
@@ -153,10 +153,10 @@ export const arcadeMissions = [
   },
   {
     id: 'suite-pause', title: 'Ajoute une touche pause', topic: 'État du jeu', includeObstacle: true,
-    subtitle: 'Avec P, mets l’obstacle en pause. Un nouvel appui sur P le fait repartir du même endroit.',
+    subtitle: 'Programme la touche P. Un appui met Obstacle en pause. Le suivant le fait repartir du même endroit.',
     goals: [
-      {label: 'Alterner 0 et 1 avec P', actor: 'Carré', help: 'Utilise la variable Pause. Teste sa valeur dans « si… sinon » pour passer de 0 à 1 ou de 1 à 0.'},
-      {label: 'Figer le déplacement', actor: 'Obstacle', help: 'Dans la boucle d’Obstacle, place le déplacement et le retour à droite sous une condition qui vérifie que Pause vaut 0.'},
+      {label: 'Changer la valeur de Pause avec P', actor: 'Carré', help: 'Sous le bloc jaune de la touche P, ajoute « si… sinon ». Si Pause vaut 0, mets-la à 1. Sinon, remets-la à 0.'},
+      {label: 'Déplacer Obstacle quand Pause vaut 0', actor: 'Obstacle', help: 'Dans la grande boucle, place « ajouter −6 à x » et le retour à droite dans « si Pause = 0 ». Laisse le bloc « attendre » après ce « si ». Essaie P deux fois pendant une traversée.'},
     ],
     correction: {
       explanation: 'Au drapeau, Pause vaut 0. P change 0 en 1 et 1 en 0. Obstacle ne défile que si Pause vaut 0. L’attente reste dans la boucle, même en pause.',
@@ -192,10 +192,10 @@ export const arcadeMissions = [
   },
   {
     id: 'suite-victoire', title: 'Fais gagner à trois points', topic: 'Condition de victoire',
-    subtitle: 'Espace simule un point marqué. Dès le troisième point, affiche « Partie gagnée ! », puis arrête tout.',
+    subtitle: 'Espace ajoute déjà un point. Au troisième point, fais dire « Partie gagnée ! » à Carré, puis arrête le projet.',
     goals: [
-      {label: 'Laisser jouer à 1 et 2 points', help: 'Vérifie Score après avoir ajouté le point. En dessous de 3, n’affiche aucun message de victoire.'},
-      {label: 'Gagner puis arrêter', help: 'Dans le « si » de victoire, place le message pendant 2 secondes, puis le bloc « stop tout ».'},
+      {label: 'Laisser jouer à 1 et 2 points', help: 'Sous « ajouter 1 à Score », place un bloc « si » qui teste « Score > 2 ». Le message doit être dans le « si » pour que Carré reste silencieux aux deux premiers appuis.'},
+      {label: 'Annoncer la victoire puis arrêter', help: 'Dans le « si », insère « dire Partie gagnée ! pendant 2 secondes », puis « stop tout ». Clique sur le drapeau et essaie trois appuis sur Espace.'},
     ],
     correction: {
       explanation: 'Sous Espace, ajoute 1 à Score avant de tester sa valeur. Si Score est supérieur à 2, affiche la victoire deux secondes et arrête le projet. Le drapeau remet Score à zéro.',
@@ -222,12 +222,12 @@ export const arcadeMissions = [
   },
   {
     id: 'suite-mini-jeu', title: 'Termine un jeu en trois passages', topic: 'Mini-programme', includeObstacle: true,
-    subtitle: 'Termine le jeu. Espace fait sauter Carré. Un obstacle évité donne un point. Au troisième passage, tu gagnes. Au contact, la partie s’arrête.',
+    subtitle: 'Le saut et le défilement sont déjà prêts. Ajoute un point par obstacle évité, la victoire à 3 points et l’arrêt si Carré touche Obstacle.',
     goals: [
-      {label: 'Compter un point par passage', actor: 'Carré', help: 'Obstacle envoie déjà Passage au bout de son trajet. Chez Carré, relie ce message au compteur Score.'},
-      {label: 'Annoncer la victoire à 3', actor: 'Carré', help: 'Dans le script de réception, teste Score après avoir ajouté le point, puis affiche la victoire avant d’arrêter tout.'},
-      {label: 'Arrêter au contact', actor: 'Carré', help: 'Au drapeau, surveille indéfiniment le contact avec Obstacle grâce au capteur « touche … ? ». Au contact, arrête tout.'},
-      {label: 'Sauter avec Espace', actor: 'Carré', help: 'Garde le script sous Espace. Il doit faire monter Carré puis le ramener au sol, et ne déclencher un saut que depuis le sol.'},
+      {label: 'Compter un point par passage', actor: 'Carré', help: 'Obstacle envoie « Passage » quand il arrive à gauche. Dans le code de Carré, complète « quand je reçois Passage » avec le bloc qui ajoute un point à Score.'},
+      {label: 'Annoncer la victoire à 3 points', actor: 'Carré', help: 'Après le bloc qui ajoute le point, teste si Score dépasse 2. Dans ce cas, affiche « Partie gagnée ! », puis arrête tout. Tu peux reprendre le « si » de la mission 56.'},
+      {label: 'Arrêter le jeu au contact', actor: 'Carré', help: 'Dans le script du drapeau, après les blocs de départ, ajoute une boucle qui vérifie le contact avec Obstacle. Prends « touche … ? » dans Capteurs et choisis Obstacle. Si le test est vrai, arrête tout.'},
+      {label: 'Vérifier le saut déjà fourni', actor: 'Carré', help: 'Lance le jeu et essaie Espace quand Obstacle approche. Carré doit monter puis retomber. Si tu appuies encore en plein saut, il ne doit pas remonter.'},
     ],
     correction: {
       explanation: 'Le drapeau place les personnages et met Score à 0. Carré saute depuis le sol avec Espace et surveille le contact. Obstacle défile en boucle et envoie Passage à gauche. Carré ajoute un point à la réception et gagne après trois passages.',
