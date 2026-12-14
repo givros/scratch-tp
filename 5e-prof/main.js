@@ -1,4 +1,4 @@
-import {createCorrectionProject, exercises, groups} from './model.js';
+import {createCorrectionProject, exercises, groups} from './model.js?v=57.0';
 import {corrections} from './corrections.js';
 
 const search = document.querySelector('#search');
@@ -73,7 +73,7 @@ function showSelection(scroll = false) {
   const exercise = exercises.find(exercise => `#${exercise.id}` === location.hash) ?? exercises[0];
   if (exercise === selected) return;
   selected = exercise;
-  const {explanation, checks} = corrections[exercise.id];
+  const {explanation, checks} = exercise.correction ?? corrections[exercise.id];
   const groupTitle = groupsByExercise.get(exercise.id);
 
   document.querySelector('#exercise-label').textContent = groupTitle === exercise.label

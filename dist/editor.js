@@ -1,9 +1,10 @@
-import { canOpenWorkshop, completeMission, editorPath, missionById, missions, nextCoreMission, readProgress } from './course.js?v=37.1';
-import { trackBeginnerActivity } from './beginner-activity.js?v=37.0';
+import { canOpenWorkshop, completeMission, editorPath, missionById, missions, nextCoreMission, readProgress, requiredMissions } from './course.js?v=57.0';
+import { trackBeginnerActivity } from './beginner-activity.js?v=57.0';
 import { missionBriefs } from './lesson-guides.js?v=37.0';
 import { mountMissionHud } from './mission-hud.js';
-import { createMissionProject } from './mission-projects.js?v=37.0';
-import { inspectWorkshopGoals, validateMission } from './mission-validation.js?v=37.0';
+import { extensionById } from './extension-missions.js';
+import { createMissionProject } from './mission-projects.js?v=57.0';
+import { inspectWorkshopGoals, validateMission } from './mission-validation.js?v=57.0';
 import { mountPaneLayout, notifyScratchResize } from './pane-layout.js';
 import { exportScratch } from './scratch.js';
 import { mountScratchGui } from './vendor/scratch-gui/host.js';
@@ -13,7 +14,7 @@ const DATABASE = 'atelier-scratch-projets';
 const STORE = 'projets';
 const requestedMission = new URLSearchParams(location.search).get('mission');
 const mission = missionById(requestedMission);
-const brief = missionBriefs[mission?.id ?? 'atelier'];
+const brief = extensionById(requestedMission) ?? missionBriefs[mission?.id ?? 'atelier'];
 const progress = readProgress();
 const accessAllowed = hasAccess(progress);
 const slot = mission ? `mission:${mission.id}` : 'jeu-de-saut';
@@ -73,7 +74,8 @@ function showAdvance(currentProgress) {
     next.href = './#defis';
     next.textContent = 'Voir les autres défis';
   } else {
-    const following = nextCoreMission(currentProgress, mission.index);
+    const workshopReady = mission.index < requiredMissions.length && canOpenWorkshop(currentProgress);
+    const following = workshopReady ? null : nextCoreMission(currentProgress, mission.index);
     next.href = editorPath(following?.id);
     if (!following) next.textContent = 'Ouvrir l’atelier final';
     else next.textContent = following.index > mission.index ? 'Mission suivante' : 'Reprendre le parcours';

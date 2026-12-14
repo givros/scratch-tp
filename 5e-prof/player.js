@@ -1,6 +1,6 @@
 import {mountScratchGui} from '../5e/vendor/scratch-gui/host.js';
 import {notifyScratchResize} from '../5e/pane-layout.js';
-import {createCorrectionProject, exercises} from './model.js';
+import {createCorrectionProject, exercises} from './model.js?v=57.0';
 
 const shell = document.querySelector('#editor-shell');
 const container = document.querySelector('#scratch-gui');

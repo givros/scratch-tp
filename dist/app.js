@@ -1,5 +1,6 @@
 import {drawStage, initialStage} from './stage.js';
-import {bonusMissions, canOpenWorkshop, completedCoreCount, editorPath, missionById, missions, readProgress} from './course.js?v=37.1';
+import {bonusMissions, canOpenWorkshop, completedCoreCount, editorPath, missionById, missions, readProgress, requiredMissions} from './course.js?v=57.0';
+import {extensionGroups} from './extension-missions.js';
 
 const route = document.querySelector('#route');
 const content = document.querySelector('#content');
@@ -30,10 +31,15 @@ function updateNavigation(progress) {
   const firstCounter = missionById('compter').index;
   const chapterRows = (start, end) => missions.slice(start, end).map(mission => missionTile(progress, mission.id)).join('');
   const challenges = bonusMissions.map(mission => missionTile(progress, mission.id)).join('');
+  const extensions = extensionGroups.map(({title, entries}, index) => {
+    const first = missionById(entries[0].id).index;
+    return `<h3 class="discovery-topic" id="extension-topic-${index}">${escapeText(title)}</h3>
+      <ol class="route-list extension-route-list" start="${first + 1}" aria-labelledby="extension-topic-${index}">${chapterRows(first, first + entries.length)}</ol>`;
+  }).join('');
   const count = completedCoreCount(progress);
   const workshopAvailable = canOpenWorkshop(progress);
   const atelierInside = `<span class="route-node atelier-node" aria-hidden="true">${progress.project ? '✓' : '▥'}</span>
-    <span class="route-label"><strong>Atelier final</strong><small>${workshopAvailable ? 'Crée ton jeu' : `Après les ${missions.length} missions`}</small></span>
+    <span class="route-label"><strong>Atelier final</strong><small>${workshopAvailable ? 'Crée ton jeu' : `Après les ${requiredMissions.length} premières missions`}</small></span>
     ${workshopAvailable ? '' : '<span class="route-lock" aria-hidden="true"></span>'}`;
   const atelier = workshopAvailable
     ? `<a class="route-link atelier-link" data-destination="atelier" href="${editorPath()}">${atelierInside}</a>`
@@ -50,7 +56,9 @@ function updateNavigation(progress) {
     <h2 class="route-title" id="rules-title">Construis les règles du jeu</h2>
     <ol class="route-list rules-route-list" start="${firstRule + 1}" aria-labelledby="rules-title">${chapterRows(firstRule, firstCounter)}</ol>
     <h2 class="route-title" id="counter-title">Ajoute un compteur et des messages</h2>
-    <ol class="route-list counter-route-list" start="${firstCounter + 1}" aria-labelledby="counter-title">${chapterRows(firstCounter)}</ol><div class="atelier-entry">${atelier}</div>
+    <ol class="route-list counter-route-list" start="${firstCounter + 1}" aria-labelledby="counter-title">${chapterRows(firstCounter, requiredMissions.length)}</ol><div class="atelier-entry">${atelier}</div>
+    <h2 class="route-title extension-title">Va plus loin avec Scratch</h2>
+    ${extensions}
     <section class="bonus-route" id="defis" tabindex="-1" aria-labelledby="bonus-title">
       <h2 class="route-title" id="bonus-title">Défis facultatifs</h2>
       <ul class="route-list bonus-route-list">${challenges}</ul>
@@ -68,7 +76,7 @@ function renderHome(workshopBlocked) {
       <p class="eyebrow">Ton premier jeu Scratch</p>
       <h1 id="home-title">Code ton jeu<br><em>d’obstacles.</em></h1>
       ${workshopBlocked
-        ? `<p class="intro-text" role="status">Valide les ${missions.length} missions pour ouvrir l’atelier final.</p>`
+        ? `<p class="intro-text" role="status">Valide les ${requiredMissions.length} premières missions pour ouvrir l’atelier final.</p>`
         : '<p class="intro-text">Découvre Scratch avec des missions courtes. Lance un projet, assemble tes premiers blocs, puis programme ton jeu d’obstacles.</p>'}
       <a class="btn primary home-action" href="#route">Choisir une mission</a>
     </div>

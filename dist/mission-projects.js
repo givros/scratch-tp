@@ -1,6 +1,7 @@
 import {packScratchProject} from './scratch.js';
+import {extensionById, extensionMissions} from './extension-missions.js';
 
-export const missions = [
+export const requiredMissions = [
   {
     id: 'lancer-scratch', title: 'Lance et arrête le projet', topic: 'Découvrir la scène', intro: true,
     subtitle: 'Clique sur le drapeau vert au-dessus de la scène. Regarde le carré bouger, puis clique sur le bouton rouge.',
@@ -150,6 +151,8 @@ export const missions = [
     subtitle: 'Fais démarrer le carré avec 3 vies. Retire une vie à chaque contact et arrête le jeu à zéro.',
   },
 ];
+
+export const missions = [...requiredMissions, ...extensionMissions];
 
 export const bonusMissions = [
   {
@@ -503,7 +506,7 @@ const setups = {
   },
 };
 
-const practiceMissions = [...missions, ...bonusMissions];
+const practiceMissions = [...requiredMissions, ...bonusMissions];
 const coordinateMissions = ['declencher', 'ordonner', 'sauter', 'tester', 'double-commande'];
 const startingVariables = {
   vitesse: [[SPEED, -4]],
@@ -548,11 +551,20 @@ export function getMissionProjectOptions(id) {
   };
 }
 
-export function createMissionProject(id) {
-  const options = getMissionProjectOptions(id);
+export function createMissionProject(id, {solved = false} = {}) {
   const cube = createProgram(`${id}-carre`);
   const obstacle = createProgram(`${id}-obstacle`);
-  setups[id](cube, obstacle);
+  const extension = extensionById(id);
+  let options;
+  if (extension) {
+    const states = {};
+    const monitors = [];
+    extension.build({cube, obstacle, states, monitors}, solved);
+    options = {states, monitors, includeObstacle: extension.includeObstacle === true, cubeFlash: extension.cubeFlash === true};
+  } else {
+    options = getMissionProjectOptions(id);
+    setups[id](cube, obstacle);
+  }
   return packScratchProject({
     blocks: {cube: cube.blocks, obstacle: obstacle.blocks},
     ...options,

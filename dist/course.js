@@ -1,4 +1,4 @@
-import { missions, bonusMissions } from './mission-projects.js?v=37.0';
+import { missions, bonusMissions, requiredMissions } from './mission-projects.js?v=57.0';
 
 const progressKey = 'atelier-scratch:progress-v1';
 const indexedMissions = new Map([
@@ -6,7 +6,7 @@ const indexedMissions = new Map([
   ...bonusMissions.map(mission => [mission.id, { ...mission, bonus: true }]),
 ]);
 
-export { missions, bonusMissions };
+export { missions, bonusMissions, requiredMissions };
 
 export function missionById(id) {
   return indexedMissions.get(id);
@@ -40,7 +40,7 @@ export function readProgress() {
 }
 
 export function canOpenWorkshop(progress) {
-  return missions.every(mission => progress.completed.has(mission.id));
+  return requiredMissions.every(mission => progress.completed.has(mission.id));
 }
 
 export function completedCoreCount(progress) {

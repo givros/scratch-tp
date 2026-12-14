@@ -1,3 +1,5 @@
+import {extensionById} from './extension-missions.js';
+
 const FLOOR = -100;
 const START = { x: -145, y: FLOOR };
 const OBSTACLE_START = { x: 225, y: -102 };
@@ -289,7 +291,7 @@ function traceProject(target, event, initial, facts = {}) {
           break;
         case 'event_broadcast': case 'event_broadcastandwait': {
           const selection = input(target, block, 'BROADCAST_INPUT');
-          broadcasts.push({ id: broadcastId(selection), name: evaluate(selection) });
+          broadcasts.push({ id: broadcastId(selection), name: evaluate(selection), x: state.x });
           break;
         }
         case 'looks_think': case 'sound_play': case 'sound_playuntildone': break;
@@ -1025,7 +1027,26 @@ const CHECKS = {
   vitesse: { check: changeSpeed, needsObstacle: true, needsCube: false },
 };
 
+const extensionHelpers = {traceProject, close, globalVariable, variableEquals, eventStacks, field, input, sameBroadcast, START, FLOOR, OBSTACLE_START};
+
+function validateExtension(vm, mission) {
+  const unchecked = mission.goals.map(() => false);
+  if (!vm?.runtime?.targets?.length) return retry('Attends que le projet Scratch soit chargé.', unchecked);
+  const characters = actors(vm);
+  if (!characters.cube || (mission.includeObstacle && !characters.obstacle)) {
+    return retry('Il manque un des personnages. Recharge le projet de départ.', unchecked);
+  }
+  const checks = mission.check(characters, extensionHelpers);
+  const goals = mission.goals.map((_, index) => Boolean(checks[index]));
+  const pending = goals.indexOf(false);
+  return pending === -1
+    ? {passed: true, goals, message: 'Mission validée. Ton programme remplit tous les objectifs.'}
+    : retry(mission.goals[pending].help, goals);
+}
+
 export async function validateMission(vm, id, activity = {}) {
+  const extension = extensionById(id);
+  if (extension) return validateExtension(vm, extension);
   if (!Object.hasOwn(CHECKS, id)) return retry('Cette mission n’est pas disponible.', []);
   const mission = CHECKS[id];
   const fillGoals = outcome => ({

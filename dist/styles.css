@@ -104,8 +104,8 @@ main:focus { outline: none; }
   color: #472a9e;
 }
 .progress-hud strong { white-space: nowrap; }
-.progress-ticks { display: flex; gap: 4px; }
-.progress-ticks i { width: 9px; height: 11px; display: block; border-radius: 2px; background: #dfd0fd; border: 1px solid #bca3ee; }
+.progress-ticks { display: flex; gap: 3px; }
+.progress-ticks i { width: 6px; height: 11px; display: block; border-radius: 2px; background: #dfd0fd; border: 1px solid #bca3ee; }
 .progress-ticks .lit { background: #287c50; border-color: #236742; }
 
 .shell {
@@ -154,6 +154,8 @@ main:focus { outline: none; }
 }
 .motion-route-list { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .rules-route-list, .counter-route-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.extension-title { margin-top: 12px; }
+.extension-route-list { grid-column: 1 / -1; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 10px; }
 .route-list li { position: relative; min-width: 0; }
 .route-list li:not(:last-child)::after {
   content: '';
