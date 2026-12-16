@@ -6,6 +6,7 @@ const source = resolve(fileURLToPath(new URL('../dist/', import.meta.url)));
 const workshop = resolve(fileURLToPath(new URL('../4e/dist/', import.meta.url)));
 const teacher = resolve(fileURLToPath(new URL('../4e-prof/dist/', import.meta.url)));
 const fifthGradeTeacher = resolve(fileURLToPath(new URL('../5e-prof/', import.meta.url)));
+const studio = resolve(fileURLToPath(new URL('../moteur-3d/dist/', import.meta.url)));
 const output = process.argv[2]
   ? resolve(process.argv[2])
   : fileURLToPath(new URL('../_site', import.meta.url));
@@ -37,7 +38,7 @@ async function checkOutput() {
 
   const entries = await readdir(output, { withFileTypes: true });
   if (!entries.length) return true;
-  const knownEntries = entries.every(entry => ['4e', '4e-prof', '5e', '5e-prof'].includes(entry.name)
+  const knownEntries = entries.every(entry => ['4e', '4e-prof', '5e', '5e-prof', 'moteur-3d'].includes(entry.name)
     ? entry.isDirectory()
     : ['.nojekyll', 'index.html'].includes(entry.name) && entry.isFile());
   const previous = await readFile(join(output, 'index.html'), 'utf8').catch(error => {
@@ -92,7 +93,7 @@ The Pages build adjusts the bundle’s asset paths to use the editor’s URL.
 `);
 }
 
-if ([source, workshop, teacher, fifthGradeTeacher].some(directory => contains(directory, output) || contains(output, directory))) {
+if ([source, workshop, teacher, fifthGradeTeacher, studio].some(directory => contains(directory, output) || contains(output, directory))) {
   throw new Error('The staging path must be separate from the build outputs.');
 }
 await checkOutput();
@@ -108,6 +109,7 @@ try {
     cp(workshop, join(staged, '4e'), { recursive: true }),
     cp(teacher, join(staged, '4e-prof'), { recursive: true }),
     cp(fifthGradeTeacher, join(staged, '5e-prof'), { recursive: true }),
+    cp(studio, join(staged, 'moteur-3d'), { recursive: true }),
     writeFile(join(staged, 'index.html'), redirect),
     writeFile(join(staged, '.nojekyll'), ''),
   ]);

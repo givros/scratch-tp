@@ -36,6 +36,12 @@ jobs:
           npm exec --yes --package=pnpm@11.25.0 -- pnpm test
           npm exec --yes --package=pnpm@11.25.0 -- pnpm build
           npm exec --yes --package=pnpm@11.25.0 -- pnpm run build:prof
+      - name: Test and build Studio 3D
+        working-directory: moteur-3d
+        run: |
+          npm exec --yes --package=pnpm@11.25.0 -- pnpm install --frozen-lockfile
+          npm exec --yes --package=pnpm@11.25.0 -- pnpm test
+          npm exec --yes --package=pnpm@11.25.0 -- pnpm build
       - name: Assemble the Scratch Pages site
         run: node scripts/build-pages.mjs _site
       - name: Upload the site
