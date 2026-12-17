@@ -57,72 +57,6 @@
 #message {
   pointer-events: none;
 }
-#confirm:has(#game-samples:not([hidden])) {
-  width: 778px;
-}
-#game-samples {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  width: 100%;
-  margin: 0 0 15px;
-}
-#game-samples button {
-  display: block;
-  text-align: left;
-  height: auto;
-  padding: 0;
-  border-radius: 10px;
-  border: 1px solid #474e67;
-  overflow: hidden;
-  background: #292d3e;
-}
-#game-samples button:hover,
-#game-samples button:focus-visible {
-  border-color: #a38bff;
-  background: #383450;
-}
-#game-samples .preview {
-  width: 100%;
-  display: block;
-  aspect-ratio: 1.75;
-  background-size: cover;
-  background-position: center;
-}
-#paint-example .preview {
-  background-image: url('./assets/paint-preview.jpg');
-  background-color: #1476ba;
-}
-#run-example .preview {
-  background-image: url('./assets/run-preview.jpg');
-  background-color: #5b439e;
-}
-#race-example .preview {
-  background-image: url('./assets/race-preview.jpg');
-  background-color: #236d70;
-}
-#game-samples b {
-  display: block;
-  font-size: 16px;
-  margin: 12px 12px 4px;
-}
-#game-samples em {
-  display: block;
-  white-space: normal;
-  margin: 0 12px 15px;
-  font-size: 13px;
-  font-weight: 400;
-  font-style: normal;
-  color: #cdd2e9;
-  line-height: 1.4;
-}
-#confirm:has(#game-samples:not([hidden])) form > button:not(#accept) {
-  color: #dce1f6;
-  background: #2c3041;
-}
-#confirm:has(#game-samples:not([hidden])) form > button:not(#accept):hover {
-  background: #444960;
-}
 #game-starters {
   display: flex;
   gap: 6px;
@@ -162,7 +96,7 @@ main:has(#stage.expanded) #code {
 }
 #search-blocks[aria-pressed='true'] {
   color: white;
-  background: #514383;
+  background: #5d43df;
 }
 #editor .blocklyToolbox {
   overflow-y: auto;

@@ -38,13 +38,14 @@ for (const id of Object.keys(courses)) {
     assert.equal(project.selected, null);
     const steps = lessonSteps(id, project);
     assert.ok(lessonCount(project) >= 20);
-    assert.ok(steps.length >= 12);
+    if (project.tutorial.guided) assert.equal(steps.length, 3);
+    else assert.ok(steps.length >= 12);
     assert.deepEqual([...new Set(steps.map((s) => s.phase))], ['Terrain', 'Objets', 'Personnage']);
     for (const step of steps) {
       assert.ok(
         step.editOnly &&
           step.stacks.length === 0 &&
-          step.actions.length >= 2 &&
+          step.actions.length >= (project.tutorial.guided ? 1 : 2) &&
           step.why &&
           step.hint &&
           step.test &&

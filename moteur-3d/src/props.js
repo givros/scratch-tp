@@ -1,3 +1,4 @@
+import { football, goal } from './football.js';
 import { makeKart, makeGate } from './kart.js';
 import { RUNNER_KINDS, runnerProp } from './runner-props.js';
 import * as T from 'three';
@@ -679,6 +680,8 @@ export function makeProp(kind, color) {
   if (kind === 'rock') return rock(color);
   if (kind === 'bush') return bush(color);
   if (kind === 'lamp') return lamp(color);
+  if (kind === 'football') return football(color);
+  if (kind === 'goal') return goal(color);
   if (kind === 'coin') return coin(color);
   if (kind === 'heart') return heart(color);
   if (kind === 'spring') return spring(color);

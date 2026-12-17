@@ -34,6 +34,8 @@ const names = {
   tree: 'sapins',
   platform: 'plateformes',
   ball: 'balles',
+  football: 'ballons',
+  goal: 'buts',
   cube: 'cubes',
   flag: 'drapeaux',
   coin: 'pièces',

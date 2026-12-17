@@ -9,6 +9,7 @@ import {
   supportHeight,
   stroke,
   cellCenter,
+  tileIndex,
   brushCells,
   strokeCells,
   rampTarget,
@@ -42,7 +43,18 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
   const undo = [],
     redo = [];
   const brush = { mode: 'paint', material: 'sand', height: 1, size: 1, shape: 'square', turn: 0 };
-  const main = $('map-editor').parentElement;
+  const panel = $('map-editor');
+  const main = panel.parentElement;
+  const canvas = $('canvas');
+  let keyboard = false,
+    returnTool = $('map-focus'),
+    markerFrame,
+    cursor = -1;
+  const marker = document.createElement('span');
+  marker.id = 'map-cursor';
+  marker.hidden = true;
+  marker.setAttribute('aria-hidden', 'true');
+  $('screen').append(marker);
   function refreshControls() {
     $('map-undo').disabled = !undo.length;
     $('map-redo').disabled = !redo.length;
@@ -83,13 +95,22 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
     else delete project.map;
     project.selected = state.selected;
     project.objects = state.objects.map(({ o, x, y, z }) => Object.assign(o, { x, y, z }));
+    if (reset) cursor = tileIndex(map, 0, 0);
     refresh(reset);
-    hover(-1);
+    if (keyboard) {
+      showCursor(from === undo ? 'Modification annulée.' : 'Modification rétablie.');
+    } else hover(-1);
   }
   function hover(index) {
     const info = $('brush-info');
     if (index < 0) {
       scene.mark([]);
+      if (panel.contains(document.activeElement) && document.activeElement.matches(':focus-visible')) {
+        info.textContent = tabs === 'terrain' && dragging(brush)
+          ? 'Vise le début du tracé, puis son extrémité. Valide chaque point avec Entrée.'
+          : 'Passe sur la carte avec Ctrl + Entrée, puis vise une case avec les flèches.';
+        return;
+      }
       info.textContent =
         tabs === 'terrain'
           ? (help[brush.mode] ?? 'Survole la carte pour viser une case')
@@ -145,13 +166,18 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
     get lockPlane() {
       return tabs === 'terrain' && ['raise', 'lower', 'smooth', 'level'].includes(brush.mode);
     },
-    hover,
+    hover(index) {
+      if (keyboard && (previous || index < 0)) return;
+      stopKeyboard();
+      hover(index);
+    },
     move,
     end,
     begin(index, actor) {
       if (handler.needsObject) {
         if (actor) close(actor.id);
-        else notify('Clique sur un objet de la scène.');
+        else
+          notify(keyboard ? 'Vise un objet avec les flèches puis appuie sur Entrée.' : 'Clique sur un objet de la scène.');
         return;
       }
       if (index < 0) return;
@@ -221,11 +247,134 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
     pressed($('prop-tab'), !terrain);
     if (!terrain) activateProp(prop);
     else tools();
+    toolHints();
+  }
+  function toolHints() {
+    if (panel.contains(document.activeElement) && document.activeElement.matches(':focus-visible')) {
+      $('hints').innerHTML =
+        '<kbd>Tab</kbd> Parcourir les outils<span class="divider"></span><kbd>Entrée</kbd> Choisir' +
+        '<span class="divider"></span><kbd>Ctrl + Entrée</kbd> Viser la carte';
+      return;
+    }
     $('hints').innerHTML =
       '<kbd>Clic gauche</kbd> ' +
-      (terrain ? 'Dessiner' : 'Placer ou sélectionner') +
+      (tabs === 'terrain' ? 'Dessiner' : 'Placer ou sélectionner') +
       '<span class="divider"></span><kbd>Clic droit</kbd> Orbite<span class="divider"></span><kbd>Maj + glisser</kbd> Déplacer la vue<span class="divider"></span>Molette · Zoom';
   }
+  // The keyboard uses the same terrain strokes, object placement and undo
+  // history as the mouse. A second press finishes a two-point tool.
+  function cursorObject() {
+    return project.objects.find((o) => o.visible && tileIndex(map, o.x, o.z) === cursor);
+  }
+  function showCursor(message = '') {
+    const { x, z } = cellCenter(map, cursor);
+    const info = $('brush-info');
+    hover(cursor);
+    if (previous) info.textContent += '   ·   X ' + x + '   Z ' + z;
+    if (tabs === 'props') {
+      const object = cursorObject();
+      if (object) info.textContent += '   ·   ' + object.name;
+    }
+    let action;
+    if (tabs === 'props') action = prop ? 'Placer ' + prop.button.title : 'Sélectionner';
+    else if (dragging(brush)) action = previous ? 'Terminer le tracé' : 'Commencer le tracé';
+    else if (brush.mode === 'pick') action = 'Prélever';
+    else action = document.querySelector('[data-brush="' + brush.mode + '"]').textContent.trim();
+    const hints = $('hints');
+    const newAction = $('map-action')?.textContent !== action;
+    if (newAction) {
+      hints.innerHTML =
+        '<kbd>← ↑ ↓ →</kbd> Viser<span class="divider"></span><kbd>Entrée ou Espace</kbd><span id="map-action"></span>' +
+        '<span class="divider"></span><kbd>Échap</kbd> ' + (previous ? 'Annuler' : 'Outils');
+      $('map-action').textContent = action;
+    }
+    $('map-announcement').textContent = [message, info.textContent + '.', newAction && action + ' avec Entrée ou Espace.']
+      .filter(Boolean)
+      .join(' ');
+  }
+  // Draw above 3D models too, so an occupied cell remains easy to locate.
+  function positionMarker() {
+    if (!keyboard) return;
+    const { x, z } = cellCenter(map, cursor);
+    const point = scene.projectCell(x, z);
+    if (point) {
+      const transform = 'translate(' + Math.round(point[0]) + 'px, ' + Math.round(point[1]) + 'px)';
+      if (marker.style.transform !== transform) {
+        marker.style.transform = transform;
+        $('brush-info').classList.toggle('flip', point[1] < 84);
+      }
+    }
+    markerFrame = requestAnimationFrame(positionMarker);
+  }
+  function startKeyboard() {
+    if (!project || previous || keyboard) return;
+    keyboard = true;
+    $('view').value = 'top';
+    scene.setView('top');
+    if (cursor < 0 || !map.tiles[cursor]) cursor = tileIndex(map, 0, 0);
+    marker.hidden = false;
+    positionMarker();
+    showCursor('Utilise les flèches pour viser une case.');
+  }
+  function stopKeyboard() {
+    if (!keyboard) return;
+    keyboard = false;
+    cancelAnimationFrame(markerFrame);
+    previous = null;
+    marker.hidden = true;
+    marker.style.transform = '';
+    $('map-announcement').textContent = '';
+    $('brush-info').classList.remove('flip');
+    toolHints();
+    hover(-1);
+  }
+  function aim() {
+    canvas.focus({ preventScroll: true });
+    startKeyboard();
+  }
+  $('map-focus').onclick = aim;
+  $('map-focus').setAttribute('aria-keyshortcuts', 'Control+Enter Meta+Enter');
+  panel.addEventListener('focusin', () => {
+    toolHints();
+    hover(-1);
+  });
+  panel.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+    event.preventDefault();
+    aim();
+  });
+  canvas.addEventListener('focus', (event) => {
+    returnTool = panel.contains(event.relatedTarget) ? event.relatedTarget : $('map-focus');
+    if (canvas.matches(':focus-visible')) startKeyboard();
+  });
+  canvas.addEventListener('blur', stopKeyboard);
+  canvas.addEventListener('pointerdown', stopKeyboard, true);
+  canvas.addEventListener('keydown', (event) => {
+    if (!project || event.metaKey || event.ctrlKey || event.altKey) return;
+    const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const delta = arrows[event.key];
+    if (!delta && event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    startKeyboard();
+    if (!keyboard) return;
+    if (delta) {
+      const { x, z } = cellCenter(map, cursor);
+      const next = tileIndex(map, x + delta[0], z + delta[1]);
+      if (next < 0) return showCursor('Bord de la carte.');
+      cursor = next;
+      if (previous) travel = cursor;
+    } else {
+      if (event.repeat) return;
+      if (previous && brush.mode === 'ramp' && cursor === origin)
+        return notify('Déplace la cible pour choisir l’autre bout de la rampe.');
+      if (!previous) {
+        handler.begin(cursor, handler.needsObject ? cursorObject() : null);
+        if (!project) return;
+        if (!dragging(brush)) end();
+      } else end();
+    }
+    showCursor();
+  });
   for (const [key, value] of Object.entries(MATERIALS)) {
     const el = document.createElement('button'),
       img = document.createElement('img');
@@ -276,6 +425,7 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
     if (map.width === w && map.depth === d) return;
     const before = snapshot();
     map = resizeMap(map, w, d);
+    cursor = -1;
     record(before, true);
   };
   function generate(build) {
@@ -291,12 +441,14 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
   window.addEventListener(
     'keydown',
     (e) => {
-      if (e.key === 'Escape' && previous && dragging(brush)) {
-        e.stopPropagation();
-        e.preventDefault();
+      if (e.key !== 'Escape' || (!keyboard && !(previous && dragging(brush)))) return;
+      e.stopPropagation();
+      e.preventDefault();
+      if (previous) {
         previous = null;
-        hover(-1);
-      }
+        if (keyboard) showCursor('Tracé annulé.');
+        else hover(-1);
+      } else (returnTool.disabled ? $('map-focus') : returnTool).focus();
     },
     true,
   );
@@ -309,6 +461,7 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
     }
   });
   const avoidCursor = (e) => {
+    if (keyboard) return;
     const rect = $('canvas').getBoundingClientRect();
     $('brush-info').classList.toggle('flip', e.clientX - rect.left < 330 && e.clientY - rect.top < 82);
   };
@@ -319,6 +472,7 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
     $('map-scroll').scrollTop = 0;
     project = data;
     map = project.map ?? createMap();
+    cursor = -1;
     prop = null;
     initialGrid = scene.grid.visible;
     main.classList.add('edit-map');
@@ -332,6 +486,7 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
   }
   function close(id) {
     if (!project) return;
+    stopKeyboard();
     end();
     $('canvas').removeEventListener('pointermove', avoidCursor);
     main.classList.remove('edit-map');
@@ -343,7 +498,7 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
     project = prop = map = null;
     $('map-models').replaceChildren();
     home();
-    finish(selected);
+    finish(selected, !!id);
   }
   return {
     open,

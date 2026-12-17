@@ -1,15 +1,9 @@
-import { courses, lessonSteps, lessonCount, construction, missingConstruction, startLessons } from './lessons/courses.js';
+import { courses, lessonSteps, lessonCount, construction, missingConstruction } from './lessons/courses.js';
 import { checkStep } from './lessons/check.js';
 import { walkBlocks } from './player.js';
-import island from './assets/island.jpg';
-import mill from './assets/mill.jpg';
-import adventure from './assets/adventure.jpg';
-import paint from './assets/paint-preview.jpg';
-import run from './assets/run-preview.jpg';
-import race from './assets/race-preview.jpg';
+import { cover } from './library.js';
 
 const $ = (id) => document.getElementById(id);
-const covers = { island, mill, adventure, race, run, paint };
 
 function blockTypes(stacks) {
   const types = new Set();
@@ -32,7 +26,13 @@ function instruction(text) {
 
 export function createTutorial({
   choose,
-  begin,
+  showLibrary,
+  buildStep,
+  codeMode,
+  resetCamera,
+  separateStacks,
+  focus,
+  portrait,
   mapOpen,
   openMap,
   asset,
@@ -50,11 +50,12 @@ export function createTutorial({
   notify,
 }) {
   const dock = $('lesson'),
-    library = $('lesson-library'),
     index = $('lesson-index');
   const next = $('lesson-next'),
     status = $('lesson-status'),
     target = $('lesson-target');
+  const instructions = $('lesson-scroll'),
+    readMore = $('lesson-read');
   let project,
     progress,
     steps = [],
@@ -70,85 +71,81 @@ export function createTutorial({
     return project?.objects.find((o) => (id === '@robot' ? o.kind === 'robot' : o.id === id));
   }
 
-  function showLibrary() {
-    stop();
-    $('lesson-resume').hidden = !progress;
-    if (progress) $('lesson-resume').textContent = 'Reprendre · ' + courses[progress.id].title;
-    library.showModal();
-  }
-  function launch(id) {
-    library.close();
-    begin(id);
-  }
-  for (const [id, src] of Object.entries(covers)) {
-    const course = courses[id],
-      button = document.createElement('button');
-    button.id = 'lesson-' + id;
-    const image = document.createElement('img'),
-      title = document.createElement('b'),
-      goal = document.createElement('span'),
-      tag = document.createElement('em');
-    image.src = src;
-    image.alt = '';
-    title.textContent = course.title;
-    goal.textContent = course.goal;
-    tag.textContent = course.level + '  ·  ' + lessonCount(startLessons(id)) + ' étapes';
-    button.append(image, title, goal, tag);
-    button.onclick = () => launch(id);
-    $('lesson-courses').append(button);
-  }
-  $('lesson-blank').onclick = () => launch('blank');
-  $('lesson-blank').querySelector('b').textContent += ' · ' + lessonCount(startLessons('blank')) + ' étapes';
-  const workshopGoals = {
-    's-player': 'Suivre un sentier avec une caméra à la troisième personne et sauter sur une caisse.',
-    's-kart': 'Créer une piste d’essai, piloter le kart et afficher la charge du turbo.',
-    's-run': 'Tracer trois voies et programmer les changements de file, le saut et la glissade.',
-    's-paint': 'Aménager une arène, viser à la souris puis peindre en courant.',
-    's-drive': 'Construire un slalom et guider un robot entre les obstacles.',
-    's-spin': 'Créer une exposition où un visiteur peut se déplacer autour d’un objet en rotation.',
-    's-animation': 'Bâtir une terrasse et commander la lecture des animations du moulin.',
-  };
-  for (const [id, goal] of Object.entries(workshopGoals)) {
-    const button = document.createElement('button');
-    button.id = 'lesson-' + id;
-    const title = document.createElement('b'),
-      body = document.createElement('span'),
-      count = document.createElement('em');
-    title.textContent = courses[id].title;
-    body.textContent = goal;
-    count.textContent = lessonCount(startLessons(id)) + ' étapes';
-    button.append(title, body, count);
-    button.onclick = () => launch(id);
-    $('lesson-studios').append(button);
-  }
-  function showWorkshops(value) {
-    $('lesson-courses').hidden = $('lesson-blank').hidden = value;
-    $('lesson-studios').hidden = !value;
-    $('games-tab').setAttribute('aria-pressed', String(!value));
-    $('studios-tab').setAttribute('aria-pressed', String(value));
-  }
-  $('games-tab').onclick = () => showWorkshops(false);
-  $('studios-tab').onclick = () => showWorkshops(true);
-  $('tutorials').onclick = () => (progress?.minimized ? minimize(false) : showLibrary());
-  $('lesson-resume').onclick = () => {
-    library.close();
-    minimize(false);
-  };
+  $('tutorials').onclick = showLibrary;
+  $('resume-guide').onclick = () => minimize(false);
   $('lesson-catalog').onclick = showLibrary;
   $('lesson-hide').onclick = () => minimize(true);
+
+  function focusStep() {
+    instructions.focus({ preventScroll: true });
+  }
+
+  function showProgress() {
+    const bar = $('lesson-progress');
+    bar.style.setProperty('--done', (100 * progress.completed) / total + '%');
+    bar.setAttribute('aria-valuemax', total);
+    bar.setAttribute('aria-valuenow', progress.completed);
+    bar.setAttribute('aria-valuetext', progress.completed + ' sur ' + total);
+  }
+
+  // Keep the reading control outside the scrolling content. Recheck the
+  // available space when a hint opens, feedback changes or text is enlarged.
+  function readingControls() {
+    const overflow = instructions.scrollHeight - instructions.clientHeight;
+    const end = overflow - parseFloat(getComputedStyle(instructions).paddingBottom);
+    const hidden = !progress?.guided || dock.hidden || end <= 2;
+    if (hidden && document.activeElement === readMore) focusStep();
+    if (readMore.hidden !== hidden) readMore.hidden = hidden;
+    if (hidden) return;
+    const atEnd = instructions.scrollTop >= end - 2;
+    if (readMore.hasAttribute('title') && atEnd === readMore.classList.contains('at-end')) return;
+    const label = atEnd ? 'Relire' : 'Lire la suite';
+    readMore.classList.toggle('at-end', atEnd);
+    readMore.title = atEnd ? 'Relire la consigne depuis le début' : 'Lire la suite de la consigne';
+    readMore.setAttribute('aria-label', readMore.title);
+    readMore.firstElementChild.textContent = label;
+  }
+  const readingSpace = new ResizeObserver(readingControls);
+  readingSpace.observe(instructions);
+  for (const section of instructions.children) readingSpace.observe(section);
+  instructions.addEventListener('scroll', readingControls);
+  readMore.onclick = () => {
+    if (readMore.classList.contains('at-end')) instructions.scrollTop = 0;
+    else instructions.scrollTop += Math.max(40, instructions.clientHeight - 36);
+  };
 
   function visibility() {
     dock.hidden = !progress || !!progress.minimized;
     document.body.classList.toggle('guided', !dock.hidden);
-    $('tutorials').querySelector('span').textContent = progress?.minimized ? 'Reprendre' : 'Tutoriels';
-    $('tutorials').setAttribute('aria-pressed', String(!dock.hidden));
+    const guided = progress?.guided && !dock.hidden;
+    document.body.classList.toggle('guided-fast', !!guided);
+    $('resume-guide').hidden = !progress?.minimized;
+    const parent = guided ? $('right') : document.body;
+    if (dock.parentElement !== parent) parent.append(dock);
+    $('scene-cover').hidden = !guided || !!project.map;
+    const coverPanel = $('scene-cover');
+    if (!coverPanel.hidden) {
+      coverPanel.classList.toggle('custom-model', !!progress.kind);
+      coverPanel.querySelector('img').src = progress.kind
+        ? portrait(progress.kind, progress.assetId)
+        : cover(progress.id);
+      coverPanel.querySelector('span').textContent = progress.kind ? 'Ton modèle' : 'Aperçu du projet';
+    }
   }
   function minimize(value) {
     if (!progress) return;
+    codeMode();
     progress.minimized = value;
     visibility();
-    if (value) closeSearch();
-    else update();
+    if (value) {
+      closeSearch();
+      document.body.classList.remove('constructing');
+      refreshCode();
+      $('resume-guide').focus({ preventScroll: true });
+    } else {
+      attach(project);
+      focusStep();
+    }
     store();
   }
   function leave() {
@@ -156,6 +153,7 @@ export function createTutorial({
     delete project.tutorial;
     attach(project);
     if (!mapOpen()) refreshCode();
+    $('code-mode').focus({ preventScroll: true });
     store();
   }
   $('lesson-leave').onclick = () =>
@@ -171,6 +169,7 @@ export function createTutorial({
     progress = project.tutorial;
     closeSearch();
     playing = false;
+    document.body.classList.remove('testing');
     step = null;
     steps = [];
     setup = [];
@@ -207,10 +206,16 @@ export function createTutorial({
     step = steps[progress.index];
     const constructing = progress.index < setup.length;
     if (constructing && $('code').classList.contains('expanded')) $('expand-code').click();
-    document.body.classList.toggle('constructing', constructing);
+    document.body.classList.toggle('constructing', constructing && !dock.hidden);
     $('lesson-phases').hidden = !setup.length;
-    const current = step?.phase ?? 'Scratch';
-    for (const phase of $('lesson-phases').children) phase.classList.toggle('current', phase.textContent === current);
+    $('lesson-phases').lastElementChild.textContent = progress.guided ? 'Code' : 'Scratch';
+    const current = step?.phase ?? (progress.guided ? 'Code' : 'Scratch');
+    for (const phase of $('lesson-phases').children) {
+      const active = phase.textContent === current;
+      phase.classList.toggle('current', active);
+      if (active) phase.setAttribute('aria-current', 'step');
+      else phase.removeAttribute('aria-current');
+    }
     const marks = step?.marks ?? [];
     updatePinButton();
     $('lesson-pins').replaceChildren(
@@ -226,11 +231,11 @@ export function createTutorial({
       : 'Ajoute un objet à la scène pour modifier ses propriétés.';
     attempted = false;
     failedEarlier = -1;
-    $('lesson-scroll').scrollTop = 0;
+    instructions.scrollTop = 0;
     $('lesson-back').disabled = progress.index === 0;
     index.replaceChildren(
       ...steps.map(({ title }, i) => {
-        const option = new Option((i < progress.completed ? '✓ ' : '') + (i + 1) + ' / ' + total + '  ·  ' + title, i);
+        const option = new Option((i + 1) + ' / ' + total + '  ·  ' + title + (i < progress.completed ? '  ✓' : ''), i);
         option.disabled = i > progress.completed;
         return option;
       }),
@@ -241,26 +246,39 @@ export function createTutorial({
       index.add(remaining);
     } else if (progress.completed === total) index.add(new Option('Tutoriel terminé', total));
     index.value = String(progress.index);
-    $('lesson-progress').style.setProperty('--done', (100 * progress.completed) / total + '%');
+    showProgress();
+    dock.classList.toggle('trial', !!step && !step.focus?.length && !step.editOnly);
     $('lesson-title').textContent = step?.title ?? 'À toi de jouer !';
     $('lesson-why').textContent =
       step?.why ?? 'Tu as terminé les ' + total + ' étapes. Enregistre ton projet pour garder ta version du jeu.';
-    const instructions = (step?.actions ?? []).map(instruction);
-    if (setup.length && progress.index === setup.length && step?.stacks.length) {
-      instructions.unshift(
+    const done = step?.button && step.check(project);
+    const actions = done
+      ? [instruction('Cette partie de la scène est déjà prête. Tu peux passer à la suite.')]
+      : (step?.actions ?? []).map(instruction);
+    if (!progress.guided && setup.length && progress.index === setup.length && step?.stacks.length) {
+      actions.unshift(
         instruction(
           'Clique sur « Blocs utiles ». Attrape un bloc par son bord gauche et glisse-le sur la grille. Pour ajouter le suivant, vise l’encoche et relâche quand tu vois le raccord.',
         ),
       );
     }
-    $('lesson-list').replaceChildren(...instructions);
+    $('lesson-list').replaceChildren(...actions);
+    $('lesson-test').hidden = !!step?.quiz;
+    $('lesson-counter').textContent =
+      progress.index < total ? 'Étape ' + (progress.index + 1) + ' sur ' + total : 'Terminé';
+    $('lesson-counter').hidden = !progress.guided;
+    options();
     $('lesson-test').querySelector('h3 span').textContent = step
-      ? step.editOnly
-        ? 'À vérifier'
-        : 'À tester'
+      ? step.button
+        ? progress.index === 0
+          ? 'Sur ta future carte'
+          : 'À repérer dans la scène'
+        : step.editOnly
+          ? 'À vérifier'
+          : 'À tester'
       : 'Défi libre';
     $('lesson-test').querySelector('p').textContent = step?.test ?? courses[progress.id].challenge;
-    $('lesson-hint').hidden = !step;
+    $('lesson-hint').hidden = !step?.hint || !!step.button;
     $('lesson-hint').open = false;
     $('lesson-hint').querySelector('p').textContent = step?.hint ?? '';
     $('lesson-view').hidden = !step?.stacks.length;
@@ -268,8 +286,52 @@ export function createTutorial({
     if (step?.copyFrom)
       $('lesson-copy').querySelector('span').textContent = 'Copier les piles de ' + object(step.copyFrom)?.name;
     $('lesson-blocks').hidden = !step?.stacks.length;
-    $('lesson-actions').hidden = !step?.actor;
+    $('lesson-actions').hidden = !step?.actor || (progress.guided && !step.stacks.length && !step.copyFrom);
     update();
+    if (progress.guided && !dock.hidden) {
+      const currentStep = step;
+      requestAnimationFrame(() => {
+        if (dock.hidden || currentStep !== step || !progress?.guided) return;
+        if (step?.actor) selectTarget();
+        const types = step?.focus ?? [];
+        if (types.length) showBlocks(new Set(types));
+        else if (!constructing) showBlocks(null);
+        if (step?.actor && $('view').value !== view()) resetCamera();
+        const subject = object();
+        if (subject && !subject.player && ['s-animation', 's-spin', 'mill'].includes(progress.id)) focus(subject);
+      });
+    }
+  }
+
+  function view() {
+    if (step?.view) return step.view;
+    return setup[2]?.view ?? 'home';
+  }
+
+  let choice, answer;
+  function options() {
+    const area = $('lesson-options');
+    area.replaceChildren();
+    choice = step?.choices?.[0]?.value;
+    answer = progress.index < progress.completed ? step?.quiz?.answer : undefined;
+    const quiz = step?.quiz;
+    area.hidden = !quiz && (!step?.choices || step.check(project));
+    if (area.hidden) return;
+    area.classList.toggle('quiz', !!quiz);
+    area.setAttribute('aria-labelledby', quiz ? 'lesson-list' : 'lesson-title');
+    for (const [i, option] of (quiz?.options ?? step.choices).entries()) {
+      const button = document.createElement('button');
+      button.textContent = quiz ? option : option.label;
+      button.setAttribute('aria-pressed', quiz ? i === answer : i === 0);
+      button.onclick = () => {
+        if (quiz) answer = i;
+        else choice = option.value;
+        for (const item of area.children) item.setAttribute('aria-pressed', item === button);
+        update();
+        if (quiz) button.scrollIntoView({ block: 'nearest' });
+      };
+      area.append(button);
+    }
   }
 
   const pins = $('lesson-pins');
@@ -317,18 +379,24 @@ export function createTutorial({
     closeMap();
     select(actor.id);
   }
-  target.onclick = selectTarget;
+  target.onclick = () => {
+    selectTarget();
+    if (target.hidden) focusStep();
+  };
   $('lesson-blocks').onclick = () => {
     stop();
     selectTarget();
-    showBlocks(blockTypes(step.stacks));
+    showBlocks(step.focus?.length ? new Set(step.focus) : blockTypes(step.stacks));
   };
   $('lesson-copy').onclick = () => {
     stop();
     selectTarget();
     const from = object(step.copyFrom),
       to = object();
-    if (from && to && !to.script.blocks?.blocks?.length) copy(from, to);
+    if (from && to && !to.script.blocks?.blocks?.length) {
+      copy(from, to);
+      focusStep();
+    }
   };
   $('lesson-hint').ontoggle = () => {
     if ($('lesson-hint').open) $('lesson-hint').scrollIntoView({ block: 'nearest' });
@@ -343,8 +411,9 @@ export function createTutorial({
     $('lesson-diagram').scrollTo(0, 0);
   };
   function go(i) {
+    const usingSelector = document.activeElement === index;
     stop();
-    closeSearch();
+    if (!progress.guided || i < setup.length) closeSearch();
     const openingCode = setup.length && i >= setup.length && progress.index < setup.length;
     if (openingCode) {
       closeMap();
@@ -356,6 +425,7 @@ export function createTutorial({
         render();
         attempted = true;
         update();
+        focusStep();
         notify('Vérifie cette étape avant de programmer.');
         store();
         return;
@@ -366,6 +436,7 @@ export function createTutorial({
     render();
     if (step?.actor) selectTarget();
     if (openingCode) refreshCode();
+    if (!usingSelector) focusStep();
     store();
   }
   index.onchange = () => go(Number(index.value));
@@ -374,12 +445,23 @@ export function createTutorial({
   function feedback(label, message, state = '') {
     if (next.textContent !== label) next.textContent = label;
     if (status.textContent !== message) status.textContent = message;
-    status.hidden = !message;
     status.dataset.state = state;
   }
   function update() {
     if (!progress) return;
     if (!step) return feedback('Continuer en création libre', '');
+    if (step.quiz) {
+      ready = answer === step.quiz.answer;
+      $('lesson-options').classList.toggle('incorrect', answer !== undefined && !ready);
+      const message = ready
+        ? 'Bonne réponse ! ' + step.quiz.explanation
+        : answer !== undefined
+          ? 'Essaie encore. ' + step.hint
+          : attempted
+            ? 'Choisis une réponse pour continuer.'
+            : '';
+      return feedback(ready ? 'Étape suivante' : 'Vérifier', message, ready ? 'ok' : message ? 'error' : '');
+    }
     const actor = object();
     if (actor) {
       const img = target.querySelector('img');
@@ -388,11 +470,13 @@ export function createTutorial({
       target.setAttribute('aria-pressed', String(actor.id === project.selected));
       $('lesson-copy').disabled = !!actor.script.blocks?.blocks?.length;
     }
+    target.hidden = !!progress.guided && actor?.id === project.selected;
     target.disabled = $('lesson-blocks').disabled = $('lesson-view').disabled = !actor;
     if (failedEarlier >= 0) return;
     const result = checkStep(step, project);
     ready = result.ok;
     if (!ready) {
+      if (step.button) return feedback(step.button, '');
       const different = actor && actor.id !== project.selected && step.stacks.length;
       const message = different
         ? 'Clique sur « ' + actor.name + ' » ci-dessus pour retrouver ses blocs.'
@@ -421,23 +505,41 @@ export function createTutorial({
           : progress.index + 1 === total
             ? 'Terminer'
             : 'Étape suivante',
-        step.editOnly ? 'Construction vérifiée.' : 'Étape validée.',
+        step.editOnly ? (step.stacks.length ? 'Blocs bien assemblés.' : 'Scène prête.') : 'Étape validée.',
         'ok',
       );
     }
-    if (playing) return feedback('Rejouer', step.waiting ?? '');
+    if (playing) return feedback('Rejouer', progress.guided && step.waiting === step.test ? '' : step.waiting ?? '');
     feedback(
-      'Jouer et tester',
+      progress.guided ? 'Tester' : 'Jouer et tester',
       step.stacks.length ? 'Blocs en place. Essaie ton programme.' : 'La scène est prête pour ton essai.',
     );
   }
 
-  next.onclick = () => {
+  next.onclick = async () => {
     if (!step) return leave();
     if (failedEarlier >= 0) return go(failedEarlier);
+    if (step.button && !step.check(project)) {
+      next.disabled = true;
+      try {
+        await buildStep(progress.index, choice);
+        progress.index++;
+        progress.completed = Math.max(progress.completed, progress.index);
+        attach(project);
+        focusStep();
+        store();
+      } catch (error) {
+        feedback(step.button, error.message, 'error');
+        focusStep();
+      } finally {
+        next.disabled = false;
+      }
+      return;
+    }
     attempted = true;
     update();
     if (!ready) return;
+    if (progress.guided && step.stacks.length) separateStacks();
     if (!step.editOnly && progress.completed <= progress.index) {
       stop();
       play();
@@ -452,13 +554,16 @@ export function createTutorial({
     const id = object()?.id;
     const live = game.objects.find((o) => o.id === id);
     if (step.observe && (!live || !step.observe(game, live, project))) {
-      if (game.outcome)
-        feedback('Rejouer', step.waiting ?? 'La partie est finie. Rejoue pour faire l’essai de cette étape.');
+      if (game.outcome) {
+        const retry = step.playTip ? 'Clique sur « Rejouer » pour réessayer.' : step.waiting;
+        feedback('Rejouer', retry ?? 'La partie est finie. Rejoue pour faire l’essai de cette étape.');
+      }
       return;
     }
     progress.completed = progress.index + 1;
+    index.options[progress.index].text += '  ✓';
     if (index.options[progress.completed]) index.options[progress.completed].disabled = false;
-    $('lesson-progress').style.setProperty('--done', (100 * progress.completed) / total + '%');
+    showProgress();
     update();
     store();
   }
@@ -469,10 +574,15 @@ export function createTutorial({
   }
   function gameState(running) {
     playing = running;
+    document.body.classList.toggle('testing', !!(running && step && ready && !step.editOnly && !dock.hidden));
+    // Keep the controls in sight while the game is running, including on a replay.
+    if (step?.playTip) $('lesson-test').querySelector('p').textContent = running ? step.playTip : step.test;
     if (running) {
       attempted = true;
-      if (step && ready && progress.completed <= progress.index && !dock.hidden)
-        $('lesson-test').scrollIntoView({ block: 'nearest' });
+      if (step && ready && !step.editOnly && !dock.hidden) {
+        if (progress.guided) instructions.scrollTop = 0;
+        else if (progress.completed <= progress.index) $('lesson-test').scrollIntoView({ block: 'nearest' });
+      }
     }
     if (step) update();
   }
@@ -482,5 +592,5 @@ export function createTutorial({
       steps.some((s) => s.actor === id || s.copyFrom === id) || (progress?.id === 'race' && object(id)?.kind === 'gate')
     );
   }
-  return { attach, showPins, showLibrary, changed, gameState, tick, needs, leave };
+  return { attach, view, showPins, showLibrary, changed, gameState, tick, needs, leave };
 }

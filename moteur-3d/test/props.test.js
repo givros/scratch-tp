@@ -6,7 +6,7 @@ import { KINDS, specFor } from '../src/catalog.js';
 import { makeProp } from '../src/props.js';
 import { disposeTree } from '../src/shapes.js';
 
-const props = ['coin', 'heart', 'spring', 'barrel', 'chest', 'rock', 'bush', 'lamp'];
+const props = ['coin', 'heart', 'spring', 'barrel', 'chest', 'rock', 'bush', 'lamp', 'football', 'goal'];
 
 test('built-in props keep a ground pivot, matching heights and recolorable meshes', () => {
   for (const kind of props) {

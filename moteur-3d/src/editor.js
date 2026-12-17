@@ -1,4 +1,6 @@
 import * as Scratch from 'scratch-blocks';
+import './scratch-theme.css';
+import { normalizeSearch, searchTerms } from './search.js';
 import { gameBlocks, numbers, normalizeShadowIds, validateScript, validNumber } from './blocks.js';
 
 import { studioBlocks, studioBlock, studioGroups, registerStudioOutputs } from './studio-blocks.js';
@@ -14,7 +16,8 @@ function setupBlocks(objects, current, missing) {
   const clipOptions = () => [['aucune', '0'], ...(current()?.clips ?? []).map((clip, i) => [clip.name, String(i + 1)])];
   registerStudioOutputs(Scratch);
   const defs = studioBlocks.map((def) => {
-    const options = def.type === 'studio_clipMenu' ? clipOptions : def.type === 'studio_objectMenu' ? objectOptions : null;
+    const options =
+      def.type === 'studio_clipMenu' ? clipOptions : def.type === 'studio_objectMenu' ? objectOptions : null;
     return options ? { ...def, args0: [{ ...def.args0[0], options }] } : def;
   });
   Scratch.defineBlocksWithJsonArray([...gameBlocks, ...defs]);
@@ -33,17 +36,8 @@ const palette = {
   textField: ['#ffffff', '#ffffff', '#d9dfe6'],
 };
 
-const chrome = {
-  workspace: '#151923',
-  toolbox: '#202534',
-  flyout: '#1d2230',
-  toolboxText: '#dce7f7',
-  toolboxSelected: '#363e55',
-  toolboxHover: '#abc9ff',
-  scrollbar: '#7085a3',
-  scrollbarHover: '#9cb1ce',
-};
-
+// CSS variables let both native workspaces change theme without reloading
+// the blocks, resetting the zoom or losing the undo history.
 const theme = Scratch.Theme.defineTheme('studio3d', {
   blockStyles: Object.fromEntries(
     Object.entries(palette).map(([name, [colourPrimary, colourSecondary, colourTertiary]]) => [
@@ -52,18 +46,18 @@ const theme = Scratch.Theme.defineTheme('studio3d', {
     ]),
   ),
   componentStyles: {
-    workspaceBackgroundColour: chrome.workspace,
-    toolboxBackgroundColour: chrome.toolbox,
-    toolboxForegroundColour: chrome.toolboxText,
-    flyoutBackgroundColour: chrome.flyout,
-    flyoutForegroundColour: chrome.toolboxText,
+    workspaceBackgroundColour: 'var(--colour-workspace)',
+    toolboxBackgroundColour: 'var(--colour-toolbox)',
+    toolboxForegroundColour: 'var(--colour-toolboxText)',
+    flyoutBackgroundColour: 'var(--colour-flyout)',
+    flyoutForegroundColour: 'var(--colour-toolboxText)',
     flyoutOpacity: 1,
-    scrollbarColour: chrome.scrollbar,
+    scrollbarColour: 'var(--colour-scrollbar)',
     scrollbarOpacity: 0.85,
     insertionMarkerColour: '#c4d8ff',
     insertionMarkerOpacity: 0.4,
-    cursorColour: '#abc9ff',
-    markerColour: '#abc9ff',
+    cursorColour: 'var(--colour-toolboxHover)',
+    markerColour: 'var(--colour-toolboxHover)',
   },
 });
 
@@ -162,10 +156,84 @@ function toolbox() {
   };
 }
 
+// Scratch supplies the SVG zoom controls and handles pointer input.
+function enableKeyboard(workspace) {
+  const svg = workspace.getParentSvg();
+  svg.setAttribute('role', 'group');
+  svg.setAttribute('aria-label', 'Programme Scratch');
+  const grid = workspace.getFocusableElement();
+  grid.setAttribute('role', 'group');
+  grid.setAttribute('aria-description', 'Utilise les flèches pour déplacer la vue.');
+  const pan = { ArrowRight: [-60, 0], ArrowLeft: [60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] };
+  grid.addEventListener('keydown', (event) => {
+    if (event.target !== grid || event.ctrlKey || event.metaKey || event.altKey || !Object.hasOwn(pan, event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const [dx, dy] = pan[event.key];
+    workspace.scroll(workspace.scrollX + dx, workspace.scrollY + dy);
+  });
+
+  const zoomIn = svg.querySelector('.blocklyZoomIn');
+  const zoomOut = svg.querySelector('.blocklyZoomOut');
+  const reset = svg.querySelector('.blocklyZoomReset');
+  // Match tab order to the vertical order of the native controls.
+  zoomOut.before(zoomIn);
+  const buttons = [
+    [zoomIn, 'Agrandir les blocs', () => workspace.zoomCenter(1)],
+    [zoomOut, 'Réduire les blocs', () => workspace.zoomCenter(-1)],
+    [reset, 'Rétablir la taille des blocs et recentrer', () => {
+      workspace.setScale(startScale);
+      workspace.scrollCenter();
+    }],
+  ];
+  for (const [node, label, action] of buttons) {
+    node.setAttribute('role', 'button');
+    node.setAttribute('tabindex', '0');
+    node.setAttribute('aria-label', label);
+    const title = document.createElementNS(svg.namespaceURI, 'title');
+    title.textContent = label;
+    node.prepend(title);
+    // Assistive technology may send a click without a preceding pointerdown.
+    node.addEventListener('click', (event) => {
+      if (!event.detail) action();
+    });
+    node.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      event.stopPropagation();
+      action();
+    });
+  }
+
+  const toolbox = workspace.getToolbox();
+  const palette = toolbox.getFlyout().getWorkspace().getParentSvg();
+  palette.setAttribute('role', 'group');
+  palette.setAttribute('aria-label', 'Blocs disponibles');
+  const rail = toolbox.getFocusableElement();
+  rail.querySelector('[role="tree"]').setAttribute('aria-label', 'Catégories de blocs');
+  // Scratch moves the selection with the arrows but leaves keyboard focus
+  // behind. Follow the selected category, even at the bottom of the list.
+  rail.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const items = toolbox.getToolboxItems();
+    let item;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') item = toolbox.getSelectedItem();
+    else if (event.key === 'Home') item = items[0];
+    else if (event.key === 'End') item = items.at(-1);
+    else if (event.key === 'Enter' || event.key === ' ')
+      item = items.find((category) => category.getFocusableElement() === event.target);
+    if (!item) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (item !== toolbox.getSelectedItem()) toolbox.setSelectedItem(item);
+    Scratch.getFocusManager().focusNode(item);
+    item.getFocusableElement().scrollIntoView({ block: 'nearest' });
+  });
+}
+
 export function createEditor(container, { onChange = () => {}, objects = () => [], current = () => null } = {}) {
   const missing = new Set();
   setupBlocks(objects, current, missing);
-  for (const [name, colour] of Object.entries(chrome)) container.style.setProperty(`--colour-${name}`, colour);
   Scratch.ScratchMsgs.setLocale('fr');
   const library = toolbox();
   const workspace = Scratch.inject(container, {
@@ -175,23 +243,31 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
     sounds: false,
     trashcan: true,
     comments: true,
-    grid: { spacing: 24, length: 2, colour: '#3b4156', snap: false },
+    grid: { spacing: 24, length: 2, colour: 'var(--scratch-grid)', snap: false },
     move: { scrollbars: true, drag: true, wheel: false },
     zoom: { controls: true, wheel: false, startScale, minScale: 0.36, maxScale: 1.5, scaleSpeed: 1.15 },
   });
+  enableKeyboard(workspace);
   // Scratch fixes the flyout at 250px. Multi-axis 3D blocks need a little more room.
   const flyout = workspace.getToolbox().getFlyout();
   // Keep the real Scratch flyout for search results too. Index the active
   // locale once, including the names of all available dropdown options.
-  const normalize = (value) =>
-    value
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '');
   let index,
     filtered = false;
+  // The guided palette is a filtered native flyout. Reclaim the category rail
+  // while it is showing so the grid stays wide enough for a second stack.
+  const rail = workspace.getToolbox();
+  const railWidth = rail.getWidth.bind(rail);
+  let guidedPalette = false;
+  rail.getWidth = () => (guidedPalette ? 0 : railWidth());
   function search(query, types) {
-    const words = normalize(query).split(/\s+/).filter(Boolean);
+    const guided = !!types && document.body.classList.contains('guided-fast');
+    if (guided !== guidedPalette) {
+      guidedPalette = guided;
+      container.classList.toggle('guided-palette', guided);
+      workspace.resize();
+    }
+    const words = searchTerms(query);
     if (!index) {
       const labels = new Map(
         flyout
@@ -207,7 +283,7 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
           const options = def?.args0.flatMap((arg) => arg.options?.map((opt) => opt[0]) ?? []).join(' ');
           return {
             item,
-            keywords: normalize([category.name, labels.get(item.type), options, def?.tooltip, def?.message0].join(' ')),
+            keywords: normalizeSearch([category.name, labels.get(item.type), options, def?.tooltip, def?.message0].join(' ')),
           };
         }),
       }));
@@ -257,7 +333,26 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
     }
   });
   observer.observe(container);
+  // A reporter can grow past the edge of the grid when it replaces a short
+  // value. Pan only as far as needed to expose the new block and its menus.
+  function revealConnection(id) {
+    if (!guidedPalette || workspace.isDragging() || flyout.getWorkspace().isDragging()) return;
+    const block = workspace.getBlockById(id);
+    if (!block?.getParent()) return;
+    const rect = block.getSvgRoot().getBoundingClientRect();
+    const stack = block.getRootBlock().getSvgRoot().getBoundingClientRect();
+    const grid = container.getBoundingClientRect();
+    const controls = container.querySelector('.blocklyZoom')?.getBoundingClientRect();
+    const edge = controls && stack.bottom >= controls.top - 8 ? controls.left - 10 : grid.right - 20;
+    const left = grid.left + flyout.getWidth() + 12;
+    const row = stack.width <= edge - left ? stack : rect;
+    const dx = Math.max(0, Math.min(row.right - edge, row.left - left));
+    const dy = Math.max(0, Math.min(rect.bottom - grid.bottom + 24, rect.top - grid.top - 12));
+    if (dx || dy) workspace.scroll(workspace.scrollX - dx, workspace.scrollY - dy);
+  }
   workspace.addChangeListener((event) => {
+    if (guidedPalette && event.type === Scratch.Events.BLOCK_MOVE && event.newParentId)
+      requestAnimationFrame(() => revealConnection(event.blockId));
     if (
       event.isUiEvent ||
       event.type === Scratch.Events.FINISHED_LOADING ||
@@ -350,6 +445,39 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
     workspace.scroll(margin - left * scale, margin - top * scale);
   }
 
+  // A new block can extend an existing stack into the one underneath.
+  // Leave the horizontal layout alone, and move only overlapping stacks.
+  function separateStacks() {
+    if (workspace.isDragging() || flyout.getWorkspace().isDragging()) return false;
+    const stacks = workspace
+      .getTopBlocks(false)
+      .map((block) => ({ block, ...block.getBoundingRectangle() }))
+      .sort((a, b) => a.top - b.top || a.left - b.left);
+    const placed = [];
+    let moved = false;
+    Scratch.Events.disable();
+    try {
+      for (const rect of stacks) {
+        const original = rect.top;
+        for (const other of placed) {
+          if (other.right <= rect.left || other.left >= rect.right || other.bottom <= rect.top) continue;
+          const dy = other.bottom + 32 - rect.top;
+          rect.top += dy;
+          rect.bottom += dy;
+        }
+        if (rect.top !== original) {
+          rect.block.moveBy(0, rect.top - original);
+          moved = true;
+        }
+        placed.push(rect);
+      }
+    } finally {
+      Scratch.Events.enable();
+    }
+    if (moved) fit();
+    return moved;
+  }
+
   // Use Scratch’s read-only renderer with the same menus and theme as the working program.
   function preview(host, stacks) {
     const view = Scratch.inject(host, {
@@ -360,6 +488,9 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
       move: { scrollbars: false, drag: false, wheel: false },
       zoom: { startScale: 0.82 },
     });
+    view.getParentSvg().setAttribute('role', 'group');
+    view.getFocusableElement().setAttribute('role', 'group');
+    view.getFocusableElement().setAttribute('aria-label', 'Modèle du programme');
     let y = 28;
     for (const stack of stacks) {
       const block = Scratch.serialization.blocks.append({ ...structuredClone(stack), x: 18, y }, view);
@@ -383,6 +514,7 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
 
   return {
     preview,
+    separateStacks,
     save,
     showPalette,
     search,

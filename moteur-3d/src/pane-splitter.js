@@ -39,6 +39,7 @@ export function setupPaneSplitter(splitter) {
 
   function updateAccessibility() {
     const { codeWidth, available, min, max } = measure();
+    if (!codeWidth || codeWidth === available) return;
     const percent = (width) => Math.round((width / available) * 100);
     splitter.setAttribute('aria-valuemin', percent(min));
     splitter.setAttribute('aria-valuemax', percent(max));

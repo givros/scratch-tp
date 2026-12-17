@@ -9,6 +9,8 @@ export const KINDS = {
   crate: { label: 'Caisse', color: '#d8873a', radius: 0.66, height: 1.32, box: true, solid: true },
   tree: { label: 'Sapin', color: '#16ac73', radius: 0.43, height: 3.05, solid: true },
   platform: { label: 'Plateforme', color: '#90d950', radius: 1.1, height: 0.55, box: true, solid: true },
+  football: { label: 'Ballon', color: '#ffffff', radius: 0.55, height: 1.1, dynamic: true, solid: true },
+  goal: { label: 'But', color: '#effaff', radius: 2.85, halfZ: 0.78, height: 2.48, box: true },
   ball: { label: 'Balle', color: '#ff525d', radius: 0.55, height: 1.1, dynamic: true, solid: true },
   cube: { label: 'Cube', color: '#4c86ff', radius: 0.6, height: 1.2, box: true, solid: true },
   flag: { label: 'Drapeau', color: '#ff4e54', radius: 0.35, height: 2.45 },

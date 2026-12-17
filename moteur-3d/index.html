@@ -1,18 +1,32 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#181b25" />
+    <meta name="theme-color" content="#10131f" />
+    <script>
+      // Apply the saved choice before the first paint, even while the 3D engine loads.
+      try {
+        if (localStorage.getItem('studio3d:theme') === 'light') document.documentElement.dataset.theme = 'light';
+      } catch {
+        // Storage may be disabled. Keep the dark default.
+      }
+    </script>
+    <link rel="stylesheet" href="./src/theme.css" />
     <link rel="icon" href="./studio.svg" type="image/svg+xml" />
     <title>Studio 3D · Atelier de création</title>
   </head>
-  <body>
+  <body class="landing" data-mode="code">
+    <nav id="shortcuts" aria-label="Accès rapide">
+      <button data-jump="lesson-scroll">Consignes</button>
+      <button data-jump="code">Programme</button>
+      <button data-jump="map-editor">Outils de la carte</button>
+      <button data-jump="canvas">Scène 3D</button>
+      <button data-jump="objects">Objets</button>
+      <button data-jump="properties">Propriétés</button>
+    </nav>
     <header id="top">
-      <div class="brand">
-        <img src="./studio.svg" width="34" height="36" alt="" />
-        <h1>Studio <span>3D</span></h1>
-      </div>
+      <button id="tutorials"><img src="./studio.svg" width="30" height="32" alt="" /><span>Accueil</span></button>
       <div class="divider"></div>
       <label class="project-name"
         ><input id="title" size="14" maxlength="50" aria-label="Nom du projet" spellcheck="false" /><i
@@ -20,28 +34,29 @@
           data-size="15"
         ></i
       ></label>
-      <div class="player" aria-label="Commandes du jeu">
+      <div id="modes" role="group" aria-label="Espaces de travail">
+        <button id="code-mode"><i data-icon="blocks"></i>Code</button>
+        <button id="scene-mode"><i data-icon="cube"></i>Scène</button>
+        <button id="edit-map" title="Construire et modifier la carte"><i data-icon="map"></i>Carte</button>
+      </div>
+      <div class="player" role="group" aria-label="Commandes du jeu">
         <button id="play">
           <img width="20" height="20" alt="" src="./scratch-media/green-flag.svg" /><span>Jouer</span>
         </button>
         <button id="pause" class="square" title="Pause" disabled><i data-icon="pause"></i></button>
-        <button id="stop" class="square" title="Arrêter et revenir à la scène initiale" disabled>
-          <i data-icon="stop"></i>
-        </button>
+        <button id="stop" title="Arrêter et revenir à la scène initiale" disabled><i data-icon="stop"></i>Stop</button>
       </div>
       <nav>
-        <button id="tutorials"><i data-icon="book"></i><span>Tutoriels</span></button>
-        <button id="guide" title="Aide"><i data-icon="help"></i>Aide</button>
-        <div class="divider"></div>
-        <button id="new"><i data-icon="new"></i>Nouveau</button>
-        <button id="open"><i data-icon="open" data-size="19"></i>Ouvrir</button>
+        <button id="resume-guide" hidden><i data-icon="book"></i>Reprendre le tuto</button>
+        <button class="theme-toggle square" aria-label="Passer en mode clair"></button>
+        <button id="guide" title="Aide" aria-label="Aide"><i data-icon="help" data-size="20"></i></button>
         <button id="save" class="primary"><i data-icon="save"></i>Enregistrer</button>
         <input id="file" type="file" accept=".json,.studio3d,application/json" hidden />
         <input id="glb-file" type="file" accept=".glb,model/gltf-binary" hidden />
       </nav>
     </header>
     <main>
-      <section id="map-editor" class="panel" hidden>
+      <section id="map-editor" tabindex="-1" aria-label="Outils de la carte" class="panel" hidden>
         <header class="bar">
           <h2><i data-icon="map" data-size="19"></i>Éditeur de carte</h2>
           <div class="spacer"></div>
@@ -52,7 +67,9 @@
           <div class="map-section">
             <h3>Dimensions <span>6 à 96 cases</span></h3>
             <form id="dimensions">
-              <label>X<input type="number" id="width" min="6" max="96" required aria-label="Largeur de la carte" /></label>
+              <label
+                >X<input type="number" id="width" min="6" max="96" required aria-label="Largeur de la carte"
+              /></label>
               <span>×</span>
               <label
                 >Z<input type="number" id="depth" min="6" max="96" required aria-label="Profondeur de la carte"
@@ -87,8 +104,12 @@
                   >Pipette
                 </button>
                 <button data-brush="raise" title="Monter de 0,5"><i data-icon="raise" data-size="20"></i>Monter</button>
-                <button data-brush="lower" title="Baisser de 0,5"><i data-icon="lower" data-size="20"></i>Baisser</button>
-                <button data-brush="level" title="Fixer la hauteur"><i data-icon="level" data-size="20"></i>Niveler</button>
+                <button data-brush="lower" title="Baisser de 0,5">
+                  <i data-icon="lower" data-size="20"></i>Baisser
+                </button>
+                <button data-brush="level" title="Fixer la hauteur">
+                  <i data-icon="level" data-size="20"></i>Niveler
+                </button>
                 <button data-brush="smooth" title="Adoucir la pente entre les cases">
                   <svg viewBox="0 0 24 24"><path d="M2 9h6V4h7v5h7M2 19c6 0 6-6 10-6s5 6 10 6" /></svg>Lisser
                 </button>
@@ -96,7 +117,7 @@
                   <svg viewBox="0 0 24 24"><path d="M3 20h18V8ZM3 12l12-8m-6 0h6v6" /></svg>Rampe
                 </button>
               </div>
-              <div id="brush-size" class="map-option">
+              <div id="brush-size" class="map-option" role="group" aria-label="Forme et taille du pinceau">
                 <button data-shape="square" title="Pinceau carré" aria-label="Pinceau carré">
                   <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1" /></svg>
                 </button>
@@ -148,14 +169,16 @@
           </div>
         </div>
         <footer>
+          <button id="map-focus" aria-controls="canvas"><i data-icon="keys"></i>Viser au clavier</button>
           <button id="map-done" class="primary"><i data-icon="check"></i>Terminer la carte</button>
         </footer>
       </section>
-      <section id="code" class="panel">
+      <section id="code" class="panel" tabindex="-1" aria-label="Programme Scratch">
         <header class="bar">
           <button id="fold" class="square" title="Afficher ou masquer la palette" aria-pressed="true">
             <i data-icon="panel"></i>
           </button>
+          <b id="program-of">Code de</b>
           <h2 id="scratch"><i data-icon="blocks"></i>Scratch</h2>
           <div class="divider"></div>
           <label id="actor"
@@ -172,13 +195,21 @@
           >
             <i data-icon="search" data-size="18"></i>
           </button>
-          <button id="templates" title="Ajouter un script Scratch"><i data-icon="plus" data-size="15"></i>Script</button>
+          <button id="templates" title="Ajouter un script Scratch">
+            <i data-icon="plus" data-size="15"></i>Script
+          </button>
           <div class="divider"></div>
           <button class="square" id="undo" title="Annuler dans le programme"><i data-icon="undo"></i></button>
           <button class="square" id="redo" title="Rétablir dans le programme"><i data-icon="redo"></i></button>
-          <button class="square" id="fit" title="Cadrer le programme (F)"><i data-icon="center" data-size="19"></i></button>
+          <button class="square" id="fit" title="Cadrer le programme (F)">
+            <i data-icon="center" data-size="19"></i>
+          </button>
           <button class="square" id="expand-code" title="Agrandir le programme"><i data-icon="expand"></i></button>
         </header>
+        <div id="step-palette" hidden>
+          <strong><i data-icon="blocks"></i>Blocs de cette étape</strong>
+          <button id="all-blocks">Tous les blocs<i data-icon="right" data-size="15"></i></button>
+        </div>
         <div id="block-search" hidden>
           <i data-icon="search" data-size="16"></i>
           <input
@@ -197,7 +228,10 @@
           <span>Un ancien programme reste actif sur cet objet. Il n’est pas modifiable en blocs.</span
           ><button id="discard">Retirer</button>
         </div>
-        <div id="editor-shell"><div id="editor"></div></div>
+        <div id="editor-shell">
+          <div id="editor"></div>
+          <div id="drop-help" hidden>Glisse ton premier bloc ici</div>
+        </div>
         <div id="no-actor" hidden>
           <i data-icon="blocks" data-size="35"></i>
           <h3>Programme ton premier objet</h3>
@@ -216,10 +250,10 @@
         tabindex="0"
       ></div>
       <div id="right">
-        <section id="stage" class="panel">
+        <section id="stage" class="panel" aria-label="Scène 3D">
           <header class="bar">
             <h2><i data-icon="cube" data-size="19"></i>Scène 3D</h2>
-            <button id="edit-map" title="Construire et modifier la carte"><i data-icon="map"></i>Carte</button>
+
             <small id="map-summary" hidden></small>
             <div class="spacer"></div>
             <label class="dropdown"
@@ -245,11 +279,14 @@
             <button class="square" id="expand" title="Agrandir la scène"><i data-icon="expand"></i></button>
           </header>
           <div id="screen">
-            <canvas id="canvas" tabindex="0" aria-label="Scène interactive en 3D"></canvas>
+            <div id="scene-cover" hidden><img alt="" /><span>Aperçu du projet</span></div>
+            <canvas id="canvas" tabindex="0" aria-label="Scène interactive en 3D" aria-describedby="hints"></canvas>
+            <button id="quick-pause" class="primary" hidden><i data-icon="pause"></i>Mettre en pause</button>
             <div id="lesson-pins" aria-hidden="true" hidden></div>
             <div id="brush-info" hidden></div>
+            <div id="map-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></div>
             <div id="drop-zone" hidden><i data-icon="upload" data-size="23"></i>Déposer le modèle GLB ici</div>
-            <div class="tools" id="transform">
+            <div class="tools" id="transform" role="group" aria-label="Manipuler un objet">
               <button class="square" data-tool="pick" aria-pressed="true" title="Sélectionner et glisser sur le sol">
                 <i data-icon="pointer" data-size="19"></i>
               </button>
@@ -265,10 +302,10 @@
             <div id="hud" hidden></div>
             <div id="score" hidden><i data-icon="trophy" data-size="18"></i>Score <b>0</b></div>
             <div id="message" hidden></div>
-            <div id="overlay" hidden>
+            <div id="overlay" hidden role="group" aria-labelledby="outcome-title" aria-describedby="outcome-summary">
               <div>
-                <h2></h2>
-                <p></p>
+                <h2 id="outcome-title"></h2>
+                <p id="outcome-summary"></p>
                 <button class="primary" id="resume"></button> <button id="finish">Retour au studio</button>
               </div>
             </div>
@@ -281,18 +318,23 @@
         <div class="panel" id="inspector">
           <section class="tree">
             <header>
-              <h2><i data-icon="layers"></i>Objets<small id="count"></small></h2>
+              <h2><i data-icon="layers"></i>Objets<small id="count" role="status" aria-atomic="true"></small></h2>
               <div class="spacer"></div>
               <button id="import-glb" data-import title="Importer un modèle 3D au format GLB">
                 <i data-icon="upload" data-size="15"></i>GLB
               </button>
-              <button id="add-object" class="square primary" title="Ajouter un objet">
-                <i data-icon="plus" data-size="18"></i>
+              <button id="add-object" class="primary" title="Ajouter un objet">
+                <i data-icon="plus" data-size="16"></i>Ajouter
               </button>
             </header>
-            <div id="objects"></div>
+            <div id="object-tools">
+              <input type="search" id="object-search" placeholder="Chercher un objet…" aria-label="Chercher un objet" />
+              <button id="scripted" aria-pressed="false"><i data-icon="blocks" data-size="16"></i>Avec du code</button>
+            </div>
+            <div id="objects" tabindex="-1" role="group" aria-label="Objets de la scène"></div>
+            <p id="no-objects" hidden></p>
           </section>
-          <section class="properties">
+          <section class="properties" id="properties" tabindex="-1" aria-label="Propriétés de l’objet">
             <header>
               <h2><i data-icon="sliders"></i>Propriétés</h2>
               <div class="spacer"></div>
@@ -325,7 +367,7 @@
               <div class="row" id="rot"></div>
               <label for="scale">Taille</label>
               <div class="row flags">
-                <label class="size"><input type="number" step="5" min="10" max="400" id="scale" />%</label>
+                <span class="size"><input type="number" step="5" min="10" max="400" id="scale" aria-label="Taille en pourcentage" />%</span>
                 <label><input id="gravity" type="checkbox" />Gravité</label>
                 <label><input id="solid" type="checkbox" />Solide</label>
               </div>
@@ -340,23 +382,26 @@
         <div class="lesson-row">
           <button id="lesson-catalog" title="Tous les tutoriels"><i data-icon="book"></i><span></span></button>
           <div class="spacer"></div>
-          <button class="square" id="lesson-hide" title="Réduire le tutoriel"><i data-icon="minus"></i></button>
+          <button id="lesson-size" aria-label="A+ Agrandir les consignes" aria-pressed="false" title="Agrandir les consignes">A+</button>
+          <button id="lesson-hide" title="Réduire le tutoriel"><i data-icon="minus"></i>Réduire</button>
           <button class="square" id="lesson-leave" title="Quitter le tutoriel"><i data-icon="close"></i></button>
         </div>
         <div id="lesson-phases" hidden>
           <span>Terrain</span><span>Objets</span><span>Personnage</span><span>Scratch</span>
         </div>
         <label id="lesson-nav"
+          ><span id="lesson-counter" hidden></span
           ><select aria-label="Étapes du tutoriel" id="lesson-index"></select
           ><i data-icon="down"></i
         ></label>
-        <div id="lesson-progress" aria-hidden="true"></div>
+        <div id="lesson-progress" role="progressbar" aria-label="Étapes terminées" aria-valuemin="0"></div>
       </header>
-      <div id="lesson-scroll">
+      <div id="lesson-scroll" tabindex="0" role="region" aria-labelledby="lesson-title" aria-describedby="lesson-counter">
         <h2 id="lesson-title"></h2>
         <p id="lesson-why"></p>
         <div class="lesson-row" id="lesson-actions">
           <button id="lesson-target" title="Sélectionner cet objet"><img alt="" /><span></span></button>
+          <button id="lesson-view"><i data-icon="eye"></i>Voir le modèle</button>
           <button id="lesson-blocks" title="Filtrer la palette pour cette étape">
             <i data-icon="blocks"></i>Blocs utiles
           </button>
@@ -365,6 +410,7 @@
           <i data-icon="center"></i><span>Repères sur la carte</span>
         </button>
         <ol id="lesson-list"></ol>
+        <div id="lesson-options" role="group" aria-labelledby="lesson-title"></div>
         <button id="lesson-copy" hidden><i data-icon="copy"></i><span></span></button>
         <section id="lesson-test">
           <h3><i data-icon="play" data-size="15"></i><span>À tester</span></h3>
@@ -373,45 +419,65 @@
         <details id="lesson-hint">
           <summary>Besoin d’un indice ?</summary>
           <p></p>
-          <button id="lesson-view"><i data-icon="eye"></i>Voir l’assemblage</button>
         </details>
       </div>
       <footer>
-        <p id="lesson-status" role="status"></p>
+        <p id="lesson-status" role="status" aria-atomic="true"></p>
         <div class="lesson-row">
           <button id="lesson-back" title="Étape précédente"><i data-icon="right"></i>Retour</button>
+          <button id="lesson-read" aria-controls="lesson-scroll" hidden><span>Lire la suite</span><i data-icon="down"></i></button>
           <button id="lesson-next" class="primary">Vérifier</button>
         </div>
       </footer>
     </aside>
-    <dialog id="lesson-library">
-      <header class="lesson-row">
-        <h2><i data-icon="book" data-size="22"></i>Tutoriels</h2>
-        <div class="spacer"></div>
-        <button id="lesson-resume" hidden>Reprendre</button>
-        <form method="dialog">
-          <button class="square" title="Fermer"><i data-icon="close"></i></button>
-        </form>
+    <section id="lesson-library" tabindex="-1" aria-label="Accueil">
+      <header class="library-bar">
+        <div class="library-width">
+          <div class="signature"><img src="./studio.svg" width="36" height="38" alt="" />Studio 3D</div>
+          <div class="destinations" role="group" aria-label="Choisir un espace">
+            <button id="learn" aria-pressed="true"><i data-icon="book" data-size="20"></i>Tutoriels</button>
+            <button id="create" aria-pressed="false"><i data-icon="cube" data-size="20"></i>Création libre</button>
+          </div>
+          <div class="library-tools">
+            <button class="theme-toggle square" aria-label="Passer en mode clair"></button>
+            <button id="open"><i data-icon="open" data-size="20"></i>Ouvrir un projet</button>
+          </div>
+        </div>
       </header>
-      <p>
-        Pars d’une scène vide. Dessine ton terrain, place les objets, prépare ton personnage puis programme le jeu avec
-        Scratch.
-      </p>
-      <div id="lesson-tabs">
-        <button id="games-tab" aria-pressed="true">Jeux et carte</button
-        ><button id="studios-tab" aria-pressed="false">Ateliers de programmation</button>
+      <div class="library-width">
+        <div class="welcome">
+          <div class="horizon"></div>
+          <div id="intro">
+            <span id="kicker"></span>
+            <h1 id="feature"></h1>
+            <p id="promise"></p>
+            <div class="welcome-buttons">
+              <button id="launch" class="primary"><span></span><i data-icon="arrow" data-size="20"></i></button>
+              <button id="restart" hidden><i data-icon="undo"></i>Recommencer</button>
+            </div>
+          </div>
+        </div>
+        <div class="library-heading">
+          <h2 id="collection"></h2>
+          <div id="filters" role="group" aria-label="Filtrer les tutoriels">
+            <button data-filter="all" aria-pressed="true">Tous</button>
+            <button data-filter="new" aria-pressed="false">Nouveautés</button>
+            <button data-filter="basic" aria-pressed="false">Les bases</button>
+            <button data-filter="game" aria-pressed="false">Jeux complets</button>
+          </div>
+          <label class="catalogue-search">
+            <i data-icon="search" data-size="18"></i>
+            <input id="course-search" type="search" aria-controls="catalogue" />
+          </label>
+        </div>
+        <p id="course-results" role="status" aria-atomic="true" class="sr-only"></p>
+        <button id="reset-courses" hidden>Effacer la recherche et les filtres</button>
+        <div id="catalogue" role="group" aria-labelledby="collection"></div>
       </div>
-      <div id="lesson-studios" hidden></div>
-      <div id="lesson-courses"></div>
-      <button id="lesson-blank">
-        <i data-icon="map" data-size="22"></i
-        ><span><b>Ma première carte</b>Construis une route en pente et programme la victoire sur le damier.</span
-        ><i data-icon="right"></i>
-      </button>
-    </dialog>
-    <dialog id="lesson-preview">
+    </section>
+    <dialog id="lesson-preview" aria-labelledby="lesson-preview-title">
       <header class="lesson-row">
-        <h2>Assemblage de l’étape</h2>
+        <h2 id="lesson-preview-title">Assemblage de l’étape</h2>
         <div class="spacer"></div>
         <form method="dialog">
           <button class="square" title="Fermer"><i data-icon="close"></i></button>
@@ -420,12 +486,10 @@
       <div id="lesson-diagram"><div id="lesson-workspace"></div></div>
       <form method="dialog"><button class="primary">Revenir à mon programme</button></form>
     </dialog>
-    <dialog id="starters">
-      <h2>Ajouter un script Scratch</h2>
+    <dialog id="starters" aria-labelledby="starters-title">
+      <h2 id="starters-title">Ajouter un script Scratch</h2>
       <p>Choisis des commandes de joueur ou ajoute une action à cet objet.</p>
-      <label id="script-mode"
-        ><input type="checkbox" id="script-learn" /> Apprendre depuis une scène vide avec ce modèle</label
-      >
+      <label id="script-mode"><input type="checkbox" id="script-learn" /> Suivre un tutoriel avec ce modèle</label>
       <button id="start-player" hidden><i data-icon="game"></i>Définir comme joueur</button>
       <div id="game-starters">
         <button id="start-kart" title="Conduire avec une caméra de poursuite">
@@ -442,8 +506,8 @@
       <form method="dialog"><button>Annuler</button></form>
     </dialog>
     <div id="notification" role="status" hidden></div>
-    <dialog id="library">
-      <h2>Ajouter un objet</h2>
+    <dialog id="library" aria-labelledby="library-title">
+      <h2 id="library-title">Ajouter un objet</h2>
       <div id="library-actions">
         <button id="add-player" class="primary"><i data-icon="game"></i>Ajouter le joueur 3D</button>
         <button data-import><i data-icon="upload"></i>Importer un modèle GLB</button>
@@ -456,11 +520,11 @@
         <button>Annuler</button>
       </form>
     </dialog>
-    <dialog id="player-dialog">
+    <dialog id="player-dialog" aria-labelledby="player-dialog-title">
       <header>
         <img id="player-image" alt="" />
         <div>
-          <h2>Personnage joueur</h2>
+          <h2 id="player-dialog-title">Personnage joueur</h2>
           <strong id="player-name"></strong>
         </div>
         <div class="spacer"></div>
@@ -513,145 +577,96 @@
         </footer>
       </form>
     </dialog>
-    <dialog id="animations">
-      <h2>Animations du modèle</h2>
+    <dialog id="animations" aria-labelledby="animations-title">
+      <h2 id="animations-title">Animations du modèle</h2>
       <p>
-        Choisis une animation pour la jouer en boucle dès le démarrage. Tu pourras ensuite modifier les blocs dans Scratch.
+        Choisis une animation pour la jouer en boucle dès le démarrage. Tu pourras ensuite modifier les blocs dans
+        Scratch.
       </p>
       <div id="clip-list"></div>
       <form method="dialog"><button>Fermer</button></form>
     </dialog>
-    <dialog id="busy"><h2>Chargement…</h2></dialog>
-    <dialog id="help">
-      <h2>Prendre en main Studio 3D</h2>
-      <h3>Pars d’un jeu modifiable</h3>
-      <p>
-        Dans <b>Nouveau</b>, choisis un jeu. Modifie les piles Scratch de chaque objet, ou crée ta carte et sélectionne
-        <b>+ Script</b> sur un personnage ou un GLB.
-      </p>
-      <p>
-        <b>Défi couleur</b> · Déplace Nova avec ZQSD. Maintiens le clic gauche pour couvrir le sol en bleu, ou F pour peindre
-        devant toi. Glisse avec le bouton droit pour tourner la caméra. Dans <b>Peinture</b>, change le rayon, la portée ou
-        l’équipe. Les robots ont chacun leur programme.
-      </p>
-      <p>
-        <b>Nova sur les toits</b> · Change de voie avec ← et →, saute avec ↑ et glisse avec ↓. Dans <b>Parcours</b>, modifie
-        la vitesse et les obstacles. Ajoute une rangée en alignant des barrières, drones et pièces au même Z.
-      </p>
-      <p>
-        <b>Circuit des cascades</b> · Utilise les flèches pour piloter, Espace en virage pour déraper, Maj pour le turbo et R
-        pour revenir au dernier portique. Place des portiques sur ta carte et choisis leur ordre dans les blocs
-        <b>Course</b>.
-      </p>
-      <p>
-        <b>Interface</b> permet de programmer trois indicateurs, un décompte et les clics dans la scène. Avec <b>Clones</b>,
-        crée des copies en cours de jeu, donne-leur une vie et des attributs différents, puis supprime-les depuis leur
-        script.
-      </p>
-      <p>
-        Pour enregistrer un trajet, ajoute tes positions à une <b>liste</b>. Pour les relire, choisis Position dans le bloc
-        de lecture. La première position porte le numéro 1. Ajoute des <b>sons</b> sur les événements du jeu, par exemple
-        quand le score change.
-      </p>
-      <h3>Joue à la troisième personne</h3>
-      <p>
-        Choisis <b>Nouveau → Aventure 3D</b> et clique sur <b>Jouer</b>. Déplace-toi avec les flèches ou ZQSD, maintiens Maj
-        pour courir et appuie sur Espace pour sauter. Glisse la souris pour tourner autour du personnage, utilise la molette
-        pour régler la distance et le bouton de cadrage pour revenir derrière lui.
-      </p>
-      <h3>Choisis ton personnage</h3>
-      <p>
-        Ajoute le joueur 3D avec <b>+</b> ou importe un GLB. Dans ses propriétés, choisis <b>Joueur</b>. Associe les
-        animations de repos, de marche, de course et de saut. Si le modèle se déplace de dos, change son axe avant. Le
-        personnage a besoin des animations intégrées au GLB pour les jouer.
-      </p>
-      <p>
-        Dans <b>Scratch</b>, modifie les blocs du joueur pour changer les touches, la vitesse, le saut, les animations et la
-        caméra. Un seul objet est joueur à la fois. Les scripts restent sur les autres personnages et s’activent si tu leur
-        rends le rôle.
-      </p>
-      <h3>Teste le jeu</h3>
-      <p>
-        Dans « L’île aux cristaux », clique sur <b>Jouer</b>. Déplace Nova avec les flèches et saute avec la barre d’espace.
-        Ramasse les trois cristaux. Le bouton carré remet la scène dans son état initial.
-      </p>
-      <h3>Construis ta scène</h3>
-      <p>
-        Ajoute un objet avec <b>+</b>. Fais-le glisser sur le sol ou choisis les outils de déplacement et de rotation. Y est
-        la hauteur. Choisis le décor Île ou Plateau dans la barre de la scène. La grille aimante les déplacements au sol par
-        demi-unité.
-      </p>
-      <p>
-        Fais tourner la vue en glissant sur le décor ou avec le bouton droit. Utilise la molette pour zoomer et
-        <b>Maj + glisser</b> pour déplacer la caméra.
-      </p>
-      <h3>Crée ta carte</h3>
-      <p>
-        Ouvre <b>Carte</b>, choisis les dimensions et peins le terrain au clic gauche. Utilise <b>Monter</b> pour créer des
-        marches et <b>Niveler</b> pour aplanir une zone. L’eau et la lave sont des surfaces. Programme leurs effets avec les
-        blocs <b>Terrain</b>.
-      </p>
-      <p>
-        Dans <b>Objets</b>, choisis un modèle puis clique où le placer. Pour ouvrir ses scripts, active
-        <b>Sélectionner un objet</b> puis clique dessus.
-      </p>
-      <p>
-        Pour dessiner une route, trace des <b>lignes</b> d’asphalte. Glisse une <b>rampe</b> depuis le bas vers la hauteur
-        choisie. Utilise <b>Lisser</b> sur les variations du relief, puis la pipette pour reprendre un matériau. Les
-        générateurs Plaine, Vallée, Collines et Circuit conservent les objets de la scène.
-      </p>
-      <h3>Importe tes modèles</h3>
-      <p>
-        Pour tester un modèle animé, choisis <b>Nouveau</b> puis <b>Moulin GLB</b>. Le script du moulin anime ses ailes et
-        celui de Nova gère le déplacement et les cristaux.
-      </p>
-      <p>
-        Glisse un <b>.glb</b> sur la scène ou clique sur <b>GLB</b>. Intègre les textures dans le fichier. Chaque modèle est
-        redimensionné à deux unités sur son plus grand axe. Le blanc conserve les couleurs d’origine. Le bouton film liste
-        les animations intégrées et leurs numéros.
-      </p>
-      <p>
-        <b>Enregistrer</b> inclut les modèles dans le fichier <b>.studio3d</b>. Sans modèle importé, le projet reste au
-        format JSON.
-      </p>
-      <h3>Programme chaque objet</h3>
-      <p>
-        Sélectionne ton objet. La loupe recherche les blocs par mot ou catégorie. Glisse un événement depuis la palette et
-        emboîte les actions en dessous. <b>Jouer</b> lance tous les scripts du drapeau vert.
-      </p>
-      <p>
-        Pour lire les touches en continu, glisse les blocs de déplacement dans <b>répéter indéfiniment</b>. Pour faire sauter
-        le personnage, utilise <b>quand la touche espace est pressée</b> et <b>sauter</b>.
-      </p>
-      <p>
-        Le bouton <b>+ Script</b> ajoute un exemple modifiable. Utilise le bouton de cadrage pour voir tous les blocs ou
-        agrandis le programme pour avoir plus de place.
-      </p>
-      <form method="dialog"><button class="primary">Fermer</button></form>
+    <dialog id="busy" aria-labelledby="busy-title"><h2 id="busy-title">Chargement…</h2></dialog>
+    <dialog id="help" aria-labelledby="help-title">
+      <header class="lesson-row">
+        <h2 id="help-title">Comment faire ?</h2>
+        <div class="spacer"></div>
+        <form method="dialog">
+          <button class="square" aria-label="Fermer"><i data-icon="close"></i></button>
+        </form>
+      </header>
+      <details>
+        <summary>Se déplacer au clavier</summary>
+        <p>Avec Tab, passe à la commande suivante. Avec Maj et Tab, reviens en arrière. En début de page, les boutons d’accès rapide mènent directement aux consignes, au programme ou à la scène.</p>
+        <p>Dans les objets de la scène, parcours la liste avec ↑ et ↓. Appuie sur Entrée pour sélectionner un objet. Avec Tab, passe au bouton qui le masque ou le montre, puis aux propriétés.</p>
+        <p>Dans le tutoriel, A+ agrandit les consignes. Pour les faire défiler, sélectionne la zone de lecture avec Tab puis utilise ↑ ou ↓.</p>
+        <p>Pendant une partie, appuie sur Tab puis sur Entrée pour mettre le jeu en pause. Pour revenir au studio, appuie sur Échap.</p>
+      </details>
+      <details>
+        <summary>Construire la carte au clavier</summary>
+        <p>Dans Carte, choisis un pinceau et un matériau ou un objet, puis active « Viser au clavier » ou appuie sur Ctrl + Entrée (⌘ + Entrée sur Mac). Les flèches déplacent la cible d’une case. Appuie sur Entrée ou Espace pour appliquer ton choix.</p>
+        <p>Pour une ligne, une rampe ou un rectangle, appuie sur Entrée au départ, déplace la cible puis appuie de nouveau sur Entrée. Échap annule le tracé en cours. Si tu n’as pas de tracé en cours, Échap te ramène à ton outil.</p>
+      </details>
+      <details open>
+        <summary>Assembler deux blocs</summary>
+        <p>
+          Choisis l’objet à programmer au-dessus des blocs. Fais glisser le bloc au drapeau vert sur la grille. Prends
+          le bloc suivant par son bord gauche, approche-le du bas du premier et relâche quand l’encoche s’allume.
+        </p>
+        <p>
+          Avec les flèches ↑ et ↓, tu peux changer de catégorie de blocs. Pour les emboîter, utilise la souris.
+          Si tu ne vois plus ton programme, appuie sur F pour le recentrer. Pour enlever un bloc, ramène-le dans la
+          liste de gauche.
+        </p>
+      </details>
+      <details>
+        <summary>Avancer dans un tutoriel</summary>
+        <p>
+          Les blocs de l’étape apparaissent à gauche. « Voir le modèle » montre leur ordre. Si tu as changé de
+          catégorie, « Blocs utiles » remet la sélection de l’étape.
+        </p>
+        <p>
+          Après l’assemblage, lis ce que tu dois essayer dans le jeu. Clique sur « Tester » puis utilise les touches
+          indiquées. Quand l’essai est réussi, passe à l’étape suivante.
+        </p>
+      </details>
+      <details>
+        <summary>Changer le décor ou ajouter un objet</summary>
+        <p>
+          Si le tutoriel est ouvert, clique sur « Réduire ». Ouvre « Carte » pour peindre le sol et poser les objets.
+          Ouvre « Scène » pour les déplacer, les renommer ou importer un modèle GLB. Sélectionne « Code » pour
+          programmer l’objet choisi.
+        </p>
+      </details>
+      <details>
+        <summary>Faire pivoter ou rapprocher la vue</summary>
+        <p>
+          Pour tourner autour de la scène, maintiens le bouton droit de la souris et déplace-la. La molette permet de
+          zoomer. Dans « Scène », double-clique sur un objet de la liste pour le voir de près.
+        </p>
+        <p>Le menu de la vue, en haut de la scène, permet de passer de « Dessus » à « Face » ou « Isométrique ».</p>
+      </details>
+      <details>
+        <summary>Définir un joueur</summary>
+        <p>
+          Dans « Scène », choisis ton modèle puis clique sur « Joueur » dans ses propriétés. Choisis ses animations et
+          ses commandes. Tu retrouveras son programme dans « Code ».
+        </p>
+      </details>
+      <details>
+        <summary>Garder mon projet</summary>
+        <p>
+          Le dernier projet reste dans ce navigateur. Clique sur « Enregistrer » pour télécharger une copie avant d’en
+          commencer un autre. À l’accueil, clique sur « Ouvrir un projet » pour retrouver tes blocs et ta progression.
+        </p>
+      </details>
     </dialog>
-    <dialog id="confirm">
-      <h2></h2>
-      <p></p>
+    <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-info">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-info" aria-live="polite"></p>
       <form method="dialog">
-        <button id="new-lessons" hidden value="lessons"><i data-icon="book"></i>Construire un de ces jeux pas à pas</button>
-        <div id="game-samples" hidden>
-          <button id="paint-example" value="paint">
-            <span class="preview"></span><b>Défi couleur</b
-            ><em>Recouvre plus de terrain que les deux robots en 45 secondes.</em>
-          </button>
-          <button id="run-example" value="run">
-            <span class="preview"></span><b>Nova sur les toits</b
-            ><em>Change de voie, saute et glisse pour battre ton record de distance.</em>
-          </button>
-          <button id="race-example" value="race">
-            <span class="preview"></span><b>Circuit des cascades</b
-            ><em>Pilote le kart et passe les portiques dans l’ordre pendant deux tours.</em>
-          </button>
-        </div>
+        <button type="button" id="save-copy" hidden><i data-icon="save"></i>Enregistrer une copie</button>
         <button value="cancel" autofocus>Annuler</button
-        ><button class="primary" id="player-example" value="adventure">Aventure 3D</button
-        ><button class="primary" id="mill-example" value="mill">Moulin GLB</button
-        ><button class="primary" id="example" value="example">L’île aux cristaux</button
         ><button id="keep-scripts" value="keep" hidden>Ajouter aux scripts</button
         ><button class="primary" id="accept" value="accept"></button>
       </form>

@@ -1,0 +1,137 @@
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#shortcuts {
+  position: fixed;
+  top: 8px;
+  left: 12px;
+  z-index: 80;
+  gap: 5px;
+  padding: 7px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 5px 25px #07091466;
+}
+#shortcuts:not(:focus-within) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+body.landing #shortcuts,
+body:not(.guided) [data-jump='lesson-scroll'],
+body:not([data-mode='map']) [data-jump='map-editor'],
+body:not([data-mode='code']) [data-jump='code'],
+body.constructing [data-jump='code'],
+body:not([data-mode='scene']) [data-jump='properties'],
+body:is(.guided-fast, [data-mode='map']) [data-jump='objects'],
+body:has(#code.expanded) :is([data-jump='canvas'], [data-jump='objects']),
+body:has(#stage.expanded) :is([data-jump='code'], [data-jump='objects'], [data-jump='properties']),
+body.guided-fast:has(.expanded) [data-jump='lesson-scroll'],
+body:has(#scene-cover:not([hidden])) [data-jump='canvas'] {
+  display: none;
+}
+
+#quick-pause {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 1;
+}
+#quick-pause:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+/* Covered controls must leave the tab order as well as the visible view. */
+main:has(.expanded) #split,
+main:has(#stage.expanded) #inspector,
+body.guided-fast:has(.expanded) #lesson,
+#screen:has(#scene-cover:not([hidden])) #canvas {
+  visibility: hidden;
+}
+
+:root {
+  --focus: #cabbff;
+}
+:root[data-theme='light'] {
+  --focus: #4022b8;
+}
+:is(button, select, input, summary, [role='separator'], [tabindex='-1']):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+button.primary:focus-visible,
+#canvas:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 6px #37269b;
+}
+#canvas:focus-visible {
+  outline-offset: -5px;
+}
+#catalogue .course:focus-visible {
+  outline-offset: 3px;
+}
+#objects .entry:focus-within {
+  background: var(--accent-soft);
+}
+#objects .entry button:focus-visible {
+  outline-offset: -3px;
+}
+#objects .entry .square {
+  min-height: 31px;
+  width: 32px;
+}
+input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+#lesson-size {
+  min-width: 35px;
+  font-size: 15px;
+  padding: 0 7px;
+}
+#lesson-size[aria-pressed='true'] {
+  background: var(--accent-hover);
+}
+#lesson.large-print #lesson-scroll,
+#lesson.large-print #lesson-test,
+#lesson.large-print #lesson-options button {
+  font-size: 19px;
+  line-height: 1.5;
+}
+#lesson.large-print #lesson-title {
+  font-size: 25px;
+  line-height: 1.2;
+}
+#lesson.large-print :is(#lesson-status, #lesson-hint summary, #lesson-test h3, #lesson-actions button) {
+  font-size: 17px;
+  line-height: 1.4;
+}
+#lesson.large-print #lesson-actions {
+  flex-wrap: wrap;
+}
+#lesson.large-print #lesson-actions button {
+  white-space: normal;
+  padding: 5px 9px;
+}
+#lesson.large-print #lesson-list li:before {
+  top: 2px;
+  font-size: 15px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #catalogue .course,
+  button {
+    transition: none;
+  }
+  #catalogue .course:hover {
+    transform: none;
+  }
+}

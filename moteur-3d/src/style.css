@@ -1,26 +1,14 @@
 :root {
-  color-scheme: dark;
   font:
     14px Arial,
     Helvetica,
     sans-serif;
-  --bg: #101219;
-  --panel: #1b1e28;
-  --line: #333744;
-  --muted: #a9b0c2;
-  --ink: #f2f4fb;
-  --dark: #141720;
-  --raised: #262b38;
-  --accent: #aa94ff;
-  --action: #7055e9;
-  background: var(--bg);
-  color: var(--ink);
   --colour-contextualMenuHover: #414a61;
 }
 * {
   box-sizing: border-box;
   scrollbar-width: thin;
-  scrollbar-color: #454b60 transparent;
+  scrollbar-color: var(--scroll) transparent;
 }
 [hidden] {
   display: none !important;
@@ -30,8 +18,8 @@ body {
   display: grid;
   grid-template-rows: 64px minmax(0, 1fr);
   height: 100dvh;
-  min-height: 646px;
-  min-width: 1050px;
+  min-height: 640px;
+  min-width: 1024px;
 }
 h1,
 h2,
@@ -52,8 +40,8 @@ h2 > i {
 }
 small {
   font-size: 11px;
-  color: #c1c6d6;
-  background: #2c303f;
+  color: var(--ink);
+  background: var(--raised);
   border-radius: 5px;
   padding: 2px 6px;
   font-weight: normal;
@@ -72,7 +60,7 @@ input {
 input,
 select {
   min-width: 0;
-  background: var(--dark);
+  background: var(--inset);
   padding: 5px 8px;
   outline: none;
   border: 1px solid var(--line);
@@ -104,8 +92,8 @@ select {
   outline: none;
 }
 option {
-  background: #242834;
-  color: white;
+  background: var(--panel);
+  color: var(--ink);
 }
 button {
   border: none;
@@ -115,7 +103,7 @@ button {
   justify-content: center;
   gap: 7px;
   cursor: pointer;
-  color: #d4d9e8;
+  color: var(--ink);
   font-weight: 600;
   font-size: 13px;
   border-radius: 6px;
@@ -127,8 +115,8 @@ button {
 button:hover:enabled,
 .dropdown:hover,
 #actor:hover {
-  background: #ffffff0c;
-  color: white;
+  background: var(--hover);
+  color: var(--ink);
 }
 button:disabled {
   opacity: 0.42;
@@ -158,10 +146,10 @@ button.square {
   min-height: 31px;
   padding: 0;
   flex: none;
-  color: #b9c0d3;
+  color: var(--ink);
 }
 button.square[aria-pressed='true'] {
-  color: #cec1ff;
+  color: var(--accent-ink);
   background: #725af04d;
 }
 .spacer {
@@ -194,7 +182,7 @@ nav,
 #top {
   gap: 12px;
   padding: 0 18px;
-  background: #191c25;
+  background: var(--panel);
   border-bottom: 1px solid var(--line);
   position: relative;
 }
@@ -211,10 +199,10 @@ h1 span {
 .project-name {
   gap: 5px;
   cursor: text;
-  color: #8f97ae;
+  color: var(--muted);
 }
 .project-name input {
-  color: #dfe3ef;
+  color: var(--ink);
   padding: 6px 3px;
   border: 0;
   background: none;
@@ -223,14 +211,14 @@ h1 span {
   text-overflow: ellipsis;
 }
 .project-name:hover i {
-  color: #d4caff;
+  color: var(--accent-ink);
 }
 #top nav {
   margin-left: auto;
   gap: 4px;
 }
 #top nav i {
-  color: #b4bbcf;
+  color: var(--ink);
 }
 #top nav .primary {
   padding: 0 14px;
@@ -244,7 +232,7 @@ h1 span {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  background: #10131a;
+  background: var(--inset);
   border: 1px solid var(--line);
   padding: 3px;
   border-radius: 9px;
@@ -290,7 +278,7 @@ main {
   width: 3px;
   height: 40px;
   border-radius: 6px;
-  background: #4b5164;
+  background: var(--scroll);
 }
 .pane-splitter:hover:before,
 main[data-resizing] .pane-splitter:before {
@@ -374,7 +362,7 @@ main[data-resizing] .panel {
   position: fixed;
   z-index: 20;
   inset: 70px 10px 10px;
-  box-shadow: 0 0 0 200vw #090b12;
+  box-shadow: 0 0 0 200vw var(--bg);
 }
 #screen {
   position: relative;
@@ -393,9 +381,9 @@ main[data-resizing] .panel {
   outline: none;
 }
 .tools {
-  background: #202531;
+  background: var(--panel);
   box-shadow: 0 2px 5px #0002;
-  border: 1px solid #383e4f;
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 2px;
 }
@@ -456,15 +444,14 @@ main[data-resizing] .panel {
   place-items: center;
   padding: 40px;
   text-align: center;
-  background: var(--dark);
+  background: var(--inset);
 }
 #overlay {
   position: absolute;
   inset: 0;
-  background: #0e102447;
+  background: #0e10246b;
   display: grid;
   place-items: center;
-  backdrop-filter: blur(3px);
 }
 #overlay > div {
   text-align: center;
@@ -489,18 +476,18 @@ main[data-resizing] .panel {
   justify-content: center;
   height: 36px;
   font-size: 12px;
-  color: #c1c9da;
+  color: var(--muted);
 }
 #hints i {
-  color: #969eb6;
+  color: var(--muted);
 }
 #hints kbd {
   font: 600 11px Arial;
   letter-spacing: 0.5px;
-  background: #2b303e;
+  background: var(--raised);
   border-radius: 4px;
-  border: 1px solid #444a5c;
-  color: #edf0fd;
+  border: 1px solid var(--line);
+  color: var(--ink);
   padding: 2px 5px;
 }
 #hints .divider {
@@ -525,7 +512,7 @@ main[data-resizing] .panel {
   height: 42px;
   padding: 0 10px 0 14px;
   justify-content: space-between;
-  border-bottom: 1px solid #303441;
+  border-bottom: 1px solid var(--line);
   flex: none;
 }
 #inspector h2 {
@@ -547,14 +534,14 @@ main[data-resizing] .panel {
   align-items: center;
   padding: 0 4px 0 0;
   border-radius: 6px;
-  color: #c7cfe0;
+  color: var(--ink);
 }
 .entry.selected {
-  background: #383051;
-  color: #e3ddff;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
 }
 .entry:not(.selected):hover {
-  background: #ffffff08;
+  background: var(--hover);
 }
 .entry button {
   padding: 0 5px;
@@ -593,14 +580,14 @@ main[data-resizing] .panel {
   gap: 5px 12px;
   padding: 9px 14px 12px;
   font-size: 13px;
-  color: #bdc5d6;
+  color: var(--ink);
 }
 .fields input {
   width: 100%;
   min-width: 0;
   height: 29px;
   font-size: 13px;
-  color: #eef1fe;
+  color: var(--ink);
 }
 .fields #color {
   width: 41px;
@@ -610,7 +597,10 @@ main[data-resizing] .panel {
   gap: 7px;
   min-width: 0;
 }
-.row label {
+.row label,
+.row .size {
+  display: flex;
+  align-items: center;
   gap: 5px;
   min-width: 0;
   flex: 1;
@@ -619,7 +609,7 @@ main[data-resizing] .panel {
 .size {
   border-radius: 5px;
   border: 1px solid var(--line);
-  background: var(--dark);
+  background: var(--inset);
   padding: 0 7px;
   font-size: 11px;
   font-weight: bold;
@@ -640,13 +630,13 @@ main[data-resizing] .panel {
   outline: 0;
 }
 .field:nth-child(1) {
-  color: #ff888d;
+  color: var(--danger);
 }
 .field:nth-child(2) {
-  color: #64dba5;
+  color: var(--success);
 }
 .field:nth-child(3) {
-  color: #77b7ff;
+  color: var(--info);
 }
 .fields input[type='checkbox'] {
   width: 15px;
@@ -656,8 +646,6 @@ main[data-resizing] .panel {
 }
 .flags label {
   cursor: pointer;
-}
-.flags label:not(.size) {
   justify-content: center;
 }
 #empty-details {
@@ -672,7 +660,7 @@ main[data-resizing] .panel {
   z-index: 80;
   border: 1px solid #53586f;
   background: #282c3a;
-  color: #fff;
+  color: white;
   padding: 12px 20px;
   border-radius: 9px;
   box-shadow: 0 5px 24px #080a155e;
@@ -680,7 +668,7 @@ main[data-resizing] .panel {
 dialog {
   background: var(--panel);
   color: var(--ink);
-  border: 1px solid #42465a;
+  border: 1px solid var(--line);
   border-radius: 14px;
   padding: 24px;
   width: min(560px, 80vw);
@@ -697,13 +685,13 @@ dialog h2 {
 }
 dialog p {
   line-height: 1.55;
-  color: #cbd2e5;
+  color: var(--copy);
   margin: 6px 0;
 }
 dialog h3 {
   margin: 18px 0 4px;
   font-size: 15px;
-  color: #c5b7ff;
+  color: var(--accent-ink);
 }
 dialog form {
   display: flex;
@@ -725,16 +713,23 @@ dialog form button {
   flex-direction: column;
   gap: 4px;
   padding: 10px 4px;
-  background: var(--dark);
+  background: var(--inset);
   border: 1px solid var(--line);
 }
 #models button:hover {
   border-color: var(--accent);
-  background: #332c50;
+  background: var(--raised);
 }
 #models img {
   width: 82px;
   height: 82px;
+}
+@media (max-width: 1049px) {
+  main {
+    --code-min: 518px;
+    --gap: 8px;
+    padding-inline: 6px;
+  }
 }
 @media (max-width: 1230px) {
   #top {
@@ -824,12 +819,12 @@ dialog form button {
   min-height: 28px;
   gap: 5px;
   padding: 0 9px;
-  background: #35304e;
-  color: #d5c9ff;
-  border: 1px solid #554b81;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  border: 1px solid var(--accent-line);
 }
 #templates:hover {
-  background: #463c6d;
+  background: var(--accent-hover);
 }
 #no-actor {
   flex: 1;
@@ -839,7 +834,7 @@ dialog form button {
   gap: 14px;
   padding: 24px;
   text-align: center;
-  color: #e3ddfe;
+  color: var(--accent-ink);
 }
 #no-actor i {
   color: var(--accent);
@@ -870,15 +865,15 @@ dialog form button {
   width: 100%;
   margin: 7px 0;
   justify-content: flex-start;
-  background: #282c39;
-  border: 1px solid #42465a;
+  background: var(--inset);
+  border: 1px solid var(--line);
   min-height: 44px;
 }
 #starters > button:hover {
-  background: #343951;
+  background: var(--raised);
 }
 #starters > button i {
-  color: #c7b5ff;
+  color: var(--accent-ink);
 }
 #compass[hidden] {
   display: none;

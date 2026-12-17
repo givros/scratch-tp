@@ -45,7 +45,8 @@ function portraits(renderer, asset) {
         center = bounds.getCenter(new T.Vector3());
       camera.position.set(3.2, kind === 'robot' ? 2.55 : 4.7, 9).add(center);
       camera.lookAt(center);
-      camera.zoom = (1.79 / bounds.getSize(new T.Vector3()).length()) * (kind === 'crate' || kind === 'cube' ? 1.1 : 1.24);
+      camera.zoom =
+        (1.79 / bounds.getSize(new T.Vector3()).length()) * (kind === 'crate' || kind === 'cube' ? 1.1 : 1.24);
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
       result[kind] = renderer.domElement.toDataURL();
@@ -60,7 +61,7 @@ function portraits(renderer, asset) {
   return result;
 }
 
-export function createScene(canvas, { onSelect, onEdit, onCamera }) {
+export function createScene(canvas, { onSelect, onEdit, onCamera, canEdit = () => true }) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
   const icons = portraits(renderer);
   renderer.localClippingEnabled = true;
@@ -216,7 +217,7 @@ export function createScene(canvas, { onSelect, onEdit, onCamera }) {
       painter.begin(index, painter.needsObject ? pick() : null);
       return;
     }
-    const actor = !playing && !pan && e.button === 0 ? pick() : null;
+    const actor = !playing && !pan && e.button === 0 && canEdit() ? pick() : null;
     if (actor) onSelect(actor.id);
     drag = {
       id: e.pointerId,
@@ -257,7 +258,7 @@ export function createScene(canvas, { onSelect, onEdit, onCamera }) {
     }
     if (drag?.paint) return;
     if (!drag) {
-      canvas.style.cursor = (!playing && pick()) || gizmo.axis ? 'pointer' : 'grab';
+      canvas.style.cursor = (!playing && canEdit() && pick()) || gizmo.axis ? 'pointer' : 'grab';
       return;
     }
     const dx = e.clientX - drag.x,
@@ -467,7 +468,7 @@ export function createScene(canvas, { onSelect, onEdit, onCamera }) {
         marker.visible = tool === 'pick';
         marker.position.copy(root.position);
         marker.scale.setScalar(Math.max(0.47, radius * (o.kind === 'glb' ? 1.23 : spec.box ? 1.55 : 1.8)));
-        if (tool !== 'pick') attachment = root;
+        if (tool !== 'pick' && canEdit()) attachment = root;
       }
     });
     if (gizmo.object !== attachment) {
@@ -540,7 +541,8 @@ export function createScene(canvas, { onSelect, onEdit, onCamera }) {
         runtime.elapsed === 0 &&
         runtime.objects.some(
           (o) =>
-            o.player && (findBlock(o.script, 'studio_thirdPerson') || o.graph.nodes.some((n) => n.type === 'thirdPerson')),
+            o.player &&
+            (findBlock(o.script, 'studio_thirdPerson') || o.graph.nodes.some((n) => n.type === 'thirdPerson')),
         )
       )
         return chase.yaw;

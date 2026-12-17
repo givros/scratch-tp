@@ -1,0 +1,108 @@
+/* Scratch renders the workspace as SVG and attaches its popups to the body. */
+#editor,
+#lesson-workspace {
+  --colour-workspace: var(--inset);
+  --colour-toolbox: var(--panel);
+  --colour-flyout: var(--panel);
+  --colour-toolboxText: var(--ink);
+  --colour-toolboxSelected: var(--accent-fill);
+  --colour-toolboxHover: var(--accent);
+  --colour-scrollbar: var(--scroll);
+  --colour-scrollbarHover: var(--muted);
+  --scratch-grid: #c6cbe0;
+}
+[data-theme='dark'] #editor {
+  --colour-workspace: #111521;
+  --colour-toolbox: #181d2b;
+  --scratch-grid: #3a4159;
+}
+[data-theme='dark'] .blocklyMainBackground {
+  stroke: var(--line);
+}
+/* Use Scratch's high-contrast label treatment on the original block colours.
+   The dark purple object and animation menus need the opposite polarity. */
+.scratch-renderer.studio3d-theme .blocklyBlock .blocklyText {
+  fill: #000;
+}
+.studio3d-theme .blocklyBlock .blocklyDropdownText {
+  fill: #000 !important;
+}
+.blocklyBlock .blocklyDropdownField > image:last-child {
+  filter: brightness(0);
+}
+.blocklyBlock .blocklyDropdownRect {
+  fill: #ffffff40;
+  stroke: #0007;
+}
+.studio3d-theme .blocklyBlock.blocklyShadow:is(.looks, .looks_selected) .blocklyDropdownText {
+  fill: #fff !important;
+}
+.blocklyBlock.blocklyShadow:is(.looks, .looks_selected) .blocklyDropdownField > image:last-child {
+  filter: none;
+}
+#editor .blocklyToolboxCategoryLabel {
+  font-size: 12px;
+}
+#editor .blocklyToolboxCategoryContainer:focus-visible,
+#editor .blocklySvg:has(> .blocklyWorkspace:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+#editor .blocklySvg > .blocklyWorkspace:focus-visible {
+  outline: none;
+}
+#editor .blocklyZoom {
+  cursor: pointer;
+}
+#editor .blocklyZoom:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+#editor .blocklyZoom > image {
+  filter: contrast(1.6);
+}
+#editor .blocklyZoom:hover > image {
+  opacity: 1;
+}
+[data-theme='dark'] #editor .blocklyZoom image {
+  filter: invert(1) hue-rotate(180deg) contrast(0.8) brightness(1.7);
+}
+[data-theme='dark'] #editor .blocklyTrash {
+  filter: brightness(1.8);
+}
+
+.blocklyWidgetDiv .blocklyMenu,
+.blocklyTooltipDiv,
+.blocklyDropDownDiv {
+  --colour-toolboxText: var(--ink);
+  --colour-text: var(--ink);
+  --colour-menuHover: var(--accent-hover);
+  --colour-contextualMenuHover: var(--accent-hover);
+  /* Scratch sets the dropdown's background and border inline. */
+  background-color: var(--raised) !important;
+  border-color: var(--edge) !important;
+  color: var(--ink);
+  box-shadow: 0 6px 18px #0005;
+}
+.blocklyMenu .blocklyMenuItemContent {
+  color: var(--ink);
+}
+.blocklyMenu .blocklyMenuItemHighlight {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+[data-theme='dark'] .blocklyMenuItemCheckbox {
+  filter: invert(1);
+}
+.blocklyMenu .blocklyMenuItemDisabled .blocklyMenuItemContent {
+  color: var(--muted);
+}
+/* Keep the active editor as legible as the white fields on the blocks. */
+.blocklyWidgetDiv.scratch-renderer.studio3d-theme .blocklyHtmlInput {
+  background: #fff;
+  color: #000;
+  caret-color: currentColor;
+}
+[data-theme='dark'] :is(.scratchCommentTextarea, .blocklyCommentTextarea) {
+  color: #252640;
+}

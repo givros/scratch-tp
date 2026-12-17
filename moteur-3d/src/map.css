@@ -7,9 +7,9 @@
 #import-glb,
 #clips,
 [data-import] {
-  background: #332e4c;
-  color: #d5caff;
-  border: 1px solid #504474;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  border: 1px solid var(--accent-line);
   min-height: 28px;
   padding: 0 8px;
   gap: 5px;
@@ -29,7 +29,7 @@
 #import-glb:hover,
 #clips:hover,
 [data-import]:hover {
-  background: #463c6d;
+  background: var(--accent-hover);
 }
 #stage .dropdown {
   flex-shrink: 0;
@@ -87,12 +87,12 @@
   gap: 6px;
 }
 #clip-list button {
-  background: #292c3c;
+  background: var(--inset);
   padding: 8px 13px;
   gap: 12px;
 }
 #clip-list button:hover {
-  background: #393454;
+  background: var(--accent-fill);
 }
 #clip-list span {
   text-align: left;
@@ -205,15 +205,15 @@ main.edit-map {
   gap: 2px;
   flex: 1;
   min-width: 0;
-  background: var(--dark);
+  background: var(--inset);
   padding-left: 9px;
   border-radius: 5px;
   font-weight: bold;
-  color: #ff8795;
+  color: var(--danger);
   border: 1px solid var(--line);
 }
 #dimensions label:last-of-type {
-  color: #8ac2ff;
+  color: var(--info);
 }
 #dimensions input {
   width: 100%;
@@ -224,17 +224,17 @@ main.edit-map {
 #dimensions button,
 .map-presets button,
 #prop-options .map-section > button {
-  background: #313646;
+  background: var(--inset);
 }
 #dimensions button:hover,
 .map-presets button:hover,
 #prop-options .map-section > button:hover {
-  background: #41465b;
+  background: var(--raised);
 }
 .map-switch {
   margin: 11px 15px 0;
   padding: 3px;
-  background: var(--dark);
+  background: var(--inset);
   border-radius: 8px;
 }
 .map-switch button,
@@ -245,7 +245,7 @@ main.edit-map {
   margin-top: 10px;
   font-size: 13px;
   font-weight: 600;
-  color: #c9cddd;
+  color: var(--ink);
 }
 #level {
   flex: 1;
@@ -262,8 +262,8 @@ main.edit-map {
 }
 #brushes button,
 .palette button {
-  background: #262a37;
-  border: 1px solid #353b4d;
+  background: var(--inset);
+  border: 1px solid var(--line);
   border-radius: 7px;
   display: flex;
   flex-direction: column;
@@ -276,22 +276,22 @@ main.edit-map {
 #brushes button:hover,
 .palette button:hover,
 .map-option button:hover {
-  background: #33394a;
+  background: var(--raised);
 }
 .map-option button {
-  background: #272c3c;
+  background: var(--inset);
   min-height: 28px;
   padding: 0 9px;
   font-size: 12px;
 }
 #map-editor button[aria-pressed='true'] {
-  background: #433574;
-  color: #efeaff;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
   box-shadow: inset 0 0 0 1px #9981fc;
   border-color: transparent;
 }
 #map-editor .map-switch button[aria-pressed='true'] {
-  background: #534298;
+  background: var(--accent-hover);
   box-shadow: none;
 }
 .palette {
@@ -335,11 +335,11 @@ main.edit-map {
   min-height: 23px;
   margin: -4px 0;
   padding: 2px 6px;
-  background: #37334c;
-  color: #c8baff;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
 }
 #turn-brush:hover {
-  background: #524179;
+  background: var(--accent-hover);
 }
 #turn-brush span {
   color: inherit;
@@ -384,12 +384,42 @@ main.edit-map {
   margin-top: 8px;
 }
 #map-editor footer {
+  display: flex;
+  gap: 8px;
   padding: 12px 16px;
   border-top: 1px solid var(--line);
 }
-#map-done {
-  width: 100%;
+#map-editor footer button {
+  flex: 1;
   min-height: 37px;
+}
+#map-focus {
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+#map-focus:hover {
+  background: var(--accent-hover);
+}
+#map-cursor {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow: inset 0 0 0 2px #151e30, 0 0 0 2px #151e30;
+  pointer-events: none;
+}
+#map-action {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.edit-map #brush-info {
+  max-width: calc(100% - 102px);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 @media (max-height: 840px) {
   .map-section {
@@ -443,6 +473,10 @@ main.edit-map {
 #brush-info.flip {
   top: auto;
   bottom: 15px;
+}
+.edit-map #brush-info.flip ~ #compass {
+  top: auto;
+  bottom: 5px;
 }
 #remove-unused {
   margin-right: auto;

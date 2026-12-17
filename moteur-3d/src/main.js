@@ -10,10 +10,27 @@ import './map.css';
 import './player.css';
 import './game-tools.css';
 import './tutorial.css';
+import './studio.css';
+import './guided.css';
+import './accessibility.css';
+import { setupAccessibility, focusStudio, setMode, setObjectTabStop } from './accessibility.js';
+import { normalizeSearch, searchTerms } from './search.js';
+import { createLibrary, projectName } from './library.js';
+import { applySetup } from './lessons/quick-setup.js';
 import { createTutorial } from './tutorial.js';
-import { courses, startLessons } from './lessons/courses.js';
+import { gameCourses } from './lessons/game-courses.js';
+import { gameExample } from './lessons/game-examples.js';
+import { guidedProject } from './lessons/courses.js';
 import { openPlayerPanel } from './player-panel.js';
-import { designatePlayer, playerScript, playerSettings, roles, starterScript, findBlock, jumpControl } from './player.js';
+import {
+  designatePlayer,
+  playerScript,
+  playerSettings,
+  roles,
+  starterScript,
+  findBlock,
+  jumpControl,
+} from './player.js';
 import { adventureProject } from './adventure.js';
 import pilotUrl from './assets/pilot.glb?url';
 import { createMapEditor } from './map-editor.js';
@@ -53,7 +70,32 @@ function clearKeys() {
   keys.clear();
   taps.clear();
 }
+const themeButtons = document.querySelectorAll('.theme-toggle');
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).backgroundColor;
+  const dark = theme === 'dark';
+  for (const button of themeButtons) {
+    button.title = dark ? 'Passer en mode clair' : 'Passer en mode sombre';
+    button.setAttribute('aria-label', button.title);
+    button.innerHTML = icon(dark ? 'sun' : 'moon', 20);
+  }
+}
+applyTheme(document.documentElement.dataset.theme);
+for (const button of themeButtons) {
+  button.onclick = () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try {
+      localStorage.setItem('studio3d:theme', next);
+    } catch {
+      // Switching themes still works for the current session.
+    }
+  };
+}
+
 paintIcons();
+setupAccessibility();
 setupPaneSplitter($('split'));
 function notify(message) {
   clearTimeout(timer);
@@ -81,38 +123,26 @@ function change() {
   saveTimer = setTimeout(store, 240);
   if (project?.tutorial) queueMicrotask(tutorial.changed);
 }
-function choose(message, info, action, accept, example, cancel, keep) {
+function choose(message, info, action, accept, cancel, keep) {
   const dialog = $('confirm');
   dialog.querySelector('h2').textContent = message;
   dialog.querySelector('p').textContent = info;
   $('accept').textContent = action;
   $('keep-scripts').hidden = !keep;
-  $('example').hidden = !example;
-  $('new-lessons').hidden =
-    $('game-samples').hidden =
-    $('player-example').hidden =
-    $('mill-example').hidden =
-      !example || !scene;
+  $('save-copy').hidden = true;
   dialog.returnValue = '';
   dialog.onclose = () => {
     if (dialog.returnValue === 'accept') accept();
     else if (dialog.returnValue === 'keep') keep?.();
-    else if (dialog.returnValue === 'lessons' && example) tutorial.showLibrary();
-    else if (dialog.returnValue === 'example') example?.();
-    else if (dialog.returnValue === 'mill' && example) openSample(millUrl, 'Moulin', windmillProject);
-    else if (dialog.returnValue === 'adventure' && example) openSample(pilotUrl, 'Nova', adventureProject);
-    else if (dialog.returnValue === 'run' && example) openSample(pilotUrl, 'Nova', runProject);
-    else if (dialog.returnValue === 'paint' && example) openSample(pilotUrl, 'Nova', paintProject);
-    else if (dialog.returnValue === 'race' && example) {
-      load(raceProject());
-      store();
-    } else cancel?.();
+    else cancel?.();
   };
   dialog.showModal();
 }
 function syncScript() {
   if (!scratch || !actor) return;
   actor.script = scratch.save();
+  if ($('scripted').getAttribute('aria-pressed') === 'true') filterObjects();
+  dropPrompt();
   change();
   hints();
 }
@@ -121,18 +151,24 @@ function wideScript() {
   const columns = actor?.script.blocks?.blocks?.map((stack) => stack.x ?? 0) ?? [];
   return columns.length > 1 && Math.max(...columns) - Math.min(...columns) > 250 && $('editor').clientWidth < 1040;
 }
+function dropPrompt() {
+  $('drop-help').hidden = !actor || !!actor.script.blocks?.blocks?.length || $('step-palette').hidden;
+}
 function loadScript() {
+  dropPrompt();
   if (!actor) closeSearch();
   $('legacy').hidden = !actor?.graph.nodes.length;
   $('editor-shell').hidden = !actor;
   $('no-actor').hidden = !!actor;
-  for (const id of ['fold', 'search-blocks', 'templates', 'undo', 'redo', 'fit', 'expand-code']) $(id).disabled = !actor;
+  for (const id of ['fold', 'search-blocks', 'templates', 'undo', 'redo', 'fit', 'expand-code'])
+    $(id).disabled = !actor;
   if (!actor) return;
   scratch.load(actor.script);
   if (!$('editor').clientWidth) return;
   // Keep the entire width of multi-column programs visible on first load.
   // Category buttons stay available even when the flyout is tucked away.
   const stacks = actor.script.blocks?.blocks ?? [];
+  if (document.body.classList.contains('guided-fast')) return requestAnimationFrame(scratch.fit);
   if (!stacks.length) togglePalette(!narrowGuide());
   else if ($('editor').clientWidth < 685 || wideScript()) togglePalette(false);
   else if (autoFolded) togglePalette(true);
@@ -157,15 +193,20 @@ function filterBlocks(types) {
   $('block-total').textContent = count + (count === 1 ? ' bloc' : ' blocs');
 }
 function closeSearch() {
-  if ($('block-search').hidden) return;
+  if ($('block-search').hidden && $('step-palette').hidden) return;
+  const returnFocus = $('block-search').contains(document.activeElement);
+  $('step-palette').hidden = true;
+  dropPrompt();
   clearTimeout(filterTimer);
   $('block-query').value = '';
   filterBlocks();
   $('block-search').hidden = true;
   $('search-blocks').setAttribute('aria-pressed', false);
+  if (returnFocus) $('search-blocks').focus();
 }
 $('search-blocks').onclick = () => {
   if (!$('block-search').hidden) return closeSearch();
+  closeSearch();
   $('block-search').hidden = false;
   $('search-blocks').setAttribute('aria-pressed', true);
   togglePalette(true);
@@ -183,6 +224,10 @@ $('block-query').onkeydown = (e) => {
   }
 };
 $('clear-search').onclick = closeSearch;
+$('all-blocks').onclick = () => {
+  closeSearch();
+  togglePalette(true);
+};
 $('fold').onclick = () => {
   const show = $('fold').getAttribute('aria-pressed') !== 'true';
   togglePalette(show);
@@ -196,6 +241,7 @@ function togglePalette(show) {
   $('fold').setAttribute('aria-pressed', show);
   if (
     show &&
+    !document.body.classList.contains('guided-fast') &&
     ($('editor').clientWidth < 685 || wideScript()) &&
     (actor?.script?.blocks?.blocks?.length || narrowGuide()) &&
     !$('code').classList.contains('expanded')
@@ -204,26 +250,37 @@ function togglePalette(show) {
   scratch.showPalette(show);
   requestAnimationFrame(scratch.fit);
 }
-$('editor').addEventListener(
-  'pointerdown',
-  (e) => {
-    if (e.target.closest('.blocklyToolboxCategory')) {
-      closeSearch();
-      if ($('fold').getAttribute('aria-pressed') === 'false') togglePalette(true);
-    }
-  },
-  true,
-);
+function showCategories(event) {
+  if (!event.target.closest('.blocklyToolboxCategoryContainer, .blocklyToolboxCategory')) return;
+  if (event.type === 'keydown' && !['ArrowUp', 'ArrowDown', 'Home', 'End', 'Enter', ' '].includes(event.key)) return;
+  closeSearch();
+  if ($('fold').getAttribute('aria-pressed') === 'false') togglePalette(true);
+}
+$('editor').addEventListener('pointerdown', showCategories, true);
+$('editor').addEventListener('keydown', showCategories, true);
 $('templates').onclick = () => {
   stop();
   $('start-player').hidden = $('player-setup').hidden;
   $('game-starters').hidden = !['glb', 'robot', 'kart'].includes(actor.kind);
   $('start-paint').hidden = $('start-run').hidden = actor.kind === 'kart';
-  $('start-player').lastChild.textContent = actor.player ? 'Configurer le joueur' : 'Définir comme joueur';
   $('start-animation').hidden = !actor.clips?.length;
   $('script-learn').checked = false;
+  scriptMode();
   $('starters').showModal();
 };
+function scriptMode() {
+  const learn = $('script-learn').checked;
+  $('starters').querySelector('h2').textContent = learn ? 'Apprendre avec ' + actor.name : 'Ajouter un script Scratch';
+  $('starters').querySelector('p').textContent = learn
+    ? 'Choisis un tutoriel. Tu retrouveras ce modèle sur une nouvelle carte et tu assembleras toi-même les blocs.'
+    : 'Choisis une action pour ajouter ses blocs au programme de ' + actor.name + '.';
+  $('start-player').lastChild.textContent = learn
+    ? 'Marcher, courir et sauter'
+    : actor.player
+      ? 'Configurer le joueur'
+      : 'Définir comme joueur';
+}
+$('script-learn').onchange = scriptMode;
 $('starters').addEventListener(
   'click',
   (event) => {
@@ -280,7 +337,6 @@ function installControls(build) {
       hasBlocks ? 'Remplacer les scripts' : 'Appliquer',
       apply,
       null,
-      null,
       hasBlocks ? () => apply(true) : null,
     );
   } else apply();
@@ -328,6 +384,8 @@ for (const [id, keys] of [
 }
 function compass(yaw, pitch) {
   const line = (a, b, color, label) => {
+    // An axis facing the viewer would put its letter behind the centre dot.
+    if (Math.hypot(a, b) < 0.4) return '';
     const x = (a * 24).toFixed(2),
       y = (b * 24).toFixed(2);
     return (
@@ -353,14 +411,15 @@ function compass(yaw, pitch) {
     );
   };
   $('compass').innerHTML =
-    line(-Math.sin(yaw), Math.cos(yaw) * Math.sin(pitch), '#3464d9', 'Z') +
-    line(Math.cos(yaw), Math.sin(yaw) * Math.sin(pitch), '#dd485e', 'X') +
-    line(0, -Math.cos(pitch), '#159968', 'Y') +
+    line(-Math.sin(yaw), Math.cos(yaw) * Math.sin(pitch), '#2855c5', 'Z') +
+    line(Math.cos(yaw), Math.sin(yaw) * Math.sin(pitch), '#bd2945', 'X') +
+    line(0, -Math.cos(pitch), '#00764c', 'Y') +
     '<circle r="3" fill="white" />';
 }
 try {
   scene = createScene($('canvas'), {
     onSelect: (id) => select(id, true),
+    canEdit: () => !document.body.classList.contains('guided-fast'),
     onEdit: (obj, done) => {
       showCoordinates(obj);
       if (done) change();
@@ -387,9 +446,40 @@ function updateActor() {
   $('target').replaceChildren(...project.objects.map((o) => new Option(o.name, o.id)));
   $('target').value = project.selected;
 }
+function filterObjects() {
+  if (!project) return;
+  const words = searchTerms($('object-search').value);
+  const scripted = $('scripted').getAttribute('aria-pressed') === 'true';
+  let matches = 0;
+  const rows = $('objects').children;
+  for (const [i, obj] of project.objects.entries()) {
+    const hasCode = obj.script.blocks?.blocks?.length || obj.graph.nodes.length;
+    const name = words.length ? normalizeSearch(obj.name) : '';
+    const visible = (!scripted || hasCode) && words.every((word) => name.includes(word));
+    rows[i].hidden = !visible;
+    if (visible) matches++;
+  }
+  const list = $('objects');
+  setObjectTabStop(list.querySelector('.selected:not([hidden])') ?? list.querySelector('.entry:not([hidden])'));
+  const count = words.length || scripted ? matches + ' sur ' + rows.length : String(rows.length);
+  if ($('count').textContent !== count) $('count').textContent = count;
+  $('no-objects').hidden = !!matches;
+  $('no-objects').textContent = rows.length
+    ? 'Aucun objet ne correspond à ce filtre.'
+    : 'Clique sur « Ajouter » pour choisir un personnage, un véhicule ou un élément du décor.';
+}
+function resetFilter() {
+  $('object-search').value = '';
+  $('scripted').setAttribute('aria-pressed', 'false');
+}
+$('object-search').oninput = filterObjects;
+$('scripted').onclick = () => {
+  const button = $('scripted');
+  button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') !== 'true');
+  filterObjects();
+};
 function listObjects(scroll) {
   updateActor();
-  $('count').textContent = project.objects.length;
   const list = $('objects'),
     offset = list.scrollTop;
   list.replaceChildren();
@@ -412,21 +502,35 @@ function listObjects(scroll) {
       target.append(mark);
     }
     target.title = o.name;
+    target.setAttribute('aria-pressed', o === actor);
+    target.tabIndex = eye.tabIndex = -1;
     target.onclick = () => select(o.id, false);
     target.ondblclick = () => scene?.focus(o);
     eye.className = 'square';
-    eye.innerHTML = icon(o.visible ? 'eye' : 'hidden', 16);
-    eye.title = (o.visible ? 'Masquer ' : 'Montrer ') + o.name;
+    const showVisibility = () => {
+      eye.innerHTML = icon(o.visible ? 'eye' : 'hidden', 16);
+      eye.title = (o.visible ? 'Masquer ' : 'Montrer ') + o.name;
+      eye.setAttribute('aria-label', eye.title);
+    };
+    showVisibility();
     eye.onclick = () => {
       o.visible = !o.visible;
+      showVisibility();
       change();
-      listObjects(false);
     };
     row.append(target, eye);
     list.append(row);
   }
+  filterObjects();
+  if (scroll && list.querySelector('.selected[hidden]')) {
+    resetFilter();
+    filterObjects();
+  }
   list.scrollTop = offset;
-  if (scroll) list.querySelector('.selected')?.scrollIntoView({ block: 'nearest' });
+  if (scroll) revealSelection();
+}
+function revealSelection() {
+  $('objects').querySelector('.selected')?.scrollIntoView({ block: 'nearest' });
 }
 const numbers = ['x', 'y', 'z', 'pitch', 'yaw', 'roll'];
 function showCoordinates(o) {
@@ -453,7 +557,18 @@ function select(id, scroll = true, force = false) {
   if (!actor) {
     if ($('code').classList.contains('expanded')) expandCode();
   }
-  listObjects(scroll);
+  // Keep the focused row in place when only the selection changes.
+  if (!force && $('objects').childElementCount === project.objects.length) {
+    updateActor();
+    for (const [i, row] of [...$('objects').children].entries()) {
+      const current = project.objects[i] === actor;
+      row.classList.toggle('selected', current);
+      row.firstElementChild.setAttribute('aria-pressed', current);
+      if (current && scroll && row.hidden) resetFilter();
+    }
+    filterObjects();
+    if (scroll) revealSelection();
+  } else listObjects(scroll);
   fields();
   loadScript();
   if (!force) {
@@ -470,6 +585,8 @@ function syncMap() {
 function load(data, models = new Map(), cached = true) {
   stop();
   mapEditor?.close();
+  document.body.classList.remove('landing');
+  setMode(data.objects.length || data.tutorial ? 'code' : 'scene');
   clearTimeout(saveTimer);
   saveTimer = null;
   cleanup = assets.size > 0;
@@ -478,6 +595,7 @@ function load(data, models = new Map(), cached = true) {
   assets = models;
   cacheReady = cached;
   project = data;
+  resetFilter();
   migrateScripts(project);
   $('decor').value = data.decor ?? 'island';
   scene?.setMap(project.map);
@@ -491,6 +609,7 @@ function load(data, models = new Map(), cached = true) {
   select(data.selected, true, true);
   resetCamera();
   hints();
+  focusStudio();
 }
 function addObject(kind, source, asset, point) {
   try {
@@ -530,8 +649,13 @@ $('player-setup').onclick = $('start-player').onclick = () => {
       },
     );
   }
-  if (actor.kind === 'kart' || findBlock(actor.script, 'studio_driveKart') || findBlock(actor.script, 'studio_raceLanes')) {
-    if (actor.kind === 'kart' && !findBlock(actor.script, 'studio_driveKart')) return installControls(() => kartScript());
+  if (
+    actor.kind === 'kart' ||
+    findBlock(actor.script, 'studio_driveKart') ||
+    findBlock(actor.script, 'studio_raceLanes')
+  ) {
+    if (actor.kind === 'kart' && !findBlock(actor.script, 'studio_driveKart'))
+      return installControls(() => kartScript());
     const current = actor.player;
     return choose(
       current ? 'Retirer le rôle de joueur ?' : 'Définir comme joueur ?',
@@ -715,9 +839,14 @@ if (scene) {
     notify,
     models,
     home: resetCamera,
-    finish(id) {
+    finish(id, picked) {
+      const showProperties = picked && $('lesson').hidden;
+      setMode(showProperties ? 'scene' : 'code');
       syncMap();
       select(id, true, true);
+      if (showProperties) $('properties').focus();
+      else if ($('map-editor').contains(document.activeElement) || document.activeElement === $('canvas'))
+        $('edit-map').focus();
       hints();
       change();
     },
@@ -725,7 +854,11 @@ if (scene) {
   $('edit-map').onclick = () => {
     stop();
     if ($('stage').classList.contains('expanded')) expand();
+    if (mapEditor.active) return;
+    if ($('code').classList.contains('expanded')) expandCode();
+    setMode('map');
     mapEditor.open(project);
+    $('map-editor').focus();
   };
 } else {
   $('edit-map').disabled = true;
@@ -880,19 +1013,23 @@ for (const [id, action] of [
   };
 }
 function resetCamera() {
-  $('view').value = 'home';
-  scene?.setView('home');
+  const view =
+    project?.tutorial?.guided && !project.tutorial.minimized && project.tutorial.index >= 3 && !mapEditor?.active
+      ? tutorial.view()
+      : project?.initialView ?? 'home';
+  $('view').value = view;
+  scene?.setView(view);
 }
 $('decor').onchange = (e) => {
   project.decor = e.target.value;
   scene?.setDecor(project.decor);
-  e.target.blur();
+  if (game) $('canvas').focus({ preventScroll: true });
   change();
 };
 $('view').onchange = (e) => {
   if ($('code').classList.contains('expanded')) expandCode();
   scene?.setView(e.target.value);
-  e.target.blur();
+  if (game) $('canvas').focus({ preventScroll: true });
 };
 $('grid').onclick = () => {
   if (scene) $('grid').setAttribute('aria-pressed', (scene.grid.visible = !scene.grid.visible));
@@ -902,10 +1039,12 @@ function expand() {
   const expanded = $('stage').classList.toggle('expanded');
   $('expand').innerHTML = icon(expanded ? 'shrink' : 'expand');
   $('expand').title = expanded ? 'Réduire la scène' : 'Agrandir la scène';
+  $('expand').setAttribute('aria-pressed', expanded);
 }
 $('expand').onclick = expand;
 function expandCode() {
   const expanded = $('code').classList.toggle('expanded');
+  $('expand-code').setAttribute('aria-pressed', expanded);
   const guided = expanded && !!project.tutorial;
   const viewMenu = $('view').parentElement;
   // Learners may need to set the camera before pressing Play while the
@@ -943,7 +1082,8 @@ function hints() {
   const controls = { arrows: '← ↑ ↓ →', zqsd: 'Z Q S D', wasd: 'W A S D' };
   const jump = project?.objects.some((o) =>
     o.script.blocks?.blocks?.some(
-      (b) => b.type === 'event_whenkeypressed' && b.fields?.KEY_OPTION === 'space' && b.next?.block?.type === 'game_jump',
+      (b) =>
+        b.type === 'event_whenkeypressed' && b.fields?.KEY_OPTION === 'space' && b.next?.block?.type === 'game_jump',
     ),
   );
   const commands = [];
@@ -995,10 +1135,21 @@ function hints() {
     $('hints').innerHTML = commands.join('<span class="divider"></span>');
     return;
   }
-  if (driver) commands.push('<kbd>' + controls[driver.fields?.KEYS ?? driver.fields?.keys ?? 'arrows'] + '</kbd> Déplacer');
+  if (driver)
+    commands.push('<kbd>' + controls[driver.fields?.KEYS ?? driver.fields?.keys ?? 'arrows'] + '</kbd> Déplacer');
   if (jump) commands.push('<kbd>Espace</kbd> Sauter');
-  commands.push(icon('mouse', 15) + ' Orbite');
-  if (!game) commands.push('Molette · Zoom');
+  const click = player && findBlock(player.script, 'studio_clicked');
+  if (click) {
+    const action = findBlock(player.script, 'studio_placeOnTerrain') ? 'Téléporter' : 'Viser';
+    commands.push('<kbd>Clic gauche</kbd> ' + action);
+  }
+  const ball = project.objects.find((o) => o.kind === 'football');
+  if (ball && player && findBlock(player.script, 'studio_setVelocity')) {
+    if (findBlock(player.script, 'studio_playerJump')?.fields?.key === 'space') commands.push('<kbd>Espace</kbd> Tirer');
+    if (findBlock(ball.script, 'event_whenkeypressed')?.fields?.KEY_OPTION === 'r') commands.push('<kbd>R</kbd> Replacer');
+  }
+  if (!game || !click) commands.push(icon('mouse', 15) + ' Orbite');
+  if (!game && commands.length < 4) commands.push('Molette · Zoom');
   $('hints').innerHTML = commands.join('<span class="divider"></span>');
 }
 
@@ -1012,11 +1163,13 @@ const keyNames = {
 };
 const mapped = (e) => keyNames[e.key] ?? (e.key.length === 1 ? e.key.toLowerCase() : '');
 function paintGame() {
+  const focusPlayControls = ['canvas', 'pause', 'quick-pause'].includes(document.activeElement?.id);
   $('transform').hidden = !!game;
   $('compass').toggleAttribute('hidden', !!game);
   const customHud = renderHud(game);
   $('score').hidden = !game || customHud;
   $('pause').disabled = !game || !!game.outcome;
+  $('quick-pause').hidden = $('pause').disabled || paused;
   $('pause').innerHTML = icon(paused ? 'play' : 'pause');
   $('pause').title = paused ? 'Reprendre' : 'Pause';
   $('stop').disabled = !game;
@@ -1031,6 +1184,7 @@ function paintGame() {
     $('overlay').querySelector('p').textContent =
       summary(game) || 'Score ' + game.score + '  ·  ' + game.elapsed.toFixed(1).replace('.', ',') + ' s';
     $('resume').textContent = paused ? 'Reprendre' : 'Rejouer';
+    if (focusPlayControls) $('resume').focus();
   }
   if (!game) {
     scratch.highlight();
@@ -1073,20 +1227,31 @@ function pause() {
 }
 function stop() {
   if (!game) return;
+  const restore = $('screen').contains(document.activeElement) || document.activeElement === $('stop');
   game.audio?.stop();
   game = null;
   tutorial.gameState(false);
   paused = false;
   clearKeys();
   paintGame();
+  if (restore) {
+    if ($('stage').classList.contains('expanded')) $('expand').focus();
+    else ($('lesson').hidden ? $('play') : $('lesson-next')).focus({ preventScroll: true });
+  }
 }
-$('pause').onclick = pause;
+$('pause').onclick = $('quick-pause').onclick = pause;
 $('play').onclick = $('resume').onclick = play;
 $('finish').onclick = $('stop').onclick = stop;
 document.addEventListener(
   'keydown',
   (e) => {
-    if (document.querySelector('dialog[open]') || e.target.matches('input,select,textarea,[contenteditable=true]')) return;
+    if (
+      document.body.classList.contains('landing') ||
+      document.querySelector('dialog[open]') ||
+      e.target.matches('input,select,textarea,[contenteditable=true]') ||
+      e.target.closest('.blocklyDropDownDiv, .blocklyWidgetDiv')
+    )
+      return;
     if (e.key === 'Escape') {
       if (mapEditor?.active) mapEditor.close();
       else if (game) stop();
@@ -1094,11 +1259,13 @@ document.addEventListener(
       else if ($('code').classList.contains('expanded')) expandCode();
       return;
     }
-    if (!game && actor && e.key.toLowerCase() === 'f' && !e.metaKey && !e.ctrlKey && !mapEditor?.active) {
+    if (!game && actor && e.key.toLowerCase() === 'f' && !e.metaKey && !e.ctrlKey && !e.altKey && !mapEditor?.active) {
       scratch.fit();
       return;
     }
+    if (e.target.closest('#lesson, #editor, #objects, #shortcuts, [role="separator"]')) return;
     if (!game || paused || game.outcome || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === ' ' && e.target.closest('button, summary')) return;
     const key = mapped(e);
     if (!key) return;
     if (!e.repeat) taps.add(key);
@@ -1117,10 +1284,10 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && game && !paused) pause();
 });
 document.addEventListener('focusin', (e) => {
-  if (e.target.matches('input,textarea,select')) clearKeys();
+  if (e.target !== $('canvas')) clearKeys();
 });
 $('guide').onclick = () => $('help').showModal();
-for (const btn of ['guide', 'open', 'new', 'add-object'])
+for (const btn of ['guide', 'open', 'add-object'])
   $(btn).addEventListener(
     'click',
     () => {
@@ -1147,20 +1314,76 @@ async function openSample(url, name, build) {
     $('busy').close();
   }
 }
-$('new').onclick = () =>
+function workMode(mode) {
+  stop();
+  mapEditor?.close();
+  if ($('stage').classList.contains('expanded')) expand();
+  if ($('code').classList.contains('expanded')) expandCode();
+  setMode(mode);
+  resetFilter();
+  filterObjects();
+  requestAnimationFrame(revealSelection);
+  if (mode === 'code' && actor) requestAnimationFrame(scratch.fit);
+}
+$('code-mode').onclick = () => workMode('code');
+$('scene-mode').onclick = () => workMode('scene');
+
+function replaceProject(label, action, cancel) {
+  if (!project || (!project.tutorial && !project.map && !project.objects.length)) return action();
   choose(
-    'Nouveau projet',
-    'Le projet ouvert sera remplacé. Pour le conserver, annule puis clique sur Enregistrer.',
-    'Scène vide',
-    () => {
-      load({ version: 1, title: 'Mon jeu 3D', decor: 'studio', objects: [], selected: null });
-      store();
-    },
-    () => {
-      load(starterProject());
-      store();
-    },
+    label,
+    'Le nouveau projet remplacera « ' +
+      project.title +
+      ' » dans ce navigateur. Tu peux télécharger une copie avant de continuer.',
+    'Continuer',
+    action,
+    cancel,
   );
+  $('save-copy').hidden = false;
+}
+function emptyProject() {
+  replaceProject('Créer un nouveau projet ?', () => {
+    load({ version: 1, title: 'Mon jeu 3D', decor: 'studio', objects: [], selected: null });
+    store();
+  });
+}
+function openExample(id) {
+  replaceProject('Ouvrir cet exemple ?', async () => {
+    if (Object.hasOwn(gameCourses, id)) {
+      try {
+        load(await gameExample(id));
+        store();
+      } catch (error) {
+        notify(error.message);
+      }
+      return;
+    }
+    if (id === 'mill') return openSample(millUrl, 'Moulin', windmillProject);
+    const build = { adventure: adventureProject, run: runProject, paint: paintProject }[id];
+    if (build) return openSample(pilotUrl, 'Nova', build);
+    load(id === 'race' ? raceProject() : starterProject());
+    store();
+  });
+}
+const library = createLibrary({
+  begin: beginTutorial,
+  empty: emptyProject,
+  example: openExample,
+  resume() {
+    document.body.classList.remove('landing');
+    if (project?.tutorial?.minimized) $('resume-guide').click();
+    focusStudio();
+    if (actor) requestAnimationFrame(scratch.fit);
+  },
+});
+function showLibrary() {
+  stop();
+  mapEditor?.close();
+  if ($('stage').classList.contains('expanded')) expand();
+  if ($('code').classList.contains('expanded')) expandCode();
+  library.show(project);
+}
+
 $('open').onclick = () => $('file').click();
 $('file').onchange = async (e) => {
   const [file] = e.target.files;
@@ -1170,19 +1393,16 @@ $('file').onchange = async (e) => {
   try {
     const { project: data, assets: models } = await readFile(file, scene);
     $('busy').close();
-    choose(
+    replaceProject(
       'Ouvrir « ' + data.title + ' » ?',
-      'Ce fichier remplacera le projet ouvert. Pense à enregistrer celui-ci pour le conserver.',
-      'Ouvrir',
       async () => {
         busy('Ouverture du projet…');
         const cached = await cache(models);
         load(data, models, cached);
         store();
         $('busy').close();
-        notify(cached ? 'Projet ouvert.' : cacheWarning);
+        if (!cached) notify(cacheWarning);
       },
-      null,
       () => {
         for (const asset of models.values()) asset.dispose();
       },
@@ -1192,7 +1412,7 @@ $('file').onchange = async (e) => {
     notify(error.message);
   }
 };
-$('save').onclick = () => {
+$('save-copy').onclick = $('save').onclick = () => {
   try {
     const file = packFile(project, assets);
     const link = document.createElement('a');
@@ -1200,31 +1420,39 @@ $('save').onclick = () => {
     link.href = URL.createObjectURL(file);
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 3000);
-    notify(assets.size ? 'Projet enregistré avec les modèles GLB.' : 'Projet enregistré dans un fichier JSON.');
+    if ($('confirm').open)
+      $('confirm').querySelector('p').textContent =
+        'Téléchargement de « ' + link.download + ' » lancé. Clique sur « Continuer » pour ouvrir le nouveau projet.';
+    else notify(assets.size ? 'Projet enregistré avec les modèles GLB.' : 'Projet enregistré dans un fichier JSON.');
   } catch (error) {
-    notify(error.message);
+    if ($('confirm').open) $('confirm').querySelector('p').textContent = error.message;
+    else notify(error.message);
   }
 };
 window.addEventListener('pagehide', () => {
   if (saveTimer) store();
 });
 function beginTutorial(id, useSelection = false) {
-  const subject = useSelection ? actor : null;
-  const intro = subject
-    ? 'La scène sera vide. Tu pourras y placer le modèle de « ' + subject.name + ' » depuis la bibliothèque. '
-    : 'Tu commenceras sur une scène vide. ';
-  choose(
-    'Commencer « ' + courses[id].title + ' » ?',
-    intro + 'Ce tutoriel remplacera le projet ouvert. Pour le conserver, annule et clique sur Enregistrer.',
-    'Commencer',
-    async () => {
+  if (useSelection && actor) {
+    const subject = actor;
+    return replaceProject('Apprendre avec « ' + subject.name + ' » dans une scène vide ?', async () => {
       busy('Préparation du tutoriel…');
       const models = new Map();
       try {
-        const original = assets.get(subject?.assetId);
+        const original = assets.get(subject.assetId);
         const model = original ? await prepareGlb(original.data, original.name + '.glb', scene) : null;
         if (model) models.set(model.id, model);
-        const data = startLessons(id, subject, model);
+        const data = guidedProject(id, subject, model);
+        const topic = {
+          's-spin': 'Rotation',
+          's-animation': 'Animation',
+          's-drive': 'Slalom',
+          's-player': 'Déplacement',
+          's-kart': 'Pilotage',
+          's-paint': 'Peinture',
+          's-run': 'Parcours',
+        };
+        data.title = (topic[id] + ' · ' + subject.name).slice(0, 50);
         load(data, models, !model || (await cache(models)));
         store();
         if (!cacheReady) notify(cacheWarning);
@@ -1234,16 +1462,66 @@ function beginTutorial(id, useSelection = false) {
       } finally {
         $('busy').close();
       }
-    },
-  );
+    });
+  }
+  replaceProject('Commencer « ' + projectName(id) + ' » ?', () => {
+    const data = guidedProject(id);
+    data.title = projectName(id);
+    load(data);
+    store();
+  });
+}
+
+async function buildStep(index, value) {
+  stop();
+  busy('Préparation de la scène…');
+  try {
+    await applySetup(
+      project,
+      index,
+      async (kind) => {
+        if (kind === 'custom') {
+          const model = assets.get(project.tutorial.assetId);
+          if (!model) throw new Error('Ce modèle est absent du projet. Ouvre la copie qui contient son fichier GLB.');
+          return model;
+        }
+        const pilot = kind === 'pilot';
+        return registerModel(await sampleBytes(pilot ? pilotUrl : millUrl), pilot ? 'Nova.glb' : 'Moulin.glb');
+      },
+      value,
+    );
+    scene?.setMap(project.map);
+    syncMap();
+    select(project.selected, true, true);
+    resetCamera();
+    hints();
+    if (!cacheReady) notify(cacheWarning);
+  } finally {
+    $('busy').close();
+  }
 }
 
 async function init() {
-  scratch = createEditor($('editor'), { onChange: syncScript, objects: () => project?.objects ?? [], current: () => actor });
+  scratch = createEditor($('editor'), {
+    onChange: syncScript,
+    objects: () => project?.objects ?? [],
+    current: () => actor,
+  });
 
   tutorial = createTutorial({
     choose,
-    begin: beginTutorial,
+    showLibrary,
+    buildStep,
+    resetCamera,
+    separateStacks() {
+      if (actor && scratch.separateStacks()) {
+        actor.script = scratch.save();
+        store();
+      }
+    },
+    focus: (obj) => scene?.focus(obj),
+    portrait: (kind, id) => thumb({ kind, assetId: id }),
+    codeMode: () => workMode('code'),
     asset: (id) => assets.get(id),
     mapOpen: () => !!mapEditor?.active,
     openMap(phase) {
@@ -1269,12 +1547,19 @@ async function init() {
       if ($('stage').classList.contains('expanded')) expand();
     },
     showBlocks(types) {
-      closeSearch();
-      $('block-search').hidden = false;
-      $('search-blocks').setAttribute('aria-pressed', true);
-      // The flyout occupies 354 px. Leave room beside it for multiple scripts.
-      if ($('editor').clientWidth < 1040 && !$('code').classList.contains('expanded')) expandCode();
-      togglePalette(true);
+      if ($('step-palette').hidden) closeSearch();
+      if (!types) return togglePalette(false);
+      const guided = !!project.tutorial?.guided;
+      const keepView = guided && !$('step-palette').hidden && $('fold').getAttribute('aria-pressed') === 'true';
+      $('step-palette').hidden = !guided;
+      $('block-search').hidden = guided;
+      $('search-blocks').setAttribute('aria-pressed', !guided);
+      dropPrompt();
+      // The full category rail and flyout occupy 354 px.
+      if (!project.tutorial?.guided && $('editor').clientWidth < 1040 && !$('code').classList.contains('expanded'))
+        expandCode();
+      // A new list of blocks needs no recentering. Keep the stack the user just panned into view.
+      if (!keepView) togglePalette(true);
       filterBlocks(types);
     },
     copy(from, to) {
@@ -1290,15 +1575,13 @@ async function init() {
     if (raw) {
       busy('Ouverture du projet…');
       restored = await restoreProject(raw, scene);
-    } else if (scene) {
-      busy('Préparation du personnage…');
-      restored = await sample(pilotUrl, 'Nova', adventureProject);
     }
   } catch {
-    notify('Impossible de reprendre le dernier projet. Ouverture de l’exemple.');
+    notify('Impossible de reprendre le dernier projet. Tu peux ouvrir une copie enregistrée.');
   }
   $('busy').close();
-  load(restored?.project ?? starterProject(), restored?.assets, restored?.cached);
+  if (restored) load(restored.project, restored.assets, restored.cached);
+  showLibrary();
   if (!cacheReady) notify(cacheWarning);
   requestAnimationFrame(frame);
 }
@@ -1306,7 +1589,11 @@ let last = performance.now(),
   prevUI = 0;
 function frame(now) {
   // The expanded Scratch editor completely covers the 3D view.
-  if (!game && ($('code').classList.contains('expanded') || now - last < 1000 / 40)) {
+  if (
+    !project ||
+    document.body.classList.contains('landing') ||
+    (!game && ($('code').classList.contains('expanded') || now - last < 1000 / 40))
+  ) {
     requestAnimationFrame(frame);
     return;
   }
@@ -1337,7 +1624,8 @@ function frame(now) {
     $('view').parentElement.hidden = third;
     const score = $('score').querySelector('b');
     if (score.textContent !== String(game.score)) score.textContent = String(game.score);
-    if (!document.activeElement?.closest('.fields')) showCoordinates(game.objects.find((o) => o.id === project.selected));
+    if (!document.activeElement?.closest('.fields'))
+      showCoordinates(game.objects.find((o) => o.id === project.selected));
     prevUI = now;
   }
   scene?.render(game?.objects ?? project.objects, project.selected, game, game?.renderTime ?? editTime, dt);

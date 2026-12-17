@@ -415,7 +415,10 @@ export function createRuntime(objects, graphEngine, map = null) {
     }
   }
 
-  function* execute(actor, first, fromKey) {
+  // A score event can end the game before this frame's next HUD refresh.
+  // Track the actual display objects so a replacement or a one-off snapshot stays untouched.
+  const liveScores = new WeakSet();
+  function* execute(actor, first, trigger) {
     for (let block = first; block && !game.outcome && !actor.deleted; block = block.next?.block) {
       if (!enabled(block)) continue;
       const fields = block.fields ?? {};
@@ -431,7 +434,7 @@ export function createRuntime(objects, graphEngine, map = null) {
           break;
         case 'control_if':
         case 'control_if_else':
-          yield* execute(actor, condition() ? body : input(block, 'SUBSTACK2'), fromKey);
+          yield* execute(actor, condition() ? body : input(block, 'SUBSTACK2'), trigger);
           break;
         case 'control_repeat':
         case 'control_forever':
@@ -440,7 +443,7 @@ export function createRuntime(objects, graphEngine, map = null) {
           const count = block.type === 'control_repeat' ? Math.round(num('TIMES')) : Infinity;
           for (let i = 0; i < count && !(until && condition()); i++) {
             const start = tick;
-            yield* execute(actor, body, fromKey);
+            yield* execute(actor, body, trigger);
             if (start === tick && i + 1 < count) yield 1;
           }
           break;
@@ -448,10 +451,12 @@ export function createRuntime(objects, graphEngine, map = null) {
         case 'game_drive':
           drive(actor, fields.KEYS, num('SPEED'));
           break;
-        case 'game_jump':
+        case 'game_jump': {
+          const fromKey = ['event_whenkeypressed', 'studio_key', 'studio_playerJump'].includes(trigger);
           if (!fromKey || !player) jump(actor, num('HEIGHT'));
           else if (actor === player) pendingJump ??= num('HEIGHT');
           break;
+        }
         case 'game_move': {
           const distance = num('STEPS');
           move(actor, Math.sin(actor.yaw * DEG) * distance, Math.cos(actor.yaw * DEG) * distance);
@@ -509,6 +514,14 @@ export function createRuntime(objects, graphEngine, map = null) {
           return;
         default:
           studio?.invoke(frame, actor, block, 'action', read);
+          if (
+            block.type === 'studio_displayValue' &&
+            (trigger === 'studio_tick' || trigger === 'studio_playerTick') &&
+            input(block, 'value')?.type === 'game_score'
+          ) {
+            const display = game.hud?.[fields.slot];
+            if (display) liveScores.add(display);
+          }
           if (game.outcome) return;
       }
       yield 0;
@@ -516,8 +529,7 @@ export function createRuntime(objects, graphEngine, map = null) {
   }
 
   function* runHat(actor, hat, count) {
-    const fromKey = ['event_whenkeypressed', 'studio_key', 'studio_playerJump'].includes(hat.type);
-    for (let i = 0; i < count && !game.outcome; i++) yield* execute(actor, hat.next?.block, fromKey);
+    for (let i = 0; i < count && !game.outcome; i++) yield* execute(actor, hat.next?.block, hat.type);
   }
 
   function run(script) {
@@ -587,6 +599,11 @@ export function createRuntime(objects, graphEngine, map = null) {
         const distance = player ? player.runnerStride || Math.hypot(player.x - startX, player.z - startZ) : 0;
         if (player && !player.airborne) player.jumpDuration = 0;
         tickGraphs?.afterPhysics?.(1 / HZ, player, distance);
+      }
+      if (game.outcome && game.hud) {
+        for (const display of Object.values(game.hud)) {
+          if (liveScores.has(display)) display.value = game.score;
+        }
       }
       game.elapsed = ++tick / HZ;
     }

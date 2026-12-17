@@ -1,3 +1,7 @@
+import { gameCourses } from './game-courses.js';
+import { quickSetup } from './quick-setup.js';
+import { playCode, playCount } from './play-code.js';
+import { worldCode, worldCount } from './world-code.js';
 import { islandLessons, millLessons, adventureLessons, animationLessons, playerLessons } from './basics.js';
 import { paintLessons, paintControlLessons } from './paint.js';
 import { runLessons, runControlLessons } from './run.js';
@@ -9,6 +13,7 @@ import { raceBuild, runBuild } from './tracks.js';
 import { studioBuild, studioCode, studioCount } from './studios.js';
 
 export const courses = {
+  ...gameCourses,
   island: {
     setup: islandBuild,
     title: 'L’île aux cristaux',
@@ -85,12 +90,14 @@ export const courses = {
   's-run': {
     title: 'Parcours à trois voies',
     build: runControlLessons,
-    challenge: 'Place un obstacle sur la voie du milieu. Utilise les blocs de Parcours pour le faire défiler.',
+    challenge:
+      'Place une deuxième barrière sur la voie de droite avant la pièce. Peux-tu gagner en sautant au bon moment ?',
   },
   's-paint': {
     title: 'Peindre le terrain',
     build: paintControlLessons,
-    challenge: 'Ajoute un compteur pour savoir quel pourcentage du sol tu as recouvert.',
+    challenge:
+      'Dans le « si » qui déclenche la victoire, remplace 5 par 10. Avance avec Z. Chronomètre une partie à la souris puis une autre avec F. Quel pinceau te fait dépasser 10 % le plus vite ?',
   },
   's-drive': {
     title: 'Déplacement au clavier',
@@ -106,7 +113,7 @@ export const courses = {
   's-animation': {
     title: 'Animation GLB',
     build: animationLessons,
-    challenge: 'Ajoute une touche pour relancer l’animation depuis le début.',
+    challenge: 'Programme la touche V pour lire l’animation deux fois plus vite. Vérifie que N rétablit la vitesse normale.',
   },
 };
 
@@ -115,6 +122,8 @@ export const courses = {
 export function startLessons(id, source, asset) {
   if (!Object.hasOwn(courses, id)) throw new Error('Tutoriel inconnu.');
   const tutorial = { id, fromZero: true, index: 0, completed: 0 };
+  // New games use the short guided construction even when opened outside the library.
+  if (Object.hasOwn(gameCourses, id)) tutorial.guided = true;
   const project = { version: 1, title: courses[id].title, decor: 'studio', objects: [], selected: null, tutorial };
   if (id.startsWith('s-') && source?.kind) {
     tutorial.kind = source.kind;
@@ -126,14 +135,23 @@ export function startLessons(id, source, asset) {
   return project;
 }
 
+export function guidedProject(id, source, asset) {
+  const project = startLessons(id, source, asset);
+  project.tutorial.guided = true;
+  return project;
+}
+
 export function construction(project) {
   const { id, fromZero } = project.tutorial ?? {};
   if (!fromZero || !Object.hasOwn(courses, id)) return [];
+  if (project.tutorial.guided || Object.hasOwn(gameCourses, id)) return quickSetup(project);
   return (courses[id].setup ?? studioBuild)(project);
 }
 
 export function lessonCount(project, setup = construction(project), subject) {
   const { id, assetId, kind } = project.tutorial;
+  if (Object.hasOwn(gameCourses, id)) return setup.length + gameCourses[id].codeCount;
+  if (project.tutorial.guided) return setup.length + (playCount(id) ?? worldCount(id));
   const model = subject ?? (assetId ? project.objects.find((o) => o.assetId === assetId) : kind ? { kind } : undefined);
   return setup.length + (courses[id].codeCount ?? studioCount(id, model));
 }
@@ -148,6 +166,8 @@ export function lessonSteps(id, project, setup = construction(project)) {
   // Projects saved before the construction courses keep their original step numbers.
   if (!project.tutorial?.fromZero) return (id === 'blank' ? blankLessons : course.build)(project, project.objects[0]);
   if (missingConstruction(setup, project) !== -1) return setup;
+  if (Object.hasOwn(gameCourses, id)) return [...setup, ...course.build(project)];
+  if (project.tutorial.guided) return [...setup, ...(playCount(id) ? playCode : worldCode)(project)];
   const code = course.setup ? course.build(project) : studioCode(project, course.build);
   return [...setup, ...code];
 }

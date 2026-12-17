@@ -1,4 +1,9 @@
 const paths = {
+  sun: 'M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
+  moon: 'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z',
+  house: 'M3 10 12 3l9 7v11h-6v-7H9v7H3z',
+  arrow: 'M3 12h17m-7-7 7 7-7 7',
+  steps: 'M3 6h1m4 0h13M3 12h1m4 0h13M3 18h1m4 0h13',
   map: 'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17M15 5v17',
   film: 'M3 3h18v18H3zM7 3v18M17 3v18M3 8h4m10 0h4M3 15h4m10 0h4M7 12h10',
   upload: 'M4 16v5h16v-5M12 16V3M6 9l6-6 6 6',
@@ -73,5 +78,6 @@ export function icon(name, size = 17) {
   );
 }
 export function paintIcons() {
-  for (const el of document.querySelectorAll('[data-icon]')) el.innerHTML = icon(el.dataset.icon, el.dataset.size ?? 17);
+  for (const el of document.querySelectorAll('[data-icon]'))
+    el.innerHTML = icon(el.dataset.icon, el.dataset.size ?? 17);
 }

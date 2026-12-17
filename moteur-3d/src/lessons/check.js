@@ -36,6 +36,10 @@ function field(block, name) {
 const exactNumbers = new Set([
   'game_scoreadd.VALUE',
   'game_scoreset.VALUE',
+  'game_setsize.SIZE',
+  'studio_thirdPerson.pitch',
+  'studio_thirdPerson.height',
+  'studio_thirdPerson.distance',
   'studio_setNumber.value',
   'studio_increment.delta',
   'studio_collect.points',
@@ -45,10 +49,20 @@ const exactNumbers = new Set([
   'studio_raceLanes.count',
   'studio_raceLanes.width',
   'studio_spin.speed',
+  'studio_setAnimationSpeed.speed',
   'studio_atMost.b',
+  'studio_timer.seconds',
+  'studio_toward.speed',
+  'studio_wave.min',
+  'studio_wave.max',
+  'studio_wave.seconds',
+  'studio_vector.z',
+  'game_goto.Z',
+  'studio_cameraAngle.pitch',
 ]);
 const numeric = (block) => /^math_(number|integer|whole_number|positive_number|angle)$/.test(block?.type);
-const literal = (block) => (numeric(block) ? block.fields?.NUM : block?.type === 'text' ? block.fields?.TEXT : undefined);
+const literal = (block) =>
+  numeric(block) ? block.fields?.NUM : block?.type === 'text' ? block.fields?.TEXT : undefined;
 
 function compatibleLiteral(candidate, expected, parent, slot) {
   const value = literal(candidate);
@@ -126,6 +140,7 @@ export function containsStack(candidate, expected) {
 }
 
 const native = {
+  studio_send: ['Événements', 'envoyer le signal'],
   event_whenflagclicked: ['Événements', 'quand le drapeau vert est cliqué'],
   event_whenkeypressed: ['Événements', 'quand la touche … est pressée'],
   control_forever: ['Contrôle', 'répéter indéfiniment'],
@@ -193,7 +208,11 @@ function feedback({ expected, field, parent, previous, after, slot }, actor, pro
     const name = value === 'self' ? 'moi-même' : project.objects.find((o) => o.id === value)?.name;
     if (parent.type === 'studio_addGate' && name && after) {
       return (
-        'Dans « ajouter le portique », choisis « ' + name + ' » juste après « ' + (gateName(after) ?? label(after)) + ' ».'
+        'Dans « ajouter le portique », choisis « ' +
+        name +
+        ' » juste après « ' +
+        (gateName(after) ?? label(after)) +
+        ' ».'
       );
     }
     return 'Choisis « ' + (name ?? 'moi-même') + ' » dans « ' + label(parent) + ' ».';
@@ -201,14 +220,24 @@ function feedback({ expected, field, parent, previous, after, slot }, actor, pro
   if (parent && expected.type === 'studio_clipMenu') {
     const clip = actor.clips?.[Number(value) - 1]?.name ?? 'aucune';
     const action = { idle: 'repos', walk: 'marche', run: 'course', jump: 'saut' }[slot];
-    return 'Dans « ' + label(parent) + ' », choisis « ' + clip + ' »' + (action ? ' pour « ' + action + ' »' : '') + '.';
+    return (
+      'Dans « ' + label(parent) + ' », choisis « ' + clip + ' »' + (action ? ' pour « ' + action + ' »' : '') + '.'
+    );
   }
   if (parent && expected.type === 'studio_booleanMenu') {
     return 'Dans « ' + label(parent) + ' », choisis « ' + option(expected, 'value') + ' ».';
   }
   if (parent && literal(expected) != null) {
+    if (parent.type === 'studio_thirdPerson') {
+      const field = { distance: 'distance', height: 'hauteur', pitch: 'angle' }[slot];
+      return 'Dans « caméra derrière le joueur », écris ' + literal(expected) + ' dans la case « ' + field + ' ».';
+    }
     if (parent.type === 'studio_raceLanes' && slot === 'width') {
-      return 'Dans « changer de voie », mets ' + literal(expected) + ' après « espacées de » pour aligner les voies sur la piste.';
+      return (
+        'Dans « changer de voie », mets ' +
+        literal(expected) +
+        ' après « espacées de » pour aligner les voies sur la piste.'
+      );
     }
     if (parent.type === 'studio_roam' && slot === 'turn') {
       return (

@@ -200,3 +200,22 @@ test('the arena starts with separated objects on level supports', () => {
     for (const other of objects.slice(0, index)) assert.ok(!footprintsOverlap(o, other), o.name + ' / ' + other.name);
   }
 });
+
+test('the last coin reaches a live score counter even if victory stops the next refresh', () => {
+  const counter = (slot) => b('displayValue', { slot, value: { type: 'game_score' } });
+  const game = experiment(
+    green(counter('one')),
+    stack(b('playerTick'), counter('two'), counter('three')),
+    stack(
+      b('tick'),
+      numbers('game_scoreadd', { VALUE: 1 }),
+      b('displayValue', { slot: 'three', value: 42 }),
+    ),
+    stack(b('scoreChanged'), { type: 'game_end', fields: { RESULT: 'win' } }),
+  );
+  game.step(dt);
+  assert.equal(game.outcome, 'win');
+  assert.equal(game.hud.one.value, 0);
+  assert.equal(game.hud.two.value, 1);
+  assert.equal(game.hud.three.value, 42);
+});

@@ -1,0 +1,669 @@
+/* Project chooser */
+body.landing > :is(#top, main, #lesson),
+body:not(.landing) #lesson-library {
+  visibility: hidden;
+  pointer-events: none;
+}
+#lesson-library {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow-y: auto;
+  background: var(--library);
+  color: var(--heading);
+  --page: min(1232px, 91vw);
+}
+.library-width {
+  width: var(--page);
+  margin: auto;
+}
+.library-bar {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.library-tools {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 12px;
+}
+.library-tools .theme-toggle {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  border: 1px solid var(--edge);
+}
+#top .theme-toggle {
+  width: 36px;
+}
+.theme-toggle:hover:enabled {
+  color: var(--accent-ink);
+  background: var(--accent-fill);
+}
+.library-bar .library-width {
+  height: 76px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.signature,
+.destinations,
+.welcome-buttons,
+.library-heading,
+#filters {
+  display: flex;
+  align-items: center;
+}
+.signature {
+  gap: 10px;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -1.15px;
+}
+.destinations {
+  align-self: stretch;
+  gap: 22px;
+}
+.destinations button {
+  height: 100%;
+  border-radius: 0;
+  padding: 0 10px;
+  font-size: 16px;
+  position: relative;
+  gap: 9px;
+  color: var(--muted);
+}
+.destinations button[aria-pressed='true'] {
+  color: var(--accent);
+}
+.destinations button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--action);
+  border-radius: 5px 5px 0 0;
+}
+#open,
+#restart {
+  justify-self: end;
+  padding: 0 17px;
+  border-radius: 11px;
+  min-height: 42px;
+  font-size: 14px;
+  border: 1px solid var(--edge);
+  gap: 10px;
+}
+#open i {
+  color: var(--accent);
+}
+.welcome {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-top: 28px;
+  border-radius: 24px;
+  background: var(--hero);
+  display: flex;
+  align-items: center;
+  min-height: clamp(244px, 21.5vw, 296px);
+}
+[data-theme='dark'] .welcome {
+  box-shadow: inset 0 0 0 1px #b6a5ff26;
+}
+[data-theme='dark'] .welcome .course-art {
+  mask-image: linear-gradient(90deg, transparent, black 44%);
+}
+.horizon {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url('./assets/welcome.webp') right bottom / contain no-repeat;
+  left: 45.5%;
+}
+#intro {
+  padding: 28px clamp(32px, 3.3vw, 54px);
+  max-width: 53%;
+}
+#kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: bold;
+  color: var(--accent);
+}
+#kicker:before {
+  content: '';
+  width: 16px;
+  height: 18px;
+  background: currentColor;
+  clip-path: polygon(50% 0, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%);
+}
+#feature {
+  font-size: clamp(38px, 3.6vw, 54px);
+  line-height: 1.04;
+  letter-spacing: -0.05em;
+  margin: 10px 0 12px;
+  overflow-wrap: anywhere;
+}
+#promise {
+  font-size: 17px;
+  line-height: 1.46;
+  max-width: 450px;
+  color: var(--copy);
+}
+.welcome-buttons {
+  gap: 12px;
+  margin-top: 22px;
+}
+#launch {
+  min-height: 46px;
+  padding: 0 23px;
+  font-size: 16px;
+  gap: 16px;
+  border-radius: 12px;
+  box-shadow:
+    0 3px 0 #4931bc,
+    0 6px 12px #624be92c;
+}
+.library-heading {
+  justify-content: space-between;
+  margin: 33px 0 19px;
+}
+#collection {
+  font-size: 27px;
+  letter-spacing: -1px;
+}
+#filters {
+  gap: 5px;
+  margin-left: auto;
+}
+.catalogue-search {
+  display: flex;
+  align-items: center;
+  position: relative;
+  margin-left: 18px;
+  color: var(--muted);
+}
+.catalogue-search i {
+  position: absolute;
+  left: 11px;
+  pointer-events: none;
+}
+#course-search {
+  border-radius: 10px;
+  border-color: var(--edge);
+  background: var(--panel);
+  color: var(--ink);
+  height: 38px;
+  width: clamp(214px, 18vw, 260px);
+  padding-left: 36px;
+}
+#course-results:not(.sr-only) {
+  padding: 18px 0 12px;
+  font-size: 17px;
+}
+#reset-courses {
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+#filters button {
+  font-size: 14px;
+  padding: 0 17px;
+  min-height: 36px;
+  border-radius: 30px;
+  color: var(--muted);
+}
+#filters button[aria-pressed='true'] {
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+#catalogue {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px 20px;
+  padding: 0 0 64px;
+}
+#catalogue .course {
+  position: relative;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  white-space: normal;
+  padding: 0;
+  overflow: hidden;
+  gap: 0;
+  border-radius: 17px;
+  background: var(--panel);
+  box-shadow:
+    0 2px 4px #23234508,
+    0 0 0 1px var(--line);
+  text-align: left;
+  color: var(--heading);
+  transition:
+    box-shadow 0.16s,
+    transform 0.16s;
+}
+#catalogue .course:hover {
+  box-shadow:
+    0 6px 24px #463b9a1f,
+    0 0 0 2px #9582ff;
+  transform: translateY(-3px);
+}
+.course img,
+#scene-cover {
+  background: linear-gradient(#6ec6ff, #b2edff);
+}
+.course img {
+  width: 100%;
+  aspect-ratio: 1.98;
+  object-fit: cover;
+}
+.course b,
+.course span,
+.course div {
+  margin-inline: 18px;
+}
+.course b {
+  font-size: 20px;
+  letter-spacing: -0.6px;
+  margin-block: 17px 7px;
+}
+.course span {
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.4;
+  margin-bottom: 15px;
+  color: var(--copy);
+}
+.course div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: auto;
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.course div svg:last-child {
+  margin-left: auto;
+  color: var(--accent);
+}
+.course em {
+  font-style: normal;
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: var(--panel);
+  color: var(--accent);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+/* Studio workspaces */
+#top {
+  box-shadow: 0 2px 6px #32377906;
+}
+#top #tutorials {
+  background: none;
+  color: var(--ink);
+  font-size: 15px;
+  padding-inline: 0 6px;
+}
+.project-name input {
+  font-weight: bold;
+  font-size: 15px;
+}
+#modes {
+  margin-left: auto;
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 11px;
+  background: var(--raised);
+}
+#modes button {
+  color: var(--ink);
+  border: 0;
+  background: transparent;
+  margin: 0;
+  padding: 0 15px;
+  min-height: 34px;
+  font-size: 14px;
+}
+#modes button:hover,
+[data-mode='code'] #code-mode,
+[data-mode='scene'] #scene-mode,
+[data-mode='map'] #modes #edit-map {
+  background: var(--panel);
+  color: var(--accent);
+  box-shadow: 0 1px 5px #242b531a;
+}
+#top .player {
+  position: static;
+  transform: none;
+  margin-left: auto;
+  border: 0;
+  background: none;
+  gap: 5px;
+}
+#top .player button,
+#top nav button {
+  height: 36px;
+  border-radius: 9px;
+}
+.player #play {
+  background: var(--play-fill);
+  border-color: var(--play-fill);
+  color: var(--play-ink);
+  font-size: 14px;
+}
+.player #play:hover {
+  background: var(--play-hover);
+}
+.player #pause {
+  color: var(--ink);
+}
+.player #stop {
+  color: var(--danger);
+  background: var(--danger-fill);
+}
+#top nav {
+  margin-left: 10px;
+}
+#top nav i {
+  color: var(--muted);
+}
+#top nav #resume-guide {
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+#top nav #resume-guide i {
+  color: inherit;
+}
+#top:has(#resume-guide:not([hidden])) .project-name input {
+  max-width: 10vw;
+}
+.panel,
+#lesson {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: 0 2px 5px #22235006;
+}
+#actor {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border-radius: 8px;
+  padding: 0 4px;
+}
+#editor .blocklyToolbox {
+  border-right: 1px solid var(--line);
+}
+#editor .blocklyToolboxCategoryLabel {
+  color: var(--colour-toolboxText);
+}
+#editor .blocklyFlyoutLabelText {
+  fill: var(--heading);
+}
+#editor .blocklyFlyoutBackground {
+  stroke: var(--line);
+}
+#editor .blocklyToolboxCategory:hover {
+  background: var(--hover);
+}
+#overlay,
+#message,
+#score,
+#player-state,
+#brush-info,
+#transform button,
+#no-webgl {
+  color: white;
+}
+#overlay button:not(.primary) {
+  color: white;
+}
+#stage.expanded {
+  right: 10px;
+}
+#help details {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  line-height: 1.5;
+  color: var(--copy);
+}
+#help summary {
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 16px;
+}
+#help header {
+  margin-bottom: 20px;
+}
+#help form,
+#help h2 {
+  margin: 0;
+}
+#notification {
+  pointer-events: none;
+  bottom: 60px;
+  z-index: 60;
+}
+#inspector #add-object {
+  width: auto;
+  padding: 0 9px;
+  min-height: 29px;
+  gap: 4px;
+}
+#inspector #import-glb {
+  min-height: 29px;
+  padding: 0 9px;
+}
+#objects .entry.selected {
+  box-shadow: inset 0 0 0 1.5px #8870ff;
+}
+#objects .entry:hover {
+  background: var(--accent-soft);
+}
+.entry button:first-child:hover {
+  color: inherit;
+}
+#inspector .tree {
+  border: 0;
+}
+body[data-mode='code']:not(.guided) #right {
+  grid-template-rows: minmax(0, 1fr) clamp(186px, 27vh, 280px);
+}
+body[data-mode='code']:not(.guided) #inspector {
+  display: flex;
+}
+body[data-mode='code']:not(.guided) .tree {
+  height: 100%;
+}
+body[data-mode='code']:not(.guided) :is(.properties, .entry .square) {
+  display: none;
+}
+body[data-mode='code']:not(.guided) #objects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+  padding: 9px;
+  align-content: start;
+}
+body[data-mode='code']:not(.guided) .entry {
+  background: var(--inset);
+  padding: 0;
+  border-radius: 10px;
+}
+body[data-mode='code']:not(.guided) .entry.selected {
+  background: var(--accent-fill);
+}
+body[data-mode='code']:not(.guided) .entry button {
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  min-width: 0;
+}
+.entry button span {
+  max-width: 100%;
+}
+body[data-mode='code']:not(.guided) .entry img {
+  width: 42px;
+  height: 42px;
+}
+body[data-mode='scene'] main {
+  grid-template-columns: 1fr;
+}
+body[data-mode='scene'] :is(#code, #split) {
+  display: none;
+}
+body[data-mode='scene'] #right {
+  grid-template-columns: minmax(0, 1fr) clamp(354px, 29vw, 440px);
+  grid-template-rows: minmax(0, 1fr);
+}
+body[data-mode='scene'] #inspector {
+  grid-template-columns: 1fr;
+  grid-template-rows: minmax(0, 1fr) 280px;
+}
+body[data-mode='scene'] .entry img {
+  width: 36px;
+  height: 36px;
+}
+body[data-mode='scene'] .entry button:first-child {
+  height: 44px;
+  font-size: 14px;
+}
+body[data-mode='scene'] .properties {
+  border-top: 1px solid var(--line);
+}
+body[data-mode='scene'] #inspector header {
+  height: 48px;
+}
+body[data-mode='map'] main {
+  grid-template-columns: 380px minmax(0, 1fr);
+}
+body[data-mode='map'] #map-editor :is(input, select) {
+  color: var(--ink);
+}
+@media (max-width: 1210px) {
+  #modes button {
+    padding-inline: 9px;
+  }
+  #top .player {
+    gap: 2px;
+  }
+  #top nav {
+    margin-left: 0;
+  }
+  #top:has(#resume-guide:not([hidden])) .project-name {
+    display: none;
+  }
+  .course b {
+    font-size: 18px;
+  }
+}
+
+button.primary:hover:enabled {
+  color: white;
+  background: var(--action-hover);
+}
+#lesson-library:focus {
+  outline: none;
+}
+#object-tools {
+  display: flex;
+  align-items: center;
+  padding: 9px 10px;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+}
+#object-search {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+}
+#scripted {
+  min-height: 32px;
+  background: var(--raised);
+  font-size: 12px;
+}
+#scripted[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--accent-fill);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+#no-objects {
+  padding: 10px 18px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--copy);
+}
+body:not([data-mode='scene']) #object-tools {
+  display: none;
+}
+body[data-mode='code'] .entry .player-mark {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+}
+body[data-mode='code'] .entry {
+  position: relative;
+}
+#top .divider,
+.bar .divider {
+  background: var(--line);
+}
+
+#restart {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+#restart:hover {
+  background: var(--panel);
+}
+#starters h2 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#program-of {
+  white-space: nowrap;
+}
+
+#game-starters button {
+  background: var(--inset);
+  border: 1px solid var(--line);
+  min-height: 44px;
+}
+#game-starters button:hover,
+#starters > button:not(#start-player):hover {
+  background: var(--accent-fill);
+}
+#game-starters button i {
+  color: var(--accent);
+}
+
+#confirm h2,
+#confirm p {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+#save-copy {
+  margin-right: auto;
+}
+
+.horizon.course-art {
+  left: 44%;
+  background-position: center;
+  background-size: cover;
+  mask-image: linear-gradient(90deg, transparent, black 30%);
+}
+@media (max-width: 1210px) {
+  #top:has(#resume-guide:not([hidden])) .project-name + #modes {
+    margin-left: 0;
+  }
+  #top:has(#resume-guide:not([hidden])) > .divider {
+    display: none;
+  }
+}

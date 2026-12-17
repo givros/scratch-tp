@@ -121,7 +121,8 @@ function readObject(data, ids, map, assetIds) {
     if (data.player) actor.player = true;
   }
   if ('facing' in data) {
-    if (kind !== 'glb' || ![0, 90, -90, 180].includes(data.facing)) throw new TypeError('Orientation du modèle invalide.');
+    if (kind !== 'glb' || ![0, 90, -90, 180].includes(data.facing))
+      throw new TypeError('Orientation du modèle invalide.');
     actor.facing = data.facing;
   }
   if (kind === 'glb') {
@@ -160,6 +161,7 @@ export function readProject(raw) {
   const selected = ids.has(project.selected) ? project.selected : (objects[0]?.id ?? null);
   const result = { version: 1, title, selected, objects };
   if ('map' in project) result.map = map;
+  if (project.initialView === 'top') result.initialView = 'top';
   if ('assets' in project) result.assets = assets;
   const progress = project.tutorial;
   if (record(progress) && typeof progress.id === 'string' && /^[a-z-]{1,24}$/.test(progress.id)) {
@@ -168,6 +170,7 @@ export function readProject(raw) {
     if (progress.minimized === true) result.tutorial.minimized = true;
     if (progress.fromZero === true) {
       result.tutorial.fromZero = true;
+      if (progress.guided === true) result.tutorial.guided = true;
       if (progress.id.startsWith('s-') && typeof progress.kind === 'string' && Object.hasOwn(KINDS, progress.kind)) {
         if (progress.kind !== 'glb') result.tutorial.kind = progress.kind;
         else if (assetIds.has(progress.assetId)) {
@@ -203,7 +206,11 @@ function nextName(objects, kind, source, assetName) {
 function footprint(object) {
   const kind = specFor(object);
   const radius =
-    object.kind === 'tree' || object.kind === 'flag' ? 1.05 : kind.box ? Math.hypot(kind.halfX, kind.halfZ) : kind.radius;
+    object.kind === 'tree' || object.kind === 'flag'
+      ? 1.05
+      : kind.box
+        ? Math.hypot(kind.halfX, kind.halfZ)
+        : kind.radius;
   return radius * object.scale;
 }
 
