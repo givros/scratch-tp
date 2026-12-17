@@ -226,7 +226,7 @@ function build(project) {
     ),
     lesson(gate, receive(), ['receive'], {
       title: 'Passer à la barrière',
-      why: 'Chaque objet possède sa propre grille de code. Celle de la barrière est vide. Zig garde ses trois piles sur la sienne.',
+      why: 'Chaque objet possède sa propre grille de code. Celle de la barrière est vide. Tu retrouveras les trois piles de Zig en sélectionnant son nom.',
       actions: [
         'Vérifie que la grille indique « Code de ' + gate.name + ' ».',
         'Dans Événements, pose « quand je reçois départ » sur la grille. Remplace « départ » par « ouvrir ».',
@@ -235,8 +235,8 @@ function build(project) {
       hint: 'Écris « ouvrir » sans majuscule, sans guillemets et sans espace après le r.',
     }),
     lesson(gate, receive(slide), ['soundEffect'], {
-      title: 'Donner un bruit au mécanisme',
-      why: 'La barrière est loin de la dalle. Un bruit de glissement indiquera au joueur que son signal a bien traversé la cour.',
+      title: 'Faire entendre l’ouverture',
+      why: 'Même si le joueur regarde la dalle, un bruit de glissement lui indiquera que la barrière a reçu le signal.',
       actions: [
         'Dans Sons, accroche « jouer le son Pièce » sous « quand je reçois ouvrir ».',
         'Choisis « Glissade » dans le menu du son.',
@@ -279,7 +279,7 @@ function build(project) {
     }),
     lesson(flag, exit(chime, { type: 'game_end', fields: { RESULT: 'win' } }), ['game_end'], {
       title: 'Sortir du fort',
-      why: 'Le dernier bloc arrêtera la partie au contact du drapeau. Il te reste à vérifier toute la chaîne, de la clé jusqu’à la sortie.',
+      why: 'Dès que Zig touchera le drapeau, la partie devra se terminer par une victoire. Vérifie le trajet complet, de la clé jusqu’à la sortie.',
       actions: ['Dans Jeu, accroche « fin du jeu victoire » sous le son du drapeau. Clique sur « Tester ».'],
       test: 'Ramasse le cristal à gauche, puis marche sur le bois à droite. Redescends sur le chemin du bas. Avec ←, aligne Zig sur le couloir central. Maintiens ↑ jusqu’au pied du drapeau, au milieu du damier.',
       hint: 'Pour changer de couloir, suis le chemin du bas. Si le mur te bloque encore, vérifie que le message « Rejoins le damier » est apparu.',

@@ -428,6 +428,18 @@ body:not(.landing) #lesson-library {
 #stage.expanded {
   right: 10px;
 }
+#help {
+  width: min(620px, 85vw);
+  padding-top: 0;
+  scroll-padding-top: 74px;
+}
+#help ol {
+  margin: 10px 0;
+  padding-left: 1.5em;
+}
+#help li + li {
+  margin-top: 6px;
+}
 #help details {
   border-top: 1px solid var(--line);
   padding: 14px 0;
@@ -440,13 +452,20 @@ body:not(.landing) #lesson-library {
   font-size: 16px;
 }
 #help header {
-  margin-bottom: 20px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 18px 0;
+  background: var(--panel);
 }
 #help form,
 #help h2 {
   margin: 0;
 }
 #notification {
+  max-width: min(620px, 88vw);
+  overflow-wrap: anywhere;
+  line-height: 1.45;
   pointer-events: none;
   bottom: 60px;
   z-index: 60;

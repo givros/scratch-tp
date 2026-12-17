@@ -60,6 +60,13 @@ test('round trip the actual example and an empty scene with selection fallback',
   assert.deepEqual(roundTrip({ ...project(), selected: 'removed' }), project());
 });
 
+test('the opening view survives a round trip and unknown views use the original default', () => {
+  for (const initialView of ['front', 'top', 'home', 'perspective']) {
+    assert.equal(roundTrip({ ...project(), initialView }).initialView, initialView);
+  }
+  assert.deepEqual(roundTrip({ ...project(), initialView: 'invalid' }), project());
+});
+
 test('restore only authoring data, keeping graph and Scratch programs', () => {
   const expected = project(scripted());
   const source = structuredClone(expected);

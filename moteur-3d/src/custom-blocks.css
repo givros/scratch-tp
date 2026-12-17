@@ -1,0 +1,142 @@
+#my-blocks {
+  width: min(568px, 92vw);
+  max-height: 92vh;
+  padding: 0;
+  overflow: hidden;
+  font:
+    15px/1.4 Arial,
+    sans-serif;
+}
+#my-blocks :is(header, footer) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#my-blocks header {
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--line);
+}
+#my-blocks h2 {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 21px;
+}
+#my-actor {
+  color: var(--accent-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#my-close {
+  margin-left: auto;
+}
+#my-blocks[open] {
+  display: flex;
+  flex-direction: column;
+}
+#my-blocks form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 0;
+  margin: 0;
+}
+#my-content {
+  overflow: auto;
+  padding: 16px 20px;
+}
+#my-blocks header,
+#my-blocks footer {
+  flex: none;
+}
+#my-blocks label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+#my-existing {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+#my-blocks :is(input, select) {
+  display: block;
+  min-height: 38px;
+  padding-inline: 10px;
+  width: 100%;
+  min-width: 0;
+  border-color: var(--edge);
+}
+#my-blocks #my-example {
+  overflow: auto;
+  margin: 12px 0 0;
+  background: var(--inset);
+  border-radius: 9px;
+}
+#my-preview {
+  --colour-workspace: var(--inset);
+}
+#my-help {
+  text-wrap: pretty;
+  margin: 10px 0 15px;
+  color: var(--copy);
+}
+#my-params > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 145px 34px;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+#my-error:not(:empty) {
+  color: var(--danger);
+  margin: 10px 20px;
+}
+#my-blocks button {
+  font-size: 14px;
+  min-height: 36px;
+}
+#my-blocks footer {
+  padding: 12px 20px;
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+}
+#my-delete {
+  margin-right: auto;
+  color: var(--danger);
+}
+#my-add,
+#my-use {
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+#my-blocks .blocklyMainBackground {
+  stroke: none;
+}
+
+@media (max-height: 705px) {
+  #my-blocks :is(header, footer) {
+    padding-block: 8px;
+  }
+  #my-content {
+    padding-block: 9px;
+  }
+  #my-help {
+    margin: 6px 0 10px;
+  }
+  #my-error:not(:empty) {
+    margin-block: 5px;
+  }
+}
+#editor .blocklyFlyoutButton .blocklyText {
+  fill: var(--ink);
+}
+#editor .blocklyFlyoutButtonBackground {
+  fill: var(--raised);
+  stroke: var(--edge);
+}
+#editor .blocklyFlyoutButton:hover .blocklyFlyoutButtonBackground {
+  fill: var(--accent-fill);
+  stroke: var(--accent);
+}

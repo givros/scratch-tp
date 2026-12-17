@@ -93,7 +93,7 @@ function build(project) {
         'Dans Caméra, accroche « caméra direction » sous « au départ du joueur ».',
         'Écris 0 dans « direction » pour garder le départ en bas. Mets 89 dans « inclinaison » pour regarder vers le sol.',
       ],
-      test: 'Clique sur « Tester ». Tu vois maintenant la piste de dessus, avec Bulle au centre et Pico près du damier du bas.',
+      test: 'La caméra survole la piste. Bulle est au centre et Pico près du damier du bas.',
       hint: 'Si tu vois encore la balle de côté, vérifie que le 89 est dans la deuxième case, celle de l’inclinaison.',
       view: 'home',
       observe: (g) => g.camera.pitch === 89 && g.camera.yaw === 0,
@@ -204,7 +204,7 @@ function build(project) {
     }),
     ballStep(vanish(numbers('control_wait', { DURATION: 1 }), b('show')), ['control_wait', 'show'], {
       title: 'La retrouver après une seconde',
-      why: 'Si tu remets la balle en vue tout de suite, sa disparition passera inaperçue. Laisse-lui une seconde pour s’éloigner.',
+      why: 'Si Bulle réapparaît aussitôt, tu ne verras même pas qu’elle a disparu. Laisse-lui une seconde pour s’éloigner.',
       actions: [
         'Dans Contrôle, accroche « attendre … secondes » sous « cacher moi-même ». Garde le nombre 1.',
         'Dans Objets, ajoute « montrer moi-même » sous cette attente.',
@@ -239,7 +239,7 @@ function build(project) {
     }),
     robotStep(stack(b('playerTick'), points), ['playerTick', 'displayValue', 'game_score'], {
       title: 'Créer le compteur de points',
-      why: 'Le premier affichage que tu ajoutes remplace le score habituel. Garde une place pour les points avant d’en réserver une au temps.',
+      why: 'Ton premier compteur remplacera le score habituel. Utilise la zone 1 pour afficher les points et garde la zone 2 pour le temps.',
       actions: [
         'Dans Joueur, commence une troisième pile avec « à chaque image du joueur ».',
         'Dans Interface, accroche « afficher en 1 Points » avec la ligne « valeur ».',
@@ -291,7 +291,7 @@ function build(project) {
     }),
     robotStep(panel(condition(enough, finish('win'))), ['game_end'], {
       title: 'Cinq captures pour gagner',
-      why: 'Que se passerait-il si tu mettais la victoire sous le bloc orange tout entier ? La partie s’arrêterait dès la première image, avant même ton premier clic.',
+      why: 'Le jeu doit s’arrêter seulement quand le score dépasse 4. Si tu places la victoire en dehors du « si », elle arrivera avant même ton premier clic.',
       actions: ['Dans Jeu, glisse « fin du jeu » dans le creux du « si score > 4 ». Garde « victoire ».'],
       test: 'Attrape Bulle cinq fois avant la fin des 20 secondes. Dès le cinquième point, tu dois lire « Victoire ! ».',
       hint: 'Quand Bulle disparaît, suis sa trajectoire des yeux. Elle avance encore pendant une seconde. Prépare la souris sur son chemin.',

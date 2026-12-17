@@ -25,17 +25,18 @@ export function registerLists({ action, pure, num, text, obj, vec, bool }) {
     list[i] = { type, value: type === 'Object' ? p.item?.id : p.item };
   }
   const ports = { Number: num('Nombre', 1), Text: text('Texte', 'A'), Vector: vec('Position'), Object: obj('Objet') };
+  const articles = { Number: 'un nombre', Text: 'un texte', Vector: 'une position', Object: 'un objet' };
   for (const [type, item] of Object.entries(ports)) {
     action(
       'append' + type,
-      'Ajouter à la liste',
+      'Ajouter ' + articles[type] + ' à la liste',
       'Ajoute une valeur en fin de liste. Tu peux conserver jusqu’à 4 096 valeurs par liste.',
       { item, name },
       ({ game }, p) => put(game, p, type, false),
     );
     action(
       'replace' + type,
-      'Remplacer dans la liste',
+      'Remplacer ' + articles[type] + ' dans la liste',
       'Remplace une valeur existante. Le premier élément porte le numéro 1.',
       { name, index, item },
       ({ game }, p) => put(game, p, type, true),
@@ -69,7 +70,7 @@ export function registerLists({ action, pure, num, text, obj, vec, bool }) {
   action(
     'listDelete',
     'Retirer de la liste',
-    'Retire la valeur indiquée et décale les suivantes.',
+    'Indique le numéro de l’élément à supprimer. Si tu supprimes le premier, le deuxième devient le premier et ainsi de suite.',
     { name, index },
     ({ game }, p) => {
       if (p.index >= 1) game.lists?.get(p.name)?.splice(Math.trunc(p.index) - 1, 1);

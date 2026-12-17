@@ -61,7 +61,8 @@ export function validateGraph(graph) {
       throw new TypeError('Liaison de graphe invalide.');
     const input = nodes.get(link.to)?.inputs[link.in],
       output = nodes.get(link.from)?.outputs[link.out];
-    if (!input?.type || input.type !== output?.type || input.type === 'choice') throw new TypeError('Prises incompatibles.');
+    if (!input?.type || input.type !== output?.type || input.type === 'choice')
+      throw new TypeError('Prises incompatibles.');
     const exec = input.type === 'exec';
     const used = connected.get(exec ? link.from : link.to);
     const key = (exec ? 'out:' : 'in:') + (exec ? link.out : link.in);
@@ -110,6 +111,8 @@ for (const [type, def] of Object.entries(NODES)) {
 }
 
 export const isStudioHat = (block) => studioBlocks.get(block.type)?.mode === 'event';
+export const startsScript = (block) =>
+  block.type === 'event_whenflagclicked' || block.type === 'event_whenkeypressed' || isStudioHat(block);
 
 function scratchDispatcher(game, objects, broadcast) {
   const states = new WeakMap();
@@ -346,6 +349,7 @@ export function createGraphEngine(game) {
   let signals = new Set(),
     previous = new Set();
   const broadcast = (name) => signals.add(name);
+  game.broadcast = broadcast;
   const graphs = game.objects.filter((o) => o.graph?.nodes?.length).map((o) => compile(game, o, objects, broadcast));
   let mapping, preparedFrame;
   function runGraphs(frame) {

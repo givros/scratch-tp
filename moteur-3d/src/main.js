@@ -1,9 +1,14 @@
+import { showControls, mapped } from './game-controls.js';
+import { setupExport } from './export-panel.js';
+import { setupDictionary } from './dictionary.js';
+import { createShelf, capturePreview } from './shelf.js';
 import { gameAudio } from './sounds.js';
 import { createHud, summary } from './game-hud.js';
 import { kartScript, raceProject } from './race-project.js';
 import { runnerScript, runProject } from './run-project.js';
 import { paintScript, paintProject } from './paint-project.js';
 import './style.css';
+import { createDebugger } from './debugger.js';
 import { createEditor } from './editor.js';
 import { migrateScripts } from './migrate.js';
 import './map.css';
@@ -13,6 +18,12 @@ import './tutorial.css';
 import './studio.css';
 import './guided.css';
 import './accessibility.css';
+import { setupWorkshop } from './workshop.js';
+import { attachLevel, allScenes, levelCount, currentIndex, levelAt, selectLevel } from './levels.js';
+import { setupScreens } from './screen-editor.js';
+import { setupAtmosphere } from './atmosphere-editor.js';
+import { readProject } from './project.js';
+import { prepareAudio } from './files.js';
 import { setupAccessibility, focusStudio, setMode, setObjectTabStop } from './accessibility.js';
 import { normalizeSearch, searchTerms } from './search.js';
 import { createLibrary, projectName } from './library.js';
@@ -22,19 +33,11 @@ import { gameCourses } from './lessons/game-courses.js';
 import { gameExample } from './lessons/game-examples.js';
 import { guidedProject } from './lessons/courses.js';
 import { openPlayerPanel } from './player-panel.js';
-import {
-  designatePlayer,
-  playerScript,
-  playerSettings,
-  roles,
-  starterScript,
-  findBlock,
-  jumpControl,
-} from './player.js';
+import { designatePlayer, playerScript, playerSettings, roles, starterScript, findBlock } from './player.js';
 import { adventureProject } from './adventure.js';
 import pilotUrl from './assets/pilot.glb?url';
 import { createMapEditor } from './map-editor.js';
-import { prepareGlb, cacheAssets, readFile, restoreProject, pruneAssets, packFile } from './files.js';
+import { prepareGlb, cacheAssets, readFile, restoreProject, packFile } from './files.js';
 import { fitToGround, supportHeight } from './terrain.js';
 import { icon, paintIcons } from './icons.js';
 import { KINDS } from './catalog.js';
@@ -48,11 +51,13 @@ import { createGraphEngine } from './graph-runtime.js';
 
 const $ = (id) => document.getElementById(id);
 const renderHud = createHud($('hud'));
-const storage = 'studio3d:project:1';
+const shelf = createShelf(notify);
+let thumbnailDue = false;
+let workshop, screens, transition, startIndex;
+const soundFiles = () => [...assets.values()].filter((a) => a.type === 'audio');
 let assets = new Map(),
   mapEditor,
-  cacheReady = true,
-  cleanup = false;
+  cacheReady = true;
 let tutorial,
   project,
   actor,
@@ -73,7 +78,9 @@ function clearKeys() {
 const themeButtons = document.querySelectorAll('.theme-toggle');
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).backgroundColor;
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(
+    document.documentElement,
+  ).backgroundColor;
   const dark = theme === 'dark';
   for (const button of themeButtons) {
     button.title = dark ? 'Passer en mode clair' : 'Passer en mode sombre';
@@ -97,25 +104,27 @@ for (const button of themeButtons) {
 paintIcons();
 setupAccessibility();
 setupPaneSplitter($('split'));
+const debugPanel = createDebugger({
+  getGame: () => game,
+  getActor: () => actor,
+  getEditor: () => scratch,
+  play,
+  stop,
+  notify,
+});
 function notify(message) {
   clearTimeout(timer);
+  message = String(message || 'Impossible de terminer cette action. Réessaie dans un instant.');
   $('notification').textContent = message;
   $('notification').hidden = false;
-  timer = setTimeout(() => ($('notification').hidden = true), 3500);
+  timer = setTimeout(() => ($('notification').hidden = true), Math.min(11000, Math.max(4000, message.length * 65)));
 }
 function store() {
   clearTimeout(saveTimer);
   saveTimer = null;
-  try {
-    if (!cacheReady) return;
-    localStorage.setItem(storage, JSON.stringify(project));
-    if (cleanup) {
-      cleanup = false;
-      pruneAssets([...assets.keys()]).catch(() => {});
-    }
-  } catch {
-    notify('Stockage local indisponible. Enregistre ton projet dans un fichier.');
-  }
+  if (!cacheReady || !project) return;
+  shelf.save(project);
+  thumbnailDue = !project.tutorial || !!(project.map || project.objects.length);
 }
 function change() {
   if (game) stop();
@@ -155,6 +164,8 @@ function dropPrompt() {
   $('drop-help').hidden = !actor || !!actor.script.blocks?.blocks?.length || $('step-palette').hidden;
 }
 function loadScript() {
+  debugPanel.select(actor);
+  if ($('keyboard-blocks')) $('keyboard-blocks').disabled = !actor;
   dropPrompt();
   if (!actor) closeSearch();
   $('legacy').hidden = !actor?.graph.nodes.length;
@@ -186,8 +197,9 @@ function addScript(key, index) {
     notify(error.message);
   }
 }
-let filterTimer;
+let filterTimer, suggestedBlocks;
 function filterBlocks(types) {
+  suggestedBlocks = types;
   $('block-query').placeholder = types ? 'Blocs de cette étape' : 'Rechercher un bloc…';
   const count = scratch.search($('block-query').value, types);
   $('block-total').textContent = count + (count === 1 ? ' bloc' : ' blocs');
@@ -277,7 +289,7 @@ function scriptMode() {
   $('start-player').lastChild.textContent = learn
     ? 'Marcher, courir et sauter'
     : actor.player
-      ? 'Configurer le joueur'
+      ? $('player-setup').title
       : 'Définir comme joueur';
 }
 $('script-learn').onchange = scriptMode;
@@ -289,7 +301,7 @@ $('starters').addEventListener(
     event.stopImmediatePropagation();
     if (button.id === 'start-animation' && !actor.clips?.some((c) => c.duration > 0)) {
       $('starters').close();
-      return notify('Choisis un modèle GLB contenant une animation de durée non nulle.');
+      return notify('Ce modèle n’a aucune animation à lire. Choisis un fichier GLB qui contient une animation.');
     }
     $('starters').close();
     beginTutorial('s-' + button.id.slice(6), true);
@@ -311,7 +323,7 @@ function installControls(build) {
       try {
         scratch.validate(controls);
       } catch {
-        return notify('Il y a trop de blocs sur cet objet pour ajouter ce modèle.');
+        return notify('Cet objet a déjà trop de blocs. Retire quelques blocs avant d’ajouter ces commandes.');
       }
     }
     designatePlayer(project.objects, actor, actor.facing);
@@ -321,7 +333,7 @@ function installControls(build) {
     loadScript();
     hints();
     change();
-    notify(actor.name + ' est le joueur. Tu peux modifier ses blocs dans Scratch.');
+    notify(actor.name + ' est le joueur. Ouvre « Code » pour modifier ses commandes.');
   }
   if (hasBlocks || old) {
     choose(
@@ -437,7 +449,17 @@ function thumb(o) {
 function updateActor() {
   $('player-setup').hidden = !['glb', 'robot', 'kart'].includes(actor?.kind);
   $('player-setup').setAttribute('aria-pressed', !!actor?.player);
-  $('player-setup').title = actor?.player ? 'Configurer le joueur' : 'Définir comme joueur';
+  const roleOnly =
+    actor?.player &&
+    (project.tutorial?.fromZero ||
+      actor.kind === 'kart' ||
+      findBlock(actor.script, 'studio_driveKart') ||
+      findBlock(actor.script, 'studio_raceLanes'));
+  $('player-setup').title = roleOnly
+    ? 'Retirer le rôle de joueur'
+    : actor?.player
+      ? 'Configurer le joueur'
+      : 'Définir comme joueur';
   $('clips').hidden = !actor?.clips?.length;
   $('clips').querySelector('span').textContent = actor?.clips?.length ?? 0;
   $('avatar').hidden = !actor;
@@ -577,19 +599,21 @@ function select(id, scroll = true, force = false) {
   }
 }
 function syncMap() {
-  const map = project.map;
+  const map = game ? game.map : project.map;
   $('decor').parentElement.hidden = !!map;
   $('map-summary').hidden = !map;
   $('map-summary').textContent = map ? map.width + ' × ' + map.depth : '';
 }
-function load(data, models = new Map(), cached = true) {
+function load(data, models = new Map(), cached = true, recordId) {
   stop();
   mapEditor?.close();
   document.body.classList.remove('landing');
   setMode(data.objects.length || data.tutorial ? 'code' : 'scene');
   clearTimeout(saveTimer);
   saveTimer = null;
-  cleanup = assets.size > 0;
+  if (recordId) shelf.remember(recordId);
+  else shelf.fresh();
+  thumbnailDue = false;
   scene?.setAssets(models);
   for (const asset of assets.values()) asset.dispose();
   assets = models;
@@ -599,6 +623,8 @@ function load(data, models = new Map(), cached = true) {
   migrateScripts(project);
   $('decor').value = data.decor ?? 'island';
   scene?.setMap(project.map);
+  scene?.setAtmosphere(project.atmosphere);
+  workshop?.sync();
   scene?.setDecor($('decor').value);
   syncMap();
   $('title').value = data.title;
@@ -636,9 +662,9 @@ $('player-setup').onclick = $('start-player').onclick = () => {
       label + ' ?',
       current
         ? 'Les blocs de ' + actor.name + ' resteront dans son programme.'
-        : 'La manette passera à ' +
+        : 'Tu contrôleras ' +
             actor.name +
-            '. La gravité sera activée. Tu assembleras toi-même les commandes dans Scratch.',
+            '. La gravité sera activée. Assemble les blocs de déplacement dans « Code » pour pouvoir le diriger.',
       current ? 'Retirer le rôle' : label,
       () => {
         designatePlayer(project.objects, current ? null : actor, actor.facing);
@@ -687,7 +713,11 @@ $('player-setup').onclick = $('start-player').onclick = () => {
       listObjects(true);
       hints();
       change();
-      notify(next ? next.name + ' est le personnage joueur.' : 'Rôle retiré. Les blocs sont conservés.');
+      notify(
+        next
+          ? next.name + ' est maintenant le joueur. Clique sur « Jouer » pour essayer les commandes.'
+          : 'Ce personnage n’est plus le joueur. Il garde ses blocs.',
+      );
     },
   );
 };
@@ -700,7 +730,7 @@ $('delete').onclick = () => {
   choose(
     'Supprimer « ' + obj.name + ' » ?',
     required
-      ? 'Cet objet est nécessaire au tutoriel. Le supprimer quittera le guide et effacera ses scripts.'
+      ? 'Le tutoriel utilise cet objet. Si tu le supprimes, tu effaceras aussi ses blocs et tu quitteras le tutoriel.'
       : 'Ses scripts Scratch seront aussi supprimés.',
     'Supprimer',
     () => {
@@ -752,7 +782,8 @@ function models(parent, action) {
   }
   const training = project.tutorial?.fromZero;
   for (const asset of assets.values())
-    entry('glb', asset.name + (training && !/\bGLB$/i.test(asset.name) ? ' GLB' : ''), asset.icon, asset);
+    if (asset.type !== 'audio')
+      entry('glb', asset.name + (training && !/\bGLB$/i.test(asset.name) ? ' GLB' : ''), asset.icon, asset);
   if (training)
     for (const [name, url] of builtins) {
       if ([...assets.values()].some((asset) => asset.name === name)) continue;
@@ -777,7 +808,8 @@ function models(parent, action) {
   for (const [kind, spec] of Object.entries(KINDS)) if (kind !== 'glb') entry(kind, spec.label, thumb({ kind }));
 }
 function unusedModels() {
-  const used = new Set(project.objects.map((o) => o.assetId));
+  const used = new Set(allScenes(project).flatMap((level) => level.objects.map((o) => o.assetId)));
+  for (const a of soundFiles()) used.add(a.id);
   used.add(project.tutorial?.assetId);
   return [...assets.keys()].filter((id) => !used.has(id));
 }
@@ -794,7 +826,6 @@ $('remove-unused').onclick = () => {
         assets.delete(id);
       }
       project.assets = project.assets.filter((a) => assets.has(a.id));
-      cleanup = true;
       if (!cacheReady) cacheReady = await cache(assets);
       store();
     },
@@ -879,7 +910,46 @@ async function cache(models) {
     return false;
   }
 }
-const cacheWarning = 'Stockage local indisponible. Enregistre ton projet dans un fichier.';
+const cacheWarning =
+  'Le navigateur ne peut pas conserver ce projet. Clique sur « Enregistrer » pour télécharger une copie.';
+async function importSound(file) {
+  const asset = await prepareAudio(file);
+  try {
+    if (assets.has(asset.id)) throw new Error('Ce son figure déjà dans ton projet.');
+    if (asset.bytes + (project.assets ?? []).reduce((sum, a) => sum + a.bytes, 0) > MAX_ASSETS_BYTES)
+      throw new Error(
+        'Les modèles et les sons dépassent la limite de 256 Mo. Retire un fichier inutilisé avant de réessayer.',
+      );
+    await new Promise((resolve, reject) => {
+      const sample = new Audio();
+      const done = (ok) => {
+        clearTimeout(timeout);
+        sample.oncanplay = sample.onerror = null;
+        sample.removeAttribute('src');
+        sample.load();
+        if (ok) resolve();
+        else reject(new Error('Son illisible. Essaie un fichier MP3 ou WAV.'));
+      };
+      const timeout = setTimeout(() => done(false), 12000);
+      sample.oncanplay = () => done(true);
+      sample.onerror = () => done(false);
+      sample.preload = 'auto';
+      sample.src = asset.url;
+    });
+    const { id, mime, bytes, type } = asset;
+    const base = asset.name;
+    for (let n = 2; soundFiles().some((a) => a.name === asset.name); n++) asset.name = base.slice(0, 34) + ' ' + n;
+    cacheReady = await cache(new Map(assets).set(id, asset));
+    assets.set(id, asset);
+    (project.assets ??= []).push({ id, name: asset.name, mime, bytes, type });
+    store();
+    if (!cacheReady) notify(cacheWarning);
+    return asset;
+  } catch (error) {
+    asset.dispose();
+    throw error;
+  }
+}
 async function registerModel(bytes, filename) {
   const asset = await prepareGlb(bytes, filename, scene);
   const existing = assets.get(asset.id);
@@ -889,7 +959,9 @@ async function registerModel(bytes, filename) {
   }
   if (asset.bytes + (project.assets ?? []).reduce((sum, a) => sum + a.bytes, 0) > MAX_ASSETS_BYTES) {
     asset.dispose();
-    throw new Error('Les modèles dépassent 256 Mo au total.');
+    throw new Error(
+      'Les modèles et les sons dépassent la limite de 256 Mo. Retire un fichier inutilisé avant de réessayer.',
+    );
   }
   const { id, name } = asset;
   cacheReady = await cache(new Map(assets).set(id, asset));
@@ -898,8 +970,8 @@ async function registerModel(bytes, filename) {
   return asset;
 }
 async function sampleBytes(url) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('Le modèle intégré est introuvable.');
+  const response = await fetch(url).catch(() => null);
+  if (!response?.ok) throw new Error('Impossible de charger le modèle 3D. Vérifie ta connexion et réessaie.');
   return response.arrayBuffer();
 }
 async function importGlb(file, point = null, asPlayer = false) {
@@ -929,7 +1001,7 @@ async function importGlb(file, point = null, asPlayer = false) {
       !cacheReady
         ? cacheWarning
         : asPlayer
-          ? 'Joueur ajouté. Clique sur Jouer pour le contrôler.'
+          ? 'Clique sur « Jouer ». Utilise les flèches pour marcher, maintiens Maj pour courir et appuie sur Espace pour sauter.'
           : 'Modèle ajouté · ' +
             asset.name +
             (obj.clips.length ? ' · ' + obj.clips.length + ' animation' + (obj.clips.length > 1 ? 's' : '') : ''),
@@ -969,11 +1041,14 @@ screen.ondrop = (e) => {
   $('drop-zone').hidden = true;
   importGlb(e.dataTransfer.files[0], scene?.groundPoint(e));
 };
+// A pasted tab or other control character would make the project fail validation when reopened.
+const cleanName = (value) => value.replace(/[\x00-\x1f\x7f]+/g, ' ').trim();
+
 for (const key of [...numbers, 'scale', 'gravity', 'solid', 'color', 'name']) {
   const input = $(key);
   input.onchange = () => {
     if (key === 'name') {
-      actor.name = input.value.trim() || actor.name;
+      actor.name = cleanName(input.value) || actor.name;
       listObjects(false);
       loadScript();
     } else if (input.type === 'number') {
@@ -994,7 +1069,7 @@ for (const key of [...numbers, 'scale', 'gravity', 'solid', 'color', 'name']) {
 }
 $('title').oninput = (e) => (e.target.size = Math.max(7, e.target.value.length));
 $('title').onchange = (e) => {
-  project.title = e.target.value.trim() || project.title;
+  project.title = cleanName(e.target.value) || project.title;
   e.target.value = project.title;
   store();
 };
@@ -1006,17 +1081,17 @@ $('title').onfocus = (e) => e.target.select();
 for (const [id, action] of [
   ['undo', 'undo'],
   ['redo', 'undo'],
-  ['fit', 'fit'],
 ]) {
   $(id).onclick = () => {
     scratch?.[action](id === 'redo');
   };
 }
+$('fit').onclick = () => scratch?.fit(true);
 function resetCamera() {
   const view =
     project?.tutorial?.guided && !project.tutorial.minimized && project.tutorial.index >= 3 && !mapEditor?.active
       ? tutorial.view()
-      : project?.initialView ?? 'home';
+      : (project?.initialView ?? 'home');
   $('view').value = view;
   scene?.setView(view);
 }
@@ -1030,6 +1105,12 @@ $('view').onchange = (e) => {
   if ($('code').classList.contains('expanded')) expandCode();
   scene?.setView(e.target.value);
   if (game) $('canvas').focus({ preventScroll: true });
+  else if (!mapEditor?.active && (!project.tutorial?.guided || project.tutorial.minimized)) {
+    // A view picked while editing is the opening view of this level. Testing
+    // and aiming on the map only change the camera temporarily.
+    project.initialView = e.target.value;
+    change();
+  }
 };
 $('grid').onclick = () => {
   if (scene) $('grid').setAttribute('aria-pressed', (scene.grid.visible = !scene.grid.visible));
@@ -1076,105 +1157,26 @@ for (const b of document.querySelectorAll('[data-tool]'))
   };
 
 function hints() {
-  const driver = project.objects
-    .map((o) => findBlock(o.script, 'game_drive') ?? findBlock(o.script, 'studio_drive'))
-    .find(Boolean);
-  const controls = { arrows: '← ↑ ↓ →', zqsd: 'Z Q S D', wasd: 'W A S D' };
-  const jump = project?.objects.some((o) =>
-    o.script.blocks?.blocks?.some(
-      (b) =>
-        b.type === 'event_whenkeypressed' && b.fields?.KEY_OPTION === 'space' && b.next?.block?.type === 'game_jump',
-    ),
-  );
-  const commands = [];
-  const player = project?.objects.find((o) => o.player);
-  const move = player && findBlock(player.script, 'studio_playerMove');
-  const kart = player && findBlock(player.script, 'studio_driveKart');
-  const runner = player && findBlock(player.script, 'studio_raceLanes');
-  const paint = player && findBlock(player.script, 'studio_paintPointer');
-  $('hints').classList.toggle('player-input', !!(move || kart || runner));
-  const labels = {
-    shift: 'Maj',
-    space: 'Espace',
-    'up arrow': '↑',
-    'down arrow': '↓',
-    'left arrow': '←',
-    'right arrow': '→',
-  };
-  const label = (key) => labels[key] ?? key.toUpperCase();
-  if (kart || runner || paint) {
-    const jump = jumpControl(player.script);
-    const items = kart
-      ? [
-          '<kbd>↑ ↓ ← →</kbd> Piloter',
-          '<kbd>' + label(kart.fields?.drift ?? 'space') + '</kbd> Déraper',
-          '<kbd>' + label(kart.fields?.boost ?? 'shift') + '</kbd> Turbo',
-          findBlock(player.script, 'studio_resetKart') && '<kbd>R</kbd> Retour',
-        ]
-      : runner
-        ? [
-            '<kbd>← →</kbd> Voie',
-            findBlock(player.script, 'studio_raceJump') && '<kbd>↑</kbd> Sauter',
-            findBlock(player.script, 'studio_raceSlide') && '<kbd>↓</kbd> Glisser',
-          ]
-        : [
-            move && '<kbd>' + controls[move.fields?.keys ?? 'zqsd'] + '</kbd> Bouger',
-            '<kbd>Clic' + (findBlock(player.script, 'studio_paintForward') ? ' / F' : '') + '</kbd> Peindre',
-            'Clic droit · Orbite',
-            jump && '<kbd>' + label(jump.key) + '</kbd> Sauter',
-          ];
-    $('hints').innerHTML = items.filter(Boolean).join('<span class="divider"></span>');
-    return;
-  }
-  if (move) {
-    const leap = jumpControl(player.script);
-    commands.push('<kbd>' + controls[move.fields?.keys ?? 'zqsd'] + '</kbd> Marcher');
-    commands.push('<kbd>' + label(move.fields?.sprint ?? 'shift') + '</kbd> Courir');
-    if (leap) commands.push('<kbd>' + label(leap.key) + '</kbd> Sauter');
-    commands.push(icon('mouse', 15) + ' Orbite');
-    $('hints').innerHTML = commands.join('<span class="divider"></span>');
-    return;
-  }
-  if (driver)
-    commands.push('<kbd>' + controls[driver.fields?.KEYS ?? driver.fields?.keys ?? 'arrows'] + '</kbd> Déplacer');
-  if (jump) commands.push('<kbd>Espace</kbd> Sauter');
-  const click = player && findBlock(player.script, 'studio_clicked');
-  if (click) {
-    const action = findBlock(player.script, 'studio_placeOnTerrain') ? 'Téléporter' : 'Viser';
-    commands.push('<kbd>Clic gauche</kbd> ' + action);
-  }
-  const ball = project.objects.find((o) => o.kind === 'football');
-  if (ball && player && findBlock(player.script, 'studio_setVelocity')) {
-    if (findBlock(player.script, 'studio_playerJump')?.fields?.key === 'space') commands.push('<kbd>Espace</kbd> Tirer');
-    if (findBlock(ball.script, 'event_whenkeypressed')?.fields?.KEY_OPTION === 'r') commands.push('<kbd>R</kbd> Replacer');
-  }
-  if (!game || !click) commands.push(icon('mouse', 15) + ' Orbite');
-  if (!game && commands.length < 4) commands.push('Molette · Zoom');
-  $('hints').innerHTML = commands.join('<span class="divider"></span>');
+  showControls($('hints'), game?.objects ?? project.objects, { playing: !!game });
 }
 
-const keyNames = {
-  Shift: 'shift',
-  ArrowLeft: 'left arrow',
-  ArrowRight: 'right arrow',
-  ArrowUp: 'up arrow',
-  ArrowDown: 'down arrow',
-  ' ': 'space',
-};
-const mapped = (e) => keyNames[e.key] ?? (e.key.length === 1 ? e.key.toLowerCase() : '');
+function syncPauseControls() {
+  $('pause').disabled = !game || !!game.outcome || !!transition || !!screens?.blocked();
+  $('quick-pause').hidden = $('pause').disabled || paused;
+}
+
 function paintGame() {
   const focusPlayControls = ['canvas', 'pause', 'quick-pause'].includes(document.activeElement?.id);
   $('transform').hidden = !!game;
   $('compass').toggleAttribute('hidden', !!game);
   const customHud = renderHud(game);
   $('score').hidden = !game || customHud;
-  $('pause').disabled = !game || !!game.outcome;
-  $('quick-pause').hidden = $('pause').disabled || paused;
+  syncPauseControls();
   $('pause').innerHTML = icon(paused ? 'play' : 'pause');
   $('pause').title = paused ? 'Reprendre' : 'Pause';
   $('stop').disabled = !game;
   $('play').querySelector('span').textContent = !game ? 'Jouer' : paused ? 'Reprendre' : 'Rejouer';
-  $('overlay').hidden = !game || (!paused && !game.outcome);
+  $('overlay').hidden = !game || !!transition || (!paused && (!game.outcome || screens?.ownsOutcome(game)));
   if (!$('overlay').hidden) {
     $('overlay').querySelector('h2').textContent = paused
       ? 'En pause'
@@ -1195,32 +1197,105 @@ function paintGame() {
     fields();
   }
   hints();
+  debugPanel.sync(game, paused);
+  $('debug').disabled = !actor || !!transition;
+  workshop?.sync();
+  syncMap();
 }
-function play() {
+function canAdvance() {
+  return !!levelAt(project, game?.levelNumber ?? currentIndex(project) + 1)?.objects.length;
+}
+// The code panel, object list and debugger follow the level on screen.
+// Only change the edited scene. Live positions and score stay in the runtime.
+function showLevel(playing = false) {
+  scene.setAssets(assets);
+  scene.setMap(project.map);
+  scene.setDecor(project.decor ?? 'island');
+  scene.setAtmosphere(project.atmosphere);
+  $('decor').value = project.decor ?? 'island';
+  syncMap();
+  resetFilter();
+  if (!playing) setMode(project.objects.length ? 'code' : 'scene');
+  migrateScripts(project);
+  select(project.selected, true, true);
+  resetCamera();
+  hints();
+  store();
+  if (!playing) focusStudio();
+}
+function beginLevel(index, previous) {
+  const level = levelAt(project, index);
+  if (!level?.objects.length) {
+    notify('Ajoute un objet au niveau ' + (index + 1) + ' pour pouvoir y jouer.');
+    stop();
+    return;
+  }
+  clearKeys();
+  game?.audio?.stop();
+  screens.stop();
+  if (game) scene.endPlay();
+  if (index !== currentIndex(project)) {
+    debugPanel.sync(null, false);
+    game = null;
+    selectLevel(project, index);
+    showLevel(true);
+  }
+  game = attachLevel(createRuntime(project.objects, createGraphEngine, project.map), project, index, previous);
+  if (
+    game.objects.some((o) =>
+      ['soundEffect', 'playTone', 'playAudio', 'loopMusic'].some((k) => findBlock(o.script, 'studio_' + k)),
+    )
+  )
+    game.audio = gameAudio(soundFiles(), notify);
+  scene.startPlay(game);
+  tutorial.gameState(true);
+  paintGame();
+  $('canvas').focus({ preventScroll: true });
+  screens.start(game, project);
+}
+function changeLevel(number) {
+  if (!game || transition) return;
+  if (!levelAt(project, number - 1)?.objects.length) {
+    game.nextLevel = undefined;
+    game.message = 'Ajoute un objet au niveau ' + number + ' avant de le lancer.';
+    if (game.outcome) paintGame();
+    return;
+  }
+  game.audio?.stop();
+  screens.stop();
+  clearKeys();
+  const cover = $('level-transition');
+  cover.querySelector('small').textContent =
+    'Niveau ' + number + ' / ' + levelCount(project) + ' · Score ' + game.score;
+  cover.querySelector('strong').textContent = project.levels?.[number - 1].name ?? project.title;
+  cover.hidden = false;
+  transition = { number, left: 0.85 };
+  paintGame();
+}
+function play(fromStart = false) {
+  if (debugPanel.resume()) return;
   mapEditor?.close();
   if (paused) return pause();
   if (!scene) return;
   if ($('code').classList.contains('expanded')) expandCode();
-  if (!project.objects.length) return notify('Ajoute un objet à la scène avant de jouer.');
-  clearKeys();
+  if (!game || fromStart === true) startIndex = fromStart === true ? 0 : currentIndex(project);
+  if (!levelAt(project, startIndex)?.objects.length)
+    return notify('Clique sur « Ajouter » pour placer un objet dans la scène avant de jouer.');
   try {
-    game?.audio?.stop();
-    game = createRuntime(project.objects, createGraphEngine, project.map);
-    if (game.objects.some((o) => findBlock(o.script, 'studio_soundEffect') || findBlock(o.script, 'studio_playTone')))
-      game.audio = gameAudio();
-    scene.startPlay(game);
-    tutorial.gameState(true);
-    paintGame();
-    $('canvas').focus({ preventScroll: true });
+    if ($('notification').textContent !== cacheWarning) $('notification').hidden = true;
+    transition = null;
+    $('level-transition').hidden = true;
+    beginLevel(startIndex);
   } catch (error) {
+    stop();
     notify(error.message);
   }
 }
 function pause() {
-  if (!game || game.outcome) return;
+  if (!game || game.outcome || transition || screens?.blocked()) return;
   clearKeys();
   if (game.pointer) game.pointer.down = game.pointer.pressed = false;
-  if (!paused) game.audio?.stop();
+  game.audio?.pause(!paused);
   paused = !paused;
   paintGame();
   if (!paused) $('canvas').focus({ preventScroll: true });
@@ -1229,6 +1304,9 @@ function stop() {
   if (!game) return;
   const restore = $('screen').contains(document.activeElement) || document.activeElement === $('stop');
   game.audio?.stop();
+  screens?.stop();
+  transition = null;
+  $('level-transition').hidden = true;
   game = null;
   tutorial.gameState(false);
   paused = false;
@@ -1253,6 +1331,7 @@ document.addEventListener(
     )
       return;
     if (e.key === 'Escape') {
+      if (screens?.dismiss()) return;
       if (mapEditor?.active) mapEditor.close();
       else if (game) stop();
       else if ($('stage').classList.contains('expanded')) expand();
@@ -1260,11 +1339,13 @@ document.addEventListener(
       return;
     }
     if (!game && actor && e.key.toLowerCase() === 'f' && !e.metaKey && !e.ctrlKey && !e.altKey && !mapEditor?.active) {
-      scratch.fit();
+      scratch.fit(true);
       return;
     }
-    if (e.target.closest('#lesson, #editor, #objects, #shortcuts, [role="separator"]')) return;
-    if (!game || paused || game.outcome || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest('#lesson, #editor, #objects, #shortcuts, #debug-values, #debug-info, [role="separator"]'))
+      return;
+    if (!game || paused || game.outcome || transition || screens?.blocked() || e.metaKey || e.ctrlKey || e.altKey)
+      return;
     if (e.key === ' ' && e.target.closest('button, summary')) return;
     const key = mapped(e);
     if (!key) return;
@@ -1278,20 +1359,29 @@ document.addEventListener(
 window.addEventListener('keyup', (e) => keys.delete(mapped(e)));
 window.addEventListener('blur', () => {
   clearKeys();
-  if (game && !paused) pause();
+  if (game && !paused && !screens?.blocked()) pause();
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && game && !paused) pause();
+  if (document.hidden && game && !paused && !screens?.blocked()) pause();
 });
 document.addEventListener('focusin', (e) => {
   if (e.target !== $('canvas')) clearKeys();
 });
-$('guide').onclick = () => $('help').showModal();
+const helpTopics = [...$('help').querySelectorAll('details')];
+$('guide').onclick = () => {
+  const panel = $('help');
+  const topic = !$('lesson').hidden ? 'lesson' : document.body.dataset.mode;
+  const first = $('help-' + topic) ?? $('help-code');
+  for (const section of helpTopics) section.open = section === first;
+  panel.append(first, ...helpTopics.filter((section) => section !== first));
+  panel.showModal();
+  panel.scrollTop = 0;
+};
 for (const btn of ['guide', 'open', 'add-object'])
   $(btn).addEventListener(
     'click',
     () => {
-      if (game && !paused) pause();
+      if (game && !paused && !screens?.blocked()) pause();
     },
     true,
   );
@@ -1328,18 +1418,54 @@ function workMode(mode) {
 $('code-mode').onclick = () => workMode('code');
 $('scene-mode').onclick = () => workMode('scene');
 
-function replaceProject(label, action, cancel) {
-  if (!project || (!project.tutorial && !project.map && !project.objects.length)) return action();
+async function replaceProject(label, action, cancel) {
+  if (saveTimer) store();
+  if (!project || (cacheReady && (await shelf.saved()))) return action();
   choose(
     label,
-    'Le nouveau projet remplacera « ' +
-      project.title +
-      ' » dans ce navigateur. Tu peux télécharger une copie avant de continuer.',
+    '« ' + project.title + ' » n’a pas pu être sauvegardé automatiquement. Télécharge une copie avant de continuer.',
     'Continuer',
     action,
     cancel,
   );
   $('save-copy').hidden = false;
+}
+
+function openSaved(record, duplicate = false) {
+  replaceProject('Ouvrir ce projet ?', async () => {
+    busy('Ouverture du projet…');
+    try {
+      const data = await restoreProject(record.raw, scene);
+      if (duplicate) data.project.title = ('Copie de ' + data.project.title).slice(0, 50).trim();
+      load(data.project, data.assets, true, duplicate ? undefined : record.id);
+      if (duplicate) store();
+    } catch (error) {
+      notify(error.message);
+    } finally {
+      $('busy').close();
+    }
+  });
+}
+function removeSaved(record) {
+  choose(
+    'Supprimer « ' + record.title + ' » ?',
+    'Tu perdras le projet et sa progression dans ce navigateur. Les copies déjà téléchargées resteront sur ton ordinateur.',
+    'Supprimer',
+    async () => {
+      const current = record.id === shelf.current()?.id;
+      try {
+        await shelf.remove(record.id);
+        if (current) {
+          load({ version: 1, title: 'Mon jeu 3D', decor: 'studio', objects: [], selected: null });
+          project = undefined;
+        }
+        library.show(project, true);
+        $('projects').focus();
+      } catch {
+        notify('La suppression a échoué. Ton projet est encore dans la liste.');
+      }
+    },
+  );
 }
 function emptyProject() {
   replaceProject('Créer un nouveau projet ?', () => {
@@ -1367,6 +1493,9 @@ function openExample(id) {
 }
 const library = createLibrary({
   begin: beginTutorial,
+  shelf,
+  openSaved,
+  removeSaved,
   empty: emptyProject,
   example: openExample,
   resume() {
@@ -1381,6 +1510,7 @@ function showLibrary() {
   mapEditor?.close();
   if ($('stage').classList.contains('expanded')) expand();
   if ($('code').classList.contains('expanded')) expandCode();
+  if (saveTimer) store();
   library.show(project);
 }
 
@@ -1389,6 +1519,16 @@ $('file').onchange = async (e) => {
   const [file] = e.target.files;
   e.target.value = '';
   if (!file) return;
+  if (/\.html?$/i.test(file.name)) {
+    notify(
+      'Ce fichier HTML sert à jouer. Ouvre-le dans ton navigateur. Pour modifier le jeu, choisis le fichier .studio3d ou .json.',
+    );
+    return;
+  }
+  if (/\.glb$/i.test(file.name)) {
+    notify('Ce fichier contient un modèle 3D. Ouvre ou crée un projet, puis clique sur « GLB » dans « Scène ».');
+    return;
+  }
   busy('Lecture du projet…');
   try {
     const { project: data, assets: models } = await readFile(file, scene);
@@ -1423,14 +1563,23 @@ $('save-copy').onclick = $('save').onclick = () => {
     if ($('confirm').open)
       $('confirm').querySelector('p').textContent =
         'Téléchargement de « ' + link.download + ' » lancé. Clique sur « Continuer » pour ouvrir le nouveau projet.';
-    else notify(assets.size ? 'Projet enregistré avec les modèles GLB.' : 'Projet enregistré dans un fichier JSON.');
+    else
+      notify(
+        'Téléchargement de « ' +
+          link.download +
+          ' » lancé. Pour le modifier, choisis « Ouvrir un projet » à l’accueil.',
+      );
   } catch (error) {
     if ($('confirm').open) $('confirm').querySelector('p').textContent = error.message;
     else notify(error.message);
   }
 };
 window.addEventListener('pagehide', () => {
+  // Reload can bypass the change event of the field still being edited.
+  const field = document.activeElement;
+  if (project && field?.matches('#title, #properties input') && field !== $('color')) field.blur();
   if (saveTimer) store();
+  shelf.flush();
 });
 function beginTutorial(id, useSelection = false) {
   if (useSelection && actor) {
@@ -1504,10 +1653,73 @@ async function buildStep(index, value) {
 async function init() {
   scratch = createEditor($('editor'), {
     onChange: syncScript,
+    beforeKeyboard: stop,
+    sounds: () => (project?.assets ?? []).filter((a) => a.type === 'audio'),
     objects: () => project?.objects ?? [],
     current: () => actor,
   });
 
+  const pauseGame = () => {
+    if (game && !paused && !screens?.blocked()) pause();
+  };
+  const dictionary = setupDictionary({
+    scratch,
+    current: () => actor,
+    suggested: () => Array.from(suggestedBlocks ?? []),
+    pauseGame,
+    loadModel: async (preview) => prepareGlb(await sampleBytes(pilotUrl), 'Nova.glb', preview),
+  });
+  const shared = { project: () => project, scene: () => scene, change, notify, stop, play, clearKeys };
+  setupExport({ project: shared.project, assets: () => assets, notify, pause: pauseGame });
+  screens = setupScreens({
+    ...shared,
+    onModalChange: syncPauseControls,
+    canAdvance,
+    nextLevel: () => changeLevel(game.levelNumber + 1),
+  });
+  function insert(type, inputs, fields) {
+    if (!actor) return notify('Ajoute un objet à la scène pour y programmer cette action.');
+    workMode('code');
+    scratch.keyboard(type, inputs, fields);
+  }
+  const effects = setupAtmosphere({ ...shared, insertEffect: (type, effect) => insert(type, undefined, { effect }) });
+  workshop = setupWorkshop({
+    ...shared,
+    choose,
+    store,
+    insert,
+    prepare: (data) => readProject(JSON.stringify(data)),
+    start: () => play(true),
+    leave: () => tutorial.leave(),
+    hasActor: () => !!actor,
+    files: soundFiles,
+    importFile: importSound,
+    refreshSounds: loadScript,
+    removeFile(asset) {
+      assets.delete(asset.id);
+      asset.dispose();
+      project.assets = project.assets.filter((a) => a.id !== asset.id);
+      loadScript();
+      store();
+    },
+    reload: () => showLevel(),
+    openTool(tool) {
+      if (tool === 'screens') return screens.open();
+      if (tool === 'ai') return dictionary.open('studio_chasePlayer', 'Intelligence');
+      if (tool === 'custom') {
+        workMode('code');
+        return scratch.customBlocks();
+      }
+      effects.open(tool);
+    },
+  });
+  $('workshop').onclick = () => {
+    stop();
+    mapEditor?.close();
+    if ($('stage').classList.contains('expanded')) expand();
+    if ($('code').classList.contains('expanded')) expandCode();
+    workshop.home();
+  };
   tutorial = createTutorial({
     choose,
     showLibrary,
@@ -1570,17 +1782,19 @@ async function init() {
     },
   });
   let restored;
+  const recent = await shelf.start();
   try {
-    const raw = localStorage.getItem(storage);
-    if (raw) {
+    if (recent) {
       busy('Ouverture du projet…');
-      restored = await restoreProject(raw, scene);
+      restored = await restoreProject(recent.raw, scene);
     }
   } catch {
-    notify('Impossible de reprendre le dernier projet. Tu peux ouvrir une copie enregistrée.');
+    notify(
+      'Impossible de reprendre le dernier projet. Clique sur « Ouvrir un projet » et choisis une copie téléchargée.',
+    );
   }
   $('busy').close();
-  if (restored) load(restored.project, restored.assets, restored.cached);
+  if (restored) load(restored.project, restored.assets, true, recent.id);
   showLibrary();
   if (!cacheReady) notify(cacheWarning);
   requestAnimationFrame(frame);
@@ -1592,6 +1806,8 @@ function frame(now) {
   if (
     !project ||
     document.body.classList.contains('landing') ||
+    $('block-dictionary').open ||
+    $('atmosphere-editor')?.open ||
     (!game && ($('code').classList.contains('expanded') || now - last < 1000 / 40))
   ) {
     requestAnimationFrame(frame);
@@ -1600,14 +1816,33 @@ function frame(now) {
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   last = now;
   if (!game) editTime += dt;
-  else if (!game.outcome && !paused) {
+  else if (transition) {
+    transition.left -= dt;
+    if (transition.left <= 0) {
+      const index = transition.number - 1;
+      transition = null;
+      $('level-transition').hidden = true;
+      try {
+        beginLevel(index, game);
+      } catch (error) {
+        stop();
+        notify(error.message);
+      }
+    }
+  } else if (!game.outcome && !paused && !screens.blocked()) {
     game.step(dt, taps.size ? new Set([...keys, ...taps]) : keys, scene.playYaw(game));
-    tutorial.tick(game);
+    if (!game.stepper?.paused || game.outcome) tutorial.tick(game);
     if (dt > 0) taps.clear();
-    if (game.outcome) paintGame();
+    if (game.nextLevel) changeLevel(game.nextLevel);
+    else if (game.outcome === 'win' && canAdvance() && !screens.ownsOutcome(game)) changeLevel(game.levelNumber + 1);
+    else if (game.outcome) {
+      game.audio?.stopMusic();
+      paintGame();
+    }
   }
+  if (game && !transition) screens.update(game, paused);
   if (game && now - prevUI > 55) {
-    scratch.highlight(game.activeStacks(project.selected));
+    if (!debugPanel.update(game)) scratch.highlight(game.activeStacks(project.selected));
     const label = game.graphWarning || game.message || '';
     $('message').hidden = !label;
     if (label !== notice) {
@@ -1629,6 +1864,10 @@ function frame(now) {
     prevUI = now;
   }
   scene?.render(game?.objects ?? project.objects, project.selected, game, game?.renderTime ?? editTime, dt);
+  if (thumbnailDue && scene && !game && !mapEditor?.active && $('canvas').clientWidth) {
+    thumbnailDue = false;
+    shelf.preview(capturePreview($('canvas')));
+  }
   if (project.tutorial?.fromZero) tutorial.showPins(scene);
   requestAnimationFrame(frame);
 }

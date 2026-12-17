@@ -78,19 +78,19 @@ function build(project) {
     }),
     onPlayer(tick(drive), ['game_drive'], {
       title: 'Prendre les commandes',
-      why: 'Sur la vue du dessus, tu peux suivre le bord du terrain avec les quatre flèches. Entraîne-toi à tourner avant de programmer la balle.',
+      why: 'En vue « Dessus », dirige Volt avec les quatre flèches. Entraîne-toi à suivre le bord du terrain avant de programmer la balle.',
       actions: [
         'Dans Mouvement, glisse « se déplacer avec flèches à 4 » sous le bloc jaune.',
         'Quand les encoches se rejoignent, relâche le bloc bleu. Garde la vitesse 4.',
       ],
-      test: 'Clique sur « Tester ». Maintiens ↑ pour quitter la bande bleue. Relâche ↑ et appuie sur → pour tourner.',
+      test: 'Maintiens ↑ pour quitter la bande bleue. Relâche ↑ et appuie sur → pour tourner.',
       hint: 'En déplaçant le bloc jaune sur la grille, tu dois emporter le bloc bleu avec lui.',
       observe: (_, o) => Math.abs(o.z - player.z) > 0.6 && Math.abs(o.x - player.x) > 0.6,
       waiting: 'Avance avec ↑ puis tourne avec →. Essaie les deux directions dans la même partie.',
     }),
     onPlayer(b('playerStart'), ['playerStart'], {
       title: 'Donner le départ du chrono',
-      why: 'Le robot peut tourner cent fois en une partie. Le chrono, lui, doit démarrer une seule fois.',
+      why: 'Le déplacement se répète pendant toute la manche. Le chrono doit démarrer une seule fois, au début de la partie.',
       actions: ['Dans Joueur, glisse « au départ du joueur » sur une zone vide de la grille, à l’écart de la pile de déplacement.'],
       test: 'Tu dois voir deux blocs jaunes. Pour l’instant, seul « à chaque image du joueur » a un bloc bleu dessous.',
       hint: 'Si les piles se chevauchent, déplace le nouveau bloc par sa bosse. Tu peux aussi réduire la vue avec le bouton −.',
@@ -107,7 +107,7 @@ function build(project) {
     }),
     onPlayer(tick(drive, time), ['displayValue', 'timeLeft'], {
       title: 'Voir les secondes défiler',
-      why: 'Le décompte avance tout seul. Pour voir le nombre changer à l’écran, il faut le lire et l’afficher à chaque image.',
+      why: 'Le temps diminue tout seul. Pour le voir à l’écran, ton programme doit afficher le nombre de secondes restantes à chaque image.',
       actions: [
         'Dans Interface, accroche « afficher en 1 Points » sous le déplacement du robot. Choisis le bloc avec « valeur ».',
         'Remplace « Points » par « Temps ».',
@@ -183,7 +183,7 @@ function build(project) {
     }),
     onPlayer(hit(sound('mistake'), end('lose')), ['game_end'], {
       title: 'Perdre la manche au contact',
-      why: 'Le son donne l’alerte. Pour empêcher le joueur de continuer après un choc, il faut aussi arrêter le jeu.',
+      why: 'Le son signale que Volt a été touché. Ajoute la défaite pour que le jeu s’arrête dès le premier choc.',
       actions: [
         'Dans Jeu, accroche « fin du jeu » sous le son « Erreur ».',
         'Ouvre son menu et remplace « victoire » par « défaite ».',
@@ -197,17 +197,17 @@ function build(project) {
       title: 'Faire arriver des renforts',
       why: 'Une seule balle est facile à semer. Toutes les 4 secondes, une nouvelle balle va entrer sur le terrain.',
       actions: [
-        'Dans Événements, pose le bloc jaune « toutes les … secondes » à part, sur la grille du robot.',
+        'Dans Événements, pose le bloc jaune « toutes les … s » à part, sur la grille du robot.',
         'Remplace 1 par 4. Laisse de la place dessous.',
       ],
       test: 'Cette nouvelle pile se déclenchera après 4 secondes, puis après 8 et 12 secondes de jeu.',
-      hint: 'Le bloc jaune « toutes les … secondes » répète une action. Le bloc « décompter » mesure déjà la durée de toute la partie.',
+      hint: 'Le bloc jaune « toutes les … s » répète une action. Le bloc « décompter » mesure déjà la durée de toute la partie.',
     }),
     onPlayer(wave(b('cloneAt', { target: ball.id })), ['cloneAt'], {
       title: 'Créer une copie sur le damier',
       why: 'Une copie créée pendant le jeu s’appelle un clone. Elle reprend la forme et le programme de la balle. Le centre du damier a pour coordonnées x = 0, y = 0 et z = 0.',
       actions: [
-        'Dans Clones, accroche « créer un clone de moi-même » sous « toutes les 4 secondes ».',
+        'Dans Clones, accroche « créer un clone de moi-même » sous « toutes les 4 s ».',
         `Dans « moi-même », choisis « ${hazard} ». Laisse les trois coordonnées à 0.`,
       ],
       test: 'Lance le jeu et monte avec ↑. Quand il reste 11 secondes, une deuxième balle apparaît sur le damier et se dirige vers toi.',

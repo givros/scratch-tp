@@ -62,7 +62,20 @@ function navigateObjects(event) {
   next.children[button.classList.contains('square') ? 1 : 0].focus();
 }
 
+function localizeNumberFields() {
+  for (const field of document.querySelectorAll('#dimensions input, #player-form input[type="number"]')) {
+    field.addEventListener('invalid', () => {
+      const kind = field.step === 'any' ? 'un nombre' : 'un nombre entier';
+      const min = Number(field.min).toLocaleString('fr-FR');
+      const max = Number(field.max).toLocaleString('fr-FR');
+      field.setCustomValidity('Saisis ' + kind + ' compris entre ' + min + ' et ' + max + '.');
+    });
+    field.addEventListener('input', () => field.setCustomValidity(''));
+  }
+}
+
 export function setupAccessibility() {
+  localizeNumberFields();
   try {
     setReadingSize(localStorage.getItem(readingPreference) === 'true');
   } catch {

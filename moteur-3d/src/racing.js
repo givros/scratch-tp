@@ -243,7 +243,7 @@ export function registerRacing({ action, pure, event, num, bool, text, obj, choi
   action(
     'driveKart',
     'Conduire',
-    'Avance et freine avec les touches choisies ou les flèches. Dérape en virage pour recharger le turbo.',
+    'Place ce bloc sous « à chaque image du joueur ». Utilise les flèches ou les touches choisies pour piloter le kart. Dérape dans les virages pour recharger le turbo.',
     {
       keys: { ...keys, default: 'zqsd' },
       ...tuning,
@@ -258,7 +258,7 @@ export function registerRacing({ action, pure, event, num, bool, text, obj, choi
   action(
     'pilotKart',
     'Piloter par axes',
-    'Gaz de −1 à 1, virage de −1 à gauche à 1 à droite. Branche des calculs pour programmer un adversaire.',
+    'Pour piloter un kart sans clavier, règle les gaz de −1 à 1. Pour le virage, choisis −1 pour tourner à gauche, 0 pour aller tout droit ou 1 pour tourner à droite.',
     {
       throttle: num('Gaz', 1),
       steer: num('Virage'),
@@ -271,7 +271,7 @@ export function registerRacing({ action, pure, event, num, bool, text, obj, choi
   action(
     'kartCamera',
     'Caméra de poursuite',
-    'Place cette caméra après le bloc de conduite dans une boucle.',
+    'Accroche ce bloc juste sous « conduire ». À chaque image, la caméra se replace derrière le kart, même dans les virages.',
     { distance: num('Recul', 5.7), height: num('Hauteur', 1.55), pitch: num('Inclinaison', 17) },
     camera,
   );
@@ -294,7 +294,7 @@ export function registerRacing({ action, pure, event, num, bool, text, obj, choi
   pure(
     'kartSpeed',
     'Vitesse du kart',
-    'Vitesse mesurée après les collisions.',
+    'Donne la vitesse réelle du kart en km/h ou en m/s. Glisse ce bloc dans « afficher » pour voir la vitesse pendant la course.',
     {
       unit: choice('Unité', [
         ['kmh', 'km/h'],
@@ -330,14 +330,14 @@ export function registerRacing({ action, pure, event, num, bool, text, obj, choi
   action(
     'startRace',
     'Préparer la course',
-    'Initialise le chronomètre et vide la liste des portiques. Le temps démarre au premier mouvement.',
+    'Au départ, choisis le nombre de tours avant d’ajouter les portiques. Le chronomètre revient à zéro et démarre dès que le kart bouge.',
     { laps: num('Tours', 2) },
     start,
   );
   action(
     'addGate',
     'Ajouter un portique',
-    'Ajoute une étape dans le sens de l’objet choisi. Le dernier portique marque la ligne d’arrivée.',
+    'Après « préparer une course », ajoute les portiques dans l’ordre où le kart doit les traverser. Le dernier marque la fin du tour.',
     { target, width: num('Largeur', 8) },
     ({ actor }, p) => {
       const race = actor.race;
@@ -350,16 +350,16 @@ export function registerRacing({ action, pure, event, num, bool, text, obj, choi
   action(
     'checkRace',
     'Valider le passage',
-    'Vérifie le prochain portique après chaque déplacement. Les passages en sens inverse sont ignorés.',
+    'Place ce bloc après « conduire » pour vérifier le passage à chaque image. Seul le prochain portique franchi dans le bon sens compte.',
     {},
     check,
   );
-  for (const [type, label, read] of [
-    ['gatePassed', 'Portique franchi', (race) => race.crossings],
-    ['lapComplete', 'Tour terminé', (race) => race.completed],
-    ['raceFinished', 'Course terminée', (race) => Number(race.finished)],
+  for (const [type, label, description, read] of [
+    ['gatePassed', 'Portique franchi', 'Cette pile démarre à chaque portique franchi dans le bon sens et dans l’ordre prévu.', (race) => race.crossings],
+    ['lapComplete', 'Tour terminé', 'Cette pile démarre quand le kart franchit le dernier portique du tour. Elle se déclenche aussi au dernier tour.', (race) => race.completed],
+    ['raceFinished', 'Course terminée', 'Cette pile démarre une seule fois, à la fin du dernier tour. Ajoute un bloc de victoire pour terminer la partie.', (race) => Number(race.finished)],
   ]) {
-    event(type, label, 'Une fois par passage validé dans le bon sens.', {}, ({ actor, state }) => {
+    event(type, label, description, {}, ({ actor, state }) => {
       const race = actor.race;
       if (!race) return false;
       const n = read(race),
@@ -372,7 +372,7 @@ export function registerRacing({ action, pure, event, num, bool, text, obj, choi
   pure(
     'nextGate',
     'Prochain portique',
-    'Donne la prochaine cible dans la liste des portiques.',
+    'Désigne le prochain portique à franchir. Une fois la course terminée, il ne reste plus de cible.',
     {},
     { value: obj() },
     ({ actor }) => ({ value: actor.race?.finished ? null : actor.race?.gates[actor.race.next]?.target }),
@@ -380,7 +380,7 @@ export function registerRacing({ action, pure, event, num, bool, text, obj, choi
   pure(
     'raceTime',
     'Temps de course',
-    'Mesure le temps écoulé en secondes.',
+    'Choisis dans le menu ce que tu veux mesurer en secondes, par exemple la durée du dernier tour ou le meilleur temps.',
     {
       clock: choice('Temps', [
         ['elapsed', 'course'],
@@ -397,7 +397,7 @@ export function registerRacing({ action, pure, event, num, bool, text, obj, choi
   pure(
     'lapStatus',
     'Compteur de tours',
-    'Affiche le tour actuel et le nombre total de tours.',
+    'Glisse ce bloc dans « afficher » pour indiquer le tour en cours et le nombre total de tours. Par exemple, « 2 / 3 » signifie que le deuxième tour a commencé.',
     {},
     { value: text() },
     ({ actor }) => ({ value: lap(actor.race) + ' / ' + (actor.race?.total ?? 0) }),

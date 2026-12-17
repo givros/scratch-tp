@@ -167,6 +167,17 @@ main.edit-map {
 .edit-map #right {
   grid-template-rows: minmax(0, 1fr);
 }
+#brush-info {
+  white-space: normal;
+  max-width: calc(100% - 24px);
+  overflow-wrap: anywhere;
+}
+.map-note {
+  margin: 0 0 10px;
+  color: var(--copy);
+  font-size: 13px;
+  line-height: 1.4;
+}
 #map-scroll {
   flex: 1;
   min-height: 0;

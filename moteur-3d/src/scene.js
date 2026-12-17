@@ -1,3 +1,4 @@
+import { createAir } from './air-renderer.js';
 import { paintLayer } from './paint-layer.js';
 import { slidePose } from './runner-props.js';
 import { findBlock } from './player.js';
@@ -61,9 +62,12 @@ function portraits(renderer, asset) {
   return result;
 }
 
-export function createScene(canvas, { onSelect, onEdit, onCamera, canEdit = () => true }) {
+export function createScene(
+  canvas,
+  { onSelect, onEdit, onCamera, canEdit = () => true, preview = false, playerOnly = false },
+) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  const icons = portraits(renderer);
+  const icons = preview || playerOnly ? {} : portraits(renderer);
   renderer.localClippingEnabled = true;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
   renderer.shadowMap.enabled = true;
@@ -71,7 +75,7 @@ export function createScene(canvas, { onSelect, onEdit, onCamera, canEdit = () =
   const scene = new T.Scene();
   const sun = studioLight(scene);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.mapSize.setScalar(preview ? 512 : 1536);
   Object.assign(sun.shadow.camera, { left: -10, right: 10, bottom: -9, top: 9 });
   sun.shadow.normalBias = 0.022;
   sun.shadow.bias = -0.0002;
@@ -108,6 +112,8 @@ export function createScene(canvas, { onSelect, onEdit, onCamera, canEdit = () =
   }
   const islandSky = skyTexture(defaults.sky);
   const studioSky = studioBackground();
+  const air = createAir(scene, sun, islandSky);
+  let atmosphere;
   const shadow = shadowMaterial();
   const marker = new T.Group();
   scene.add(marker);
@@ -479,6 +485,15 @@ export function createScene(canvas, { onSelect, onEdit, onCamera, canEdit = () =
     drawPaint(runtime);
     playCamera = updateCamera(runtime, dt) ?? camera;
     updateForeground(actors, playCamera, chasing && runtime ? actors.get(runtime.camera.target) : null);
+    air.draw({
+      camera: playCamera,
+      actors,
+      runtime,
+      settings: runtime?.atmosphere ?? atmosphere,
+      time,
+      mapScale,
+      chasing,
+    });
     renderer.render(scene, playCamera);
     samplePointer();
   }
@@ -495,6 +510,13 @@ export function createScene(canvas, { onSelect, onEdit, onCamera, canEdit = () =
     },
     portrait(asset) {
       return portraits(renderer, asset).glb;
+    },
+    get assets() {
+      return assets;
+    },
+    setAtmosphere(settings) {
+      atmosphere = settings;
+      air.reset();
     },
     setAssets(next) {
       gizmo.detach();
@@ -517,6 +539,7 @@ export function createScene(canvas, { onSelect, onEdit, onCamera, canEdit = () =
       setMap(map, painter);
     },
     endPlay() {
+      air.reset();
       drawPaint(null);
       pointer = null;
       canvas.style.cursor = 'grab';

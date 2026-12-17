@@ -26,7 +26,7 @@
       <button data-jump="properties">Propriétés</button>
     </nav>
     <header id="top">
-      <button id="tutorials"><img src="./studio.svg" width="30" height="32" alt="" /><span>Accueil</span></button>
+      <button id="tutorials" aria-label="Accueil" title="Accueil"><img src="./studio.svg" width="30" height="32" alt="" /><span>Accueil</span></button>
       <div class="divider"></div>
       <label class="project-name"
         ><input id="title" size="14" maxlength="50" aria-label="Nom du projet" spellcheck="false" /><i
@@ -47,10 +47,14 @@
         <button id="stop" title="Arrêter et revenir à la scène initiale" disabled><i data-icon="stop"></i>Stop</button>
       </div>
       <nav>
+        <button id="workshop" aria-haspopup="dialog"><i data-icon="sliders"></i>Atelier <span id="level-number" hidden></span></button>
         <button id="resume-guide" hidden><i data-icon="book"></i>Reprendre le tuto</button>
         <button class="theme-toggle square" aria-label="Passer en mode clair"></button>
         <button id="guide" title="Aide" aria-label="Aide"><i data-icon="help" data-size="20"></i></button>
-        <button id="save" class="primary"><i data-icon="save"></i>Enregistrer</button>
+        <button id="save" class="primary" title="Télécharger une copie du projet pour le modifier plus tard"><i data-icon="save"></i>Enregistrer</button>
+        <button id="export-game" aria-haspopup="dialog" aria-label="Exporter mon jeu" title="Exporter mon jeu">
+          <i data-icon="lower"></i><span>Exporter<span> mon jeu</span></span>
+        </button>
         <input id="file" type="file" accept=".json,.studio3d,application/json" hidden />
         <input id="glb-file" type="file" accept=".glb,model/gltf-binary" hidden />
       </nav>
@@ -68,11 +72,11 @@
             <h3>Dimensions <span>6 à 96 cases</span></h3>
             <form id="dimensions">
               <label
-                >X<input type="number" id="width" min="6" max="96" required aria-label="Largeur de la carte"
+                >X<input type="number" id="width" title="Largeur en cases" min="6" max="96" required aria-label="Largeur de la carte"
               /></label>
               <span>×</span>
               <label
-                >Z<input type="number" id="depth" min="6" max="96" required aria-label="Profondeur de la carte"
+                >Z<input type="number" id="depth" title="Profondeur en cases" min="6" max="96" required aria-label="Profondeur de la carte"
               /></label>
               <button type="submit" id="resize-map">Appliquer</button>
             </form>
@@ -95,7 +99,7 @@
                 <button data-brush="rectangle" title="Glisser d’un coin à l’autre pour remplir le rectangle">
                   <svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM4 13l7-7m-5 12L18 6m-5 12 7-7" /></svg>Rectangle
                 </button>
-                <button data-brush="fill" title="Remplir une zone de même hauteur">
+                <button data-brush="fill" title="Peindre les cases voisines de même matériau, de même orientation et de même hauteur">
                   <i data-icon="fill" data-size="20"></i>Remplir
                 </button>
                 <button data-brush="pick" title="Prélever le matériau et la hauteur d’une case">
@@ -149,6 +153,7 @@
             </div>
             <div class="map-section">
               <h3>Générer le terrain</h3>
+              <p class="map-note">Ce choix remplace le sol. Les objets restent sur la carte.</p>
               <div class="map-presets">
                 <button id="map-flat">Plaine</button>
                 <button id="map-valley">Vallée</button>
@@ -195,6 +200,7 @@
           >
             <i data-icon="search" data-size="18"></i>
           </button>
+          <button class="square" id="dictionary" title="Dictionnaire des blocs" aria-label="Dictionnaire des blocs" aria-haspopup="dialog"><i data-icon="book" data-size="18"></i><span>Dictionnaire</span></button>
           <button id="templates" title="Ajouter un script Scratch">
             <i data-icon="plus" data-size="15"></i>Script
           </button>
@@ -225,7 +231,7 @@
           </button>
         </div>
         <div id="legacy" hidden>
-          <span>Un ancien programme reste actif sur cet objet. Il n’est pas modifiable en blocs.</span
+          <span>Cet objet utilise aussi un ancien programme. Tu peux le retirer, mais tu ne peux pas le modifier avec les blocs.</span
           ><button id="discard">Retirer</button>
         </div>
         <div id="editor-shell">
@@ -264,7 +270,7 @@
             ></label>
             <span id="chase-view" hidden><i data-icon="camera" data-size="16"></i>3ᵉ personne</span>
             <label class="dropdown"
-              ><select id="view" aria-label="Angle de vue">
+              ><select id="view" aria-label="Angle de vue" title="Choisir la vue de départ de ce niveau en création libre">
                 <option value="home">Isométrique</option>
                 <option value="perspective">Perspective</option>
                 <option value="top">Dessus</option>
@@ -272,7 +278,7 @@
               ><i data-icon="down" data-size="15"></i
             ></label>
             <div class="divider"></div>
-            <button class="square" id="grid" title="Grille et aimantation" aria-pressed="false">
+            <button class="square" id="grid" title="Afficher la grille et aligner les objets sur les cases" aria-pressed="false">
               <i data-icon="grid" data-size="19"></i>
             </button>
             <button class="square" id="home" title="Rétablir la vue"><i data-icon="center" data-size="19"></i></button>
@@ -302,6 +308,7 @@
             <div id="hud" hidden></div>
             <div id="score" hidden><i data-icon="trophy" data-size="18"></i>Score <b>0</b></div>
             <div id="message" hidden></div>
+            <div id="level-transition" role="status" hidden><small></small><strong></strong></div>
             <div id="overlay" hidden role="group" aria-labelledby="outcome-title" aria-describedby="outcome-summary">
               <div>
                 <h2 id="outcome-title"></h2>
@@ -437,10 +444,11 @@
           <div class="destinations" role="group" aria-label="Choisir un espace">
             <button id="learn" aria-pressed="true"><i data-icon="book" data-size="20"></i>Tutoriels</button>
             <button id="create" aria-pressed="false"><i data-icon="cube" data-size="20"></i>Création libre</button>
+            <button id="projects" aria-pressed="false"><i data-icon="layers" data-size="20"></i>Mes projets</button>
           </div>
           <div class="library-tools">
             <button class="theme-toggle square" aria-label="Passer en mode clair"></button>
-            <button id="open"><i data-icon="open" data-size="20"></i>Ouvrir un projet</button>
+            <button id="open" title="Choisir un fichier .studio3d ou .json sur cet ordinateur"><i data-icon="open" data-size="20"></i>Ouvrir un projet</button>
           </div>
         </div>
       </header>
@@ -459,6 +467,7 @@
         </div>
         <div class="library-heading">
           <h2 id="collection"></h2>
+          <button id="progress-book" aria-haspopup="dialog"><i data-icon="trophy" data-size="17"></i><span></span><i data-icon="right" data-size="14"></i></button>
           <div id="filters" role="group" aria-label="Filtrer les tutoriels">
             <button data-filter="all" aria-pressed="true">Tous</button>
             <button data-filter="new" aria-pressed="false">Nouveautés</button>
@@ -470,11 +479,21 @@
             <input id="course-search" type="search" aria-controls="catalogue" />
           </label>
         </div>
+        <p id="project-info" hidden>Ce navigateur garde tes projets et ta progression. Pour continuer sur un autre ordinateur, ouvre ton projet et clique sur « Enregistrer ».</p>
         <p id="course-results" role="status" aria-atomic="true" class="sr-only"></p>
+        <button id="first-project" class="primary" hidden>Créer mon premier projet</button>
         <button id="reset-courses" hidden>Effacer la recherche et les filtres</button>
         <div id="catalogue" role="group" aria-labelledby="collection"></div>
       </div>
     </section>
+    <dialog id="progress-sheet" aria-labelledby="progress-heading">
+      <header class="lesson-row">
+        <h2 id="progress-heading">Ma progression</h2>
+        <button class="square" aria-label="Fermer"><i data-icon="close"></i></button>
+      </header>
+      <p></p>
+      <div id="skills"></div>
+    </dialog>
     <dialog id="lesson-preview" aria-labelledby="lesson-preview-title">
       <header class="lesson-row">
         <h2 id="lesson-preview-title">Assemblage de l’étape</h2>
@@ -524,7 +543,7 @@
       <header>
         <img id="player-image" alt="" />
         <div>
-          <h2 id="player-dialog-title">Personnage joueur</h2>
+          <h2 id="player-dialog-title">Réglages du joueur</h2>
           <strong id="player-name"></strong>
         </div>
         <div class="spacer"></div>
@@ -536,19 +555,20 @@
           <legend><i data-icon="game"></i>Commandes</legend>
           <div class="player-row">
             <label
-              >Direction<select id="player-keys">
+              >Déplacement<select id="player-keys">
                 <option value="zqsd">ZQSD + flèches</option>
                 <option value="wasd">WASD + flèches</option>
                 <option value="arrows">Flèches</option>
               </select></label
             >
-            <label>Marche<input type="number" step="any" min="0" max="100" required id="player-walk" /></label>
-            <label>Course<input type="number" step="any" min="0" max="100" required id="player-run" /></label>
+            <label>Vitesse de marche<input type="number" step="any" min="0" max="100" required id="player-walk" /></label>
+            <label>Vitesse de course<input type="number" step="any" min="0" max="100" required id="player-run" /></label>
             <label>Hauteur du saut<input type="number" step="any" min="0" max="20" required id="player-jump" /></label>
           </div>
+          <p>Avec une vitesse de 3, ton personnage parcourt 3 cases en une seconde.</p>
         </fieldset>
         <fieldset id="clip-fields">
-          <legend><i data-icon="film"></i>Animations du GLB</legend>
+          <legend><i data-icon="film"></i>Animations du modèle</legend>
           <div class="player-row" id="player-clips"></div>
           <p id="clip-info"></p>
         </fieldset>
@@ -567,6 +587,7 @@
               </select></label
             >
           </div>
+          <p>Augmente la distance pour voir plus loin et l’angle pour regarder vers le sol.</p>
         </fieldset>
         <p id="player-error" role="alert" hidden></p>
         <footer>
@@ -595,71 +616,133 @@
           <button class="square" aria-label="Fermer"><i data-icon="close"></i></button>
         </form>
       </header>
+      <details id="help-code" open>
+        <summary>Assembler deux blocs et marquer un point</summary>
+        <p>Dans un projet vide, clique sur « Ajouter » et choisis le robot. Ouvre « Code » et vérifie que le nom du robot apparaît au-dessus des blocs.</p>
+        <ol>
+          <li>Dans « Événements », fais glisser le bloc jaune avec le drapeau vert sur la grille.</li>
+          <li>Dans « Jeu », prends « ajouter 1 au score » par le bord gauche. Glisse-le sous le bloc jaune. Quand l’encoche du bloc jaune s’éclaire, relâche le bouton de la souris.</li>
+          <li>Clique sur « Jouer ». Le score doit afficher 1 dès le début de la partie.</li>
+        </ol>
+        <p>Si le score reste à 0, clique sur « Stop ». Déplace le bloc jaune. Le bloc orange doit le suivre. S’il reste sur place, accroche-le de nouveau.</p>
+      </details>
+      <details id="help-lesson">
+        <summary>Suivre un tutoriel à ton rythme</summary>
+        <p>Lis la consigne à droite. Au début, le bouton en bas de l’étape sert à créer le terrain, à placer les objets ou à choisir le joueur.</p>
+        <p>Les blocs de l’étape s’affichent à gauche. Si tu as ouvert « Tous les blocs », clique sur « Blocs utiles » pour les retrouver. Pour voir comment les assembler, clique sur « Voir le modèle ».</p>
+        <p>Quand le bouton « Tester » apparaît, lis ce que tu dois observer, puis clique dessus. Essaie les commandes indiquées. Si le résultat ne correspond pas, clique sur « Stop » pour corriger tes blocs.</p>
+        <p>« A+ » agrandit les consignes. « Réduire » libère la place pour modifier la scène. Clique sur « Reprendre le tuto » pour retrouver ton étape.</p>
+      </details>
+      <details id="help-scene">
+        <summary>Ajouter un objet et le déplacer</summary>
+        <p>Dans « Scène », clique sur « Ajouter », puis choisis un objet. Pour utiliser ton propre modèle 3D, clique sur « GLB » et choisis un fichier qui se termine par .glb.</p>
+        <p>Sélectionne l’objet dans la liste. Fais-le glisser sur le sol avec le bouton gauche de la souris. Double-clique sur son nom dans la liste pour le voir de près.</p>
+        <p>Dans « Code », vérifie le nom affiché au-dessus des blocs. C’est l’objet qui exécutera ton programme.</p>
+      </details>
+      <details id="help-player">
+        <summary>Contrôler un personnage ou un modèle 3D</summary>
+        <p>En création libre, ouvre « Scène », clique sur « Ajouter », puis sur « Ajouter le joueur 3D ». Clique sur « Jouer ». Déplace-toi avec les flèches, maintiens Maj pour courir et appuie sur Espace pour sauter.</p>
+        <p>Pour utiliser ton propre personnage, importe son fichier GLB. Dans « Scène », sélectionne-le et clique sur « Joueur » dans ses propriétés. Choisis ses vitesses et, si ton modèle en contient, ses animations. Clique sur « Définir comme joueur ».</p>
+        <p>Ouvre « Code » pour modifier les blocs de déplacement et de caméra. Pendant un tutoriel, c’est toi qui assembles ces blocs en suivant les étapes.</p>
+      </details>
+      <details id="help-map">
+        <summary>Construire un terrain et poser des objets</summary>
+        <p>Ouvre « Carte ». Pour commencer rapidement, choisis « Plaine », « Vallée », « Collines » ou « Circuit » en bas de « Terrain ». Ce choix remplace le sol. La flèche « Annuler » te permet de revenir en arrière tant que la carte est ouverte.</p>
+        <p>Pour tracer un chemin, choisis un matériau puis « Ligne ». Maintiens le bouton gauche enfoncé, déplace la souris et relâche à l’arrivée.</p>
+        <p>Pour créer une pente, surélève quelques cases avec « Monter ». Choisis « Rampe » et fais glisser la souris du sol jusqu’au sommet.</p>
+        <p>Dans « Objets », sélectionne un modèle et clique sur la case où tu veux le poser. Clique sur « Terminer la carte » pour revenir à ton programme.</p>
+      </details>
       <details>
-        <summary>Se déplacer au clavier</summary>
-        <p>Avec Tab, passe à la commande suivante. Avec Maj et Tab, reviens en arrière. En début de page, les boutons d’accès rapide mènent directement aux consignes, au programme ou à la scène.</p>
-        <p>Dans les objets de la scène, parcours la liste avec ↑ et ↓. Appuie sur Entrée pour sélectionner un objet. Avec Tab, passe au bouton qui le masque ou le montre, puis aux propriétés.</p>
-        <p>Dans le tutoriel, A+ agrandit les consignes. Pour les faire défiler, sélectionne la zone de lecture avec Tab puis utilise ↑ ou ↓.</p>
-        <p>Pendant une partie, appuie sur Tab puis sur Entrée pour mettre le jeu en pause. Pour revenir au studio, appuie sur Échap.</p>
+        <summary>Choisir la vue de départ</summary>
+        <p>En création libre, arrête la partie et ouvre « Scène ». Choisis une vue au-dessus de la scène. « Dessus » aide à viser une case. « Face » permet de voir la hauteur des sauts.</p>
+        <p>Le jeu conserve ce choix au démarrage de ce niveau. Un bloc de caméra peut ensuite changer la vue. Pour regarder autour de toi, déplace la souris en maintenant le bouton droit enfoncé. Utilise la molette pour zoomer.</p>
+      </details>
+      <details>
+        <summary>Retrouver un bloc et comprendre son effet</summary>
+        <p>Dans « Code », clique sur la loupe pour chercher un bloc.</p>
+        <p>Pour voir les blocs qui dépassent, fais glisser une zone vide de la grille. Clique sur la grille puis appuie sur F pour avoir une vue d’ensemble. Utilise le bouton + pour lire les détails.</p>
+        <p>Pour essayer un bloc avant de l’utiliser, clique sur le livre à côté de la loupe. Choisis un bloc puis clique sur « Tester ». L’exemple se joue dans une petite scène sans modifier ton projet.</p>
+        <button id="help-dictionary"><i data-icon="book"></i> Dictionnaire des blocs</button>
+      </details>
+      <details>
+        <summary>Trouver une erreur avec « Pas à pas »</summary>
+        <p>Dans « Code », choisis l’objet à suivre et clique sur « Pas à pas » près de « Jouer ». Le contour indique le dernier bloc exécuté.</p>
+        <p>Clique sur « Bloc suivant » et regarde ce qui change dans la scène. Si ton programme attend une touche, clique dans la scène et appuie sur cette touche. Clique sur « Continuer » pour reprendre la partie.</p>
+      </details>
+      <details>
+        <summary>Faire passer le joueur au niveau suivant</summary>
+        <p>En création libre, ouvre « Atelier », puis « Niveaux ». Clique sur « Dupliquer ce niveau ». Modifie les obstacles sur la copie pour distinguer les deux cartes.</p>
+        <p>Reviens au premier niveau avec « Modifier ». Dans « Code », place le bloc « passer au niveau suivant » sous l’événement de ton choix, par exemple une pression sur la touche N.</p>
+        <p>Dans « Atelier », ouvre « Niveaux » et clique sur « Jouer depuis le début ». Appuie sur N. Tu dois retrouver les obstacles que tu as modifiés sur la deuxième carte.</p>
+      </details>
+      <details>
+        <summary>Ajouter un bouton, un son ou un effet</summary>
+        <p>En création libre, clique sur « Atelier ». Si tu suis un tutoriel, clique d’abord sur « Réduire ».</p>
+        <p>Dans « Interfaces », ajoute un bouton pendant le jeu et choisis « Envoyer un signal ». Dans « Code », choisis l’objet qui doit réagir. Sous « quand je reçois », ajoute l’action à déclencher. Le nom du signal doit être le même dans le bouton et dans le bloc.</p>
+        <p>Dans « Sons », importe un bruitage ou une musique. Dans « Effets » ou « Environnement », observe le résultat sur ta carte avant de cliquer sur « Appliquer ».</p>
+      </details>
+      <details>
+        <summary>Créer un adversaire qui poursuit le joueur</summary>
+        <p>Dans « Scène », ajoute un joueur puis un autre robot. Pose une caisse entre les deux et laisse de la place sur le côté.</p>
+        <p>Dans « Code », sélectionne le deuxième robot. Dans « Événements », prends « à chaque image ». Dans « Intelligence », prends « poursuivre le joueur » et accroche-le sous le bloc jaune. Clique sur « Jouer ». Le robot doit contourner la caisse pour te rejoindre.</p>
+        <p>Pour qu’il te suive seulement quand il te voit, place cette action dans « si … alors » et glisse « joueur en vue » dans le losange.</p>
+      </details>
+      <details>
+        <summary>Réutiliser des actions avec « Mes blocs »</summary>
+        <p>Choisis un objet, puis ouvre « Atelier » et « Mes blocs ». Crée un bloc appelé « Fêter un point ». Sous « définir Fêter un point », assemble les actions à répéter, par exemple ajouter un point et jouer un son.</p>
+        <p>Glisse ensuite « Fêter un point » à chaque endroit du programme où le joueur gagne un point.</p>
+      </details>
+      <details>
+        <summary>Enregistrer et rouvrir un projet</summary>
+        <p>Retrouve tes jeux et tes étapes dans « Mes projets » à l’accueil, sur le même ordinateur et dans le même navigateur.</p>
+        <p>Pour continuer ailleurs, clique sur « Enregistrer ». Garde le fichier téléchargé, qui se termine par .studio3d ou .json. Sur l’autre ordinateur, clique sur « Ouvrir un projet » à l’accueil, puis sélectionne ce fichier.</p>
+      </details>
+      <details>
+        <summary>Partager un jeu jouable hors connexion</summary>
+        <p>Clique sur « Exporter mon jeu », à droite du bouton « Enregistrer », puis sur « Télécharger le jeu ». Envoie le fichier .html. La personne qui le reçoit peut l’ouvrir dans son navigateur et jouer sans connexion.</p>
+        <p>Le jeu démarre au premier niveau. Pour le modifier plus tard, garde aussi une copie du projet avec « Enregistrer ».</p>
+      </details>
+      <details>
+        <summary>Se déplacer dans le studio au clavier</summary>
+        <p>Appuie sur Tab pour avancer et sur Maj + Tab pour revenir en arrière. En début de page, les raccourcis mènent aux consignes, au programme ou à la scène.</p>
+        <p>Dans la liste des objets, déplace-toi avec les flèches et appuie sur Entrée pour choisir un objet. Dans le tutoriel, sélectionne la zone des consignes avec Tab puis utilise ↑ ou ↓ pour faire défiler le texte.</p>
+        <p>Quand tu joues dans le studio, clique dans la scène puis appuie sur Tab et Entrée pour faire une pause. Échap arrête la partie. Dans le jeu exporté, Échap met le jeu en pause ou le relance.</p>
+      </details>
+      <details>
+        <summary>Assembler des blocs au clavier</summary>
+        <p>Dans « Code », sélectionne un objet et ouvre « Blocs au clavier » avec Ctrl + Entrée (⌘ + Entrée sur Mac). Recherche un bloc et choisis-le avec ↑ ou ↓.</p>
+        <p>Pour l’ajouter directement, appuie sur Entrée. Pour choisir sa place ou modifier une valeur, utilise d’abord Tab. Dans « Mon programme », retrouve un bloc pour le modifier ou le supprimer. Échap ferme la fenêtre.</p>
       </details>
       <details>
         <summary>Construire la carte au clavier</summary>
-        <p>Dans Carte, choisis un pinceau et un matériau ou un objet, puis active « Viser au clavier » ou appuie sur Ctrl + Entrée (⌘ + Entrée sur Mac). Les flèches déplacent la cible d’une case. Appuie sur Entrée ou Espace pour appliquer ton choix.</p>
-        <p>Pour une ligne, une rampe ou un rectangle, appuie sur Entrée au départ, déplace la cible puis appuie de nouveau sur Entrée. Échap annule le tracé en cours. Si tu n’as pas de tracé en cours, Échap te ramène à ton outil.</p>
+        <p>Dans « Carte », choisis un matériau ou un objet, puis clique sur « Viser au clavier » ou appuie sur Ctrl + Entrée (⌘ + Entrée sur Mac). Déplace la cible avec les flèches et valide avec Entrée ou Espace.</p>
+        <p>Pour une ligne, une rampe ou un rectangle, appuie sur Entrée au départ, déplace la cible et appuie de nouveau sur Entrée à l’arrivée. Échap annule le tracé en cours. Si tu n’as pas de tracé en cours, Échap te ramène à ton outil.</p>
       </details>
-      <details open>
-        <summary>Assembler deux blocs</summary>
-        <p>
-          Choisis l’objet à programmer au-dessus des blocs. Fais glisser le bloc au drapeau vert sur la grille. Prends
-          le bloc suivant par son bord gauche, approche-le du bas du premier et relâche quand l’encoche s’allume.
-        </p>
-        <p>
-          Avec les flèches ↑ et ↓, tu peux changer de catégorie de blocs. Pour les emboîter, utilise la souris.
-          Si tu ne vois plus ton programme, appuie sur F pour le recentrer. Pour enlever un bloc, ramène-le dans la
-          liste de gauche.
-        </p>
-      </details>
-      <details>
-        <summary>Avancer dans un tutoriel</summary>
-        <p>
-          Les blocs de l’étape apparaissent à gauche. « Voir le modèle » montre leur ordre. Si tu as changé de
-          catégorie, « Blocs utiles » remet la sélection de l’étape.
-        </p>
-        <p>
-          Après l’assemblage, lis ce que tu dois essayer dans le jeu. Clique sur « Tester » puis utilise les touches
-          indiquées. Quand l’essai est réussi, passe à l’étape suivante.
-        </p>
-      </details>
-      <details>
-        <summary>Changer le décor ou ajouter un objet</summary>
-        <p>
-          Si le tutoriel est ouvert, clique sur « Réduire ». Ouvre « Carte » pour peindre le sol et poser les objets.
-          Ouvre « Scène » pour les déplacer, les renommer ou importer un modèle GLB. Sélectionne « Code » pour
-          programmer l’objet choisi.
-        </p>
-      </details>
-      <details>
-        <summary>Faire pivoter ou rapprocher la vue</summary>
-        <p>
-          Pour tourner autour de la scène, maintiens le bouton droit de la souris et déplace-la. La molette permet de
-          zoomer. Dans « Scène », double-clique sur un objet de la liste pour le voir de près.
-        </p>
-        <p>Le menu de la vue, en haut de la scène, permet de passer de « Dessus » à « Face » ou « Isométrique ».</p>
-      </details>
-      <details>
-        <summary>Définir un joueur</summary>
-        <p>
-          Dans « Scène », choisis ton modèle puis clique sur « Joueur » dans ses propriétés. Choisis ses animations et
-          ses commandes. Tu retrouveras son programme dans « Code ».
-        </p>
-      </details>
-      <details>
-        <summary>Garder mon projet</summary>
-        <p>
-          Le dernier projet reste dans ce navigateur. Clique sur « Enregistrer » pour télécharger une copie avant d’en
-          commencer un autre. À l’accueil, clique sur « Ouvrir un projet » pour retrouver tes blocs et ta progression.
-        </p>
-      </details>
+    </dialog>
+    <dialog id="export-panel" aria-labelledby="export-title" aria-describedby="export-name export-info export-edit">
+      <header>
+        <h2 id="export-title">Exporter mon jeu</h2>
+        <button id="export-close" class="square" aria-label="Fermer" title="Fermer"><i data-icon="close"></i></button>
+      </header>
+      <div class="export-file">
+        <i data-icon="game" data-size="24"></i>
+        <strong id="export-name"></strong>
+      </div>
+      <p id="export-info">
+        Envoie ce fichier HTML à tes amis. Ils pourront l’ouvrir dans leur navigateur et jouer hors connexion.
+      </p>
+      <p id="export-edit">
+        Pour modifier ton jeu plus tard, garde aussi le fichier .studio3d ou .json obtenu avec <strong>« Enregistrer »</strong>.
+      </p>
+      <p id="export-status" hidden>Préparation du jeu…</p>
+      <progress id="export-progress" tabindex="-1" max="100" aria-labelledby="export-status" hidden></progress>
+      <p id="export-error" role="alert"></p>
+      <form method="dialog">
+        <button>Annuler</button>
+        <button id="export-download" class="primary" type="button" autofocus>
+          <i data-icon="lower"></i>Télécharger le jeu
+        </button>
+      </form>
     </dialog>
     <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-info">
       <h2 id="confirm-title"></h2>

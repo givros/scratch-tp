@@ -68,7 +68,9 @@ const kind = {
 const kinds = { ...kind, options: Object.entries(names).map(([k, name]) => [name, k]) };
 
 function define(type, palette, message0, args = [], shape = 'shape_statement') {
-  const args0 = args.map((arg) => (typeof arg === 'string' ? { type: 'input_value', name: arg, check: 'Number' } : arg));
+  const args0 = args.map((arg) =>
+    typeof arg === 'string' ? { type: 'input_value', name: arg, check: 'Number' } : arg,
+  );
   return { type, message0, args0, extensions: ['colours_' + palette, shape] };
 }
 
@@ -78,7 +80,7 @@ export const gameBlocks = [
     tooltip: 'Place ce bloc dans « répéter indéfiniment ». La vitesse est en unités par seconde.',
   },
   define('game_jump', 'motion', 'sauter de %1 unités', ['HEIGHT']),
-  define('game_move', 'motion', 'avancer de %1 unités', ['STEPS']),
+  define('game_move', 'motion', 'avancer de %1 pas', ['STEPS']),
   define('game_turn', 'motion', 'tourner de %1 degrés', ['ANGLE']),
   define('game_face', 'motion', 's’orienter à %1 degrés', ['ANGLE']),
   define('game_change', 'motion', 'ajouter %1 à %2', ['VALUE', axis]),
@@ -119,7 +121,17 @@ export function jumpScript() {
 // Keep input names and dropdown values synchronized with the 3D definitions.
 const keyChoice = (value) =>
   typeof value === 'string' && /^(?:[a-z0-9]|space|any|(?:up|down|left|right) arrow)$/.test(value);
+export const validBlockName = (text) =>
+  typeof text === 'string' &&
+  text.length > 0 &&
+  text.length <= 48 &&
+  text === text.trim() &&
+  !/[%\x00-\x1f]/.test(text);
 const schema = {
+  procedures_definition: ['hat'],
+  procedures_call: ['stack'],
+  argument_reporter_string_number: ['Argument', [], { VALUE: validBlockName }],
+  argument_reporter_boolean: ['Boolean', [], { VALUE: validBlockName }],
   event_whenflagclicked: ['hat'],
   event_whenkeypressed: ['hat', [], { KEY_OPTION: keyChoice }],
   control_wait: ['stack', ['DURATION']],
@@ -157,12 +169,14 @@ const shadows = [
   'sensing_keyoptions',
   'studio_objectMenu',
   'studio_clipMenu',
+  'studio_soundMenu',
   'studio_booleanMenu',
   'studio_vector',
 ];
 // These choices are populated from the scene and may point to a deleted object or clip.
 const dynamicMenus = {
   studio_objectMenu: (value) => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value),
+  studio_soundMenu: (value) => typeof value === 'string' && /^(?:0|[a-f0-9]{64})$/.test(value),
   studio_clipMenu: (value) => typeof value === 'string' && /^\d{1,9}$/.test(value),
 };
 for (const { type, args0, extensions } of [...gameBlocks, ...studioBlocks]) {
@@ -184,7 +198,10 @@ function check(condition) {
 }
 function record(value, allowed) {
   check(
-    value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every((key) => allowed.includes(key)),
+    value &&
+      typeof value === 'object' &&
+      !Array.isArray(value) &&
+      Object.keys(value).every((key) => allowed.includes(key)),
   );
 }
 const coordinate = (value) => Number.isFinite(value) && Math.abs(value) <= 1e6;
@@ -238,9 +255,31 @@ export function validateScript(state) {
   let count = 0;
   function visit(block, depth, allowed, isShadow = false) {
     check(++count <= 1000 && depth <= 128);
-    record(block, ['id', 'type', 'x', 'y', 'fields', 'inputs', 'icons', 'collapsed', 'next']);
+    const definition = block?.type === 'procedures_definition';
+    const custom = definition || block?.type === 'procedures_call';
+    const allowedKeys = ['id', 'type', 'x', 'y', 'fields', 'inputs', 'icons', 'collapsed', 'next'];
+    if (custom) allowedKeys.push('extraState');
+    record(block, allowedKeys);
     check(typeof block.type === 'string' && Object.hasOwn(schema, block.type));
     const [baseShape, inputs = [], fields = {}, connections] = schema[block.type];
+    if (custom) {
+      // Only a typed signature can cross the file boundary, never Scratch's XML.
+      const state = block.extraState;
+      record(state, ['name', 'args']);
+      check(validBlockName(state.name) && Array.isArray(state.args) && state.args.length <= 8);
+      const used = new Set(),
+        labels = new Set();
+      for (const arg of state.args) {
+        record(arg, definition ? ['id', 'kind', 'name'] : ['id', 'kind']);
+        check(typeof arg.id === 'string' && /^arg[0-9]{1,9}$/.test(arg.id) && !used.has(arg.id));
+        check(['n', 's', 'b'].includes(arg.kind));
+        used.add(arg.id);
+        if (definition) {
+          check(validBlockName(arg.name) && !labels.has(arg.name));
+          labels.add(arg.name);
+        }
+      }
+    }
     if (isShadow) check(block.type.startsWith('math_') || shadows.includes(block.type));
     identifier(block.id);
     if ('x' in block) check(coordinate(block.x));
@@ -260,7 +299,7 @@ export function validateScript(state) {
       block.type.startsWith('studio_') && reporters.includes(baseShape)
         ? studioOutputCheck(block.type.slice(7), block.fields?.output)
         : baseShape;
-    check(allowed.includes(shape));
+    check(shape === 'Argument' ? allowed.includes('Number') || allowed.includes('String') : allowed.includes(shape));
     if ('next' in block) {
       check(shape === 'hat' || shape === 'stack');
       record(block.next, ['block']);
@@ -273,10 +312,14 @@ export function validateScript(state) {
       }
     }
     if (!('inputs' in block)) return;
-    record(block.inputs, inputs);
+    const params = block.type === 'procedures_call' ? block.extraState.args : null;
+    record(block.inputs, params ? params.map((arg) => arg.id) : inputs);
     for (const [name, input] of Object.entries(block.inputs)) {
       const stack = name === 'SUBSTACK' || name === 'SUBSTACK2';
-      const condition = name === 'CONDITION' || ['operator_not', 'operator_and', 'operator_or'].includes(block.type);
+      const condition =
+        params?.find((arg) => arg.id === name)?.kind === 'b' ||
+        name === 'CONDITION' ||
+        ['operator_not', 'operator_and', 'operator_or'].includes(block.type);
       record(input, isShadow ? ['shadow'] : stack || condition ? ['block'] : ['block', 'shadow']);
       check('shadow' in input || 'block' in input);
       const types = connections?.[name] ?? (stack ? ['stack', 'end'] : condition ? ['Boolean'] : reporters);

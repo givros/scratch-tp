@@ -1,0 +1,108 @@
+body:not([data-mode='code']) #debug {
+  display: none;
+}
+#top .player #debug {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+}
+#top .player #debug:hover:enabled,
+#top .player #debug[aria-pressed='true'] {
+  background: var(--accent-fill);
+}
+@media (max-width: 1360px) {
+  #top:has(#resume-guide:not([hidden])) #modes button {
+    padding-inline: 9px;
+  }
+  #top:has(#resume-guide:not([hidden])) .player #debug {
+    width: 34px;
+    padding: 0;
+  }
+  #top:has(#resume-guide:not([hidden])) #debug span {
+    display: none;
+  }
+}
+@media (max-width: 1120px) {
+  body:not(.guided-fast) #top .player #debug {
+    width: 34px;
+    padding: 0;
+  }
+  body:not(.guided-fast) #debug span {
+    display: none;
+  }
+  #top .player #play {
+    padding-inline: 6px;
+  }
+}
+#debug-panel {
+  flex: none;
+  border-top: 1px solid var(--accent-line);
+  background: var(--panel);
+  padding: 9px 13px 12px;
+}
+#debug-panel > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#debug-title {
+  color: var(--accent-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+  margin-right: auto;
+}
+#debug-panel button {
+  min-height: 32px;
+}
+#debug-next[aria-disabled='true'] {
+  background: var(--raised);
+  color: var(--muted);
+  cursor: default;
+  box-shadow: none;
+}
+#debug-info {
+  color: var(--ink);
+  margin: 6px 0 9px;
+  max-height: 4.35em;
+  line-height: 1.45;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#debug-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 64px;
+  overflow: auto;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+#debug-values span {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--raised);
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+#debug-values b {
+  color: var(--ink);
+  margin-left: 3px;
+}
+#debug-values .changed {
+  color: var(--success);
+  background: var(--success-fill);
+}
+#debug-values:focus-visible {
+  outline: 2px solid var(--focus);
+}
+#editor .debug-current > .blocklyPath {
+  stroke: #1b1950 !important;
+  stroke-width: 3.5px !important;
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px var(--accent));
+}
+[data-theme='dark'] #editor .debug-current > .blocklyPath {
+  stroke: white !important;
+  filter: drop-shadow(0 0 2px #1a1244) drop-shadow(0 0 5px #8e73ff);
+}

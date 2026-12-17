@@ -1,0 +1,70 @@
+#lesson #challenges {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+}
+#lesson #challenges button {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 7px 12px;
+  border: 1px solid var(--edge);
+  background: var(--inset);
+  color: var(--heading);
+  font-size: inherit;
+  text-align: left;
+  white-space: normal;
+}
+#lesson #challenges button:is(:hover:enabled, :focus-visible, .current) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+#lesson #challenges button:disabled {
+  color: var(--muted);
+  opacity: 1;
+}
+#challenges b {
+  display: grid;
+  place-items: center;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--raised);
+}
+#challenges .current b {
+  color: white;
+  background: var(--action);
+}
+#challenges span {
+  font-size: 0.9em;
+  color: var(--muted);
+}
+#challenges .current span {
+  color: var(--accent-ink);
+}
+#challenges .complete :is(b, span) {
+  color: var(--success);
+}
+#challenges .complete b {
+  background: var(--success-fill);
+}
+#lesson #challenge-next-hint {
+  font-size: inherit;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  font-weight: bold;
+  min-height: 36px;
+  margin-top: 4px;
+  white-space: normal;
+  padding: 5px 12px;
+}
+#lesson #challenge-next-hint:hover {
+  background: var(--accent-hover);
+}
+#lesson #challenge-hint-text {
+  border-left: 3px solid var(--accent);
+  margin: 8px 0;
+  padding: 3px 12px;
+}

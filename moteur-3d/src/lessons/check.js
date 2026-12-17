@@ -92,7 +92,7 @@ function compareBlock(actual, expected, ordered, context) {
   if (got?.type !== want.type) return miss;
   let matched = 1;
   for (const [name, value] of Object.entries(want.fields ?? {})) {
-    if (String(field(got, name)) !== String(value)) return { ...miss, field: name, matched };
+    if (String(field(got, name)) !== String(value)) return { ...miss, actual: got, field: name, matched };
     matched++;
   }
   for (const [slot, connection] of Object.entries(want.inputs ?? {})) {
@@ -168,15 +168,19 @@ function category({ type }) {
 }
 
 function option(block, name) {
-  if (name === 'KEY_OPTION') return option({ type: 'studio_held', fields: { key: block.fields[name] } }, 'key');
+  if (name === 'KEY_OPTION') return option({ type: 'studio_held', fields: { key: block.fields?.[name] } }, 'key');
   const arg = definitions.get(block.type)?.args0?.find((a) => a.name === name);
-  return arg?.options?.find(([, id]) => id === field(block, name))?.[0] ?? field(block, name);
+  return arg?.options?.find(([, id]) => id === field(block, name))?.[0] ?? field(block, name) ?? '…';
 }
 
 function label(block) {
   const { type } = block;
   if (type === 'event_whenkeypressed') return 'quand la touche ' + option(block, 'KEY_OPTION') + ' est pressée';
   if (type === 'studio_raceScroll') return 'faire défiler les objets ' + option(block, 'kind');
+  if (type === 'studio_displayText' || type === 'studio_displayValue') {
+    const row = type === 'studio_displayText' ? 'texte' : 'valeur';
+    return 'afficher en ' + option(block, 'slot') + ' … / ' + row + ' …';
+  }
   if (native[type]) return native[type][1];
   const def = definitions.get(type);
   if (!def) return 'bloc';
@@ -189,7 +193,7 @@ function label(block) {
     .replace('%%', '%');
 }
 
-function feedback({ expected, field, parent, previous, after, slot }, actor, project) {
+function feedback({ expected, actual, field, parent, previous, after, slot }, actor, project) {
   const gateName = (block) => {
     const id = active(block?.inputs?.target)?.fields?.value;
     return project.objects.find((o) => o.id === id)?.name;
@@ -248,7 +252,15 @@ function feedback({ expected, field, parent, previous, after, slot }, actor, pro
     return 'Dans « ' + label(parent) + ' », saisis « ' + literal(expected) + ' »' + side + '.';
   }
   const name = label(expected);
-  if (field) return 'Dans « ' + name + ' », choisis « ' + option(expected, field) + ' » dans le menu.';
+  if (!parent && expected.type === 'event_whenkeypressed') {
+    const key = option(expected, 'KEY_OPTION');
+    const choose = expected.fields.KEY_OPTION === 'space' ? '' : ' Choisis « ' + key + ' » dans son menu.';
+    return (
+      'Dans Événements, prends « quand la touche espace est pressée ». Commence une nouvelle pile sur la grille de « ' +
+      actor.name + ' ».' + choose + (field ? ' Garde les autres commandes.' : '')
+    );
+  }
+  if (field) return 'Dans « ' + label(actual) + ' », choisis « ' + option(expected, field) + ' » dans le menu.';
   const group = category(expected);
   const where = group ? 'Dans ' + group + ', ' : '';
   if (previous) {
@@ -257,7 +269,7 @@ function feedback({ expected, field, parent, previous, after, slot }, actor, pro
     const part = slot === 'SUBSTACK2' ? 'dans la partie « sinon »' : 'à l’intérieur de « ' + label(parent) + ' »';
     return join + ', ' + part + '. Le bloc orange doit entourer les deux actions.';
   }
-  if (!parent) return where + 'commence une pile avec « ' + name + ' » sur « ' + actor.name + ' ».';
+  if (!parent) return where + 'prends « ' + name + ' » et pose-le sur une zone vide de la grille de « ' + actor.name + ' ».';
   const place =
     slot === 'SUBSTACK2'
       ? 'la partie « sinon » de'
@@ -265,7 +277,11 @@ function feedback({ expected, field, parent, previous, after, slot }, actor, pro
         ? 'le creux de'
         : slot === 'CONDITION'
           ? 'la condition de'
-          : 'la case de';
+          : slot === 'OPERAND1'
+            ? 'la case de gauche de'
+            : slot === 'OPERAND2'
+              ? 'la case de droite de'
+              : 'la case de';
   return where + 'glisse « ' + name + ' » dans ' + place + ' « ' + label(parent) + ' ».';
 }
 

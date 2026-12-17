@@ -85,7 +85,7 @@ function keyboard(actor, goal, test) {
       'Si le jeu lit le clavier seulement au départ, il ne saura pas quand tu appuies sur une flèche en cours de partie.',
       [
         'Dans Contrôle, glisse « répéter indéfiniment » juste sous le drapeau.',
-        'Quand le raccord apparaît, relâche. Ces blocs forment une pile.',
+        'Relâche quand les encoches se rejoignent. Les deux blocs forment une pile.',
       ],
       'Si tu déplaces le drapeau, la boucle orange doit le suivre. Son creux est encore vide.',
       'Rapproche le haut du bloc orange du bas du bloc jaune, comme deux pièces de puzzle.',
@@ -113,7 +113,7 @@ function keyboardQuiz(actor) {
     actor,
     'Un pas ou une promenade ?',
     'Imagine que tu remontes le déplacement juste sous le drapeau, au-dessus de la boucle vide.',
-    'Tu tiens → avant de lancer le jeu. Que ferait « ' + actor.name + ' » ?',
+    'Si la flèche → était enfoncée au moment où le jeu lit le clavier, que ferait « ' + actor.name + ' » ?',
     ['Un seul petit pas', 'Des pas jusqu’au bord de la carte', 'Un saut sur place'],
     0,
     'Le drapeau lance une seule fois le bloc bleu. Ensuite, seule la boucle vide recommence.',
@@ -134,9 +134,9 @@ function leap(actor, why, usePlayer = false) {
         usePlayer
           ? 'Dans Joueur, prends « quand le joueur appuie sur Espace ».'
           : 'Dans Événements, prends « quand la touche espace est pressée ».',
-        'Pose ce bloc à côté de la première pile, sur une partie vide de la grille.',
+        'Pose ce bloc sur une partie vide de la grille pour commencer une nouvelle pile.',
       ],
-      'Le saut a son propre départ. Espace pourra lancer le saut même si tu tiens déjà une flèche pour avancer.',
+      'Avec cette nouvelle pile, tu pourras sauter même si tu maintiens une flèche pour avancer.',
       'Un bloc arrondi en haut commence sa propre pile. Il ne peut pas se glisser sous un autre bloc.',
     ),
     task(
@@ -146,7 +146,9 @@ function leap(actor, why, usePlayer = false) {
       'Décoller puis retomber',
       'Espace donne une impulsion vers le haut. La gravité se charge de faire redescendre le personnage.',
       'Dans Mouvement, accroche « sauter de 1.8 unités » juste sous le nouvel événement Espace.',
-      'Lance le test. Si tu es en vue « Dessus », choisis « Isométrique » en haut de la scène pour voir le personnage de côté. Sans avancer, appuie sur Espace. Observe le décollage et l’atterrissage.',
+      usePlayer
+        ? 'Sans avancer, appuie sur Espace. Regarde Nova décoller puis retomber sur le chemin.'
+        : 'Si tu es en vue « Dessus », choisis « Isométrique » en haut de la scène pour voir le saut de côté. Sans avancer, appuie sur Espace.',
       'Si tu veux sauter une deuxième fois, relâche Espace et attends d’avoir atterri avant de rappuyer.',
       jumping,
       'Appuie sur Espace lorsque le personnage est au sol.',
@@ -160,13 +162,13 @@ function jumpSound(actor, usePlayer = false) {
     actor,
     'studio_soundEffect',
     usePlayer ? chain(b('playerJump'), ...pair) : key('space', ...pair),
-    'Donner un son au départ du saut',
-    'Quand tu regardes l’obstacle devant toi, un son court te confirme que le jeu a reçu ton appui.',
+    'Ajouter un bruitage au saut',
+    'Tu peux garder les yeux sur l’obstacle devant toi. Un son bref te confirmera que le personnage a sauté.',
     [
       'Dans Sons, accroche « jouer le son Pièce » sous « sauter ». Ouvre son menu et choisis « Saut ».',
       'Garde ces deux actions dans la pile Espace.',
     ],
-    'Appuie sur Espace. Le son doit commencer au décollage et rester silencieux quand tu marches.',
+    'Marche puis appuie sur Espace. Tu dois entendre le son uniquement au moment du saut.',
     'Si le son se répète, vérifie que le bloc n’est pas dans la boucle du déplacement.',
     jumping,
     'Appuie sur Espace pour essayer le saut avec son bruitage.',
@@ -288,7 +290,7 @@ function crystalHunt(actor, island) {
         (island ? 'jouer le son Pièce' : 'ramasser') +
         ' », à l’intérieur du premier « si ».',
       'Tu dois voir un petit « si » vide à l’intérieur du premier. Chaque condition a son propre rôle.',
-      'Regarde « Voir le modèle » et suis les contours orange depuis la grande boucle vers le centre.',
+      'Clique sur « Voir le modèle ». Suis les contours orange en partant de la grande boucle pour repérer les deux « si ».',
     ),
     task(
       actor,
@@ -597,7 +599,7 @@ function millControls(model, custom = false) {
       ],
       custom
         ? 'Observe ton modèle pendant un cycle complet. Retrouves-tu le mouvement du début ?'
-        : 'Lance le test. Observe la base du moulin et ses ailes. Seules les ailes tournent, tour après tour.',
+        : 'Observe la base du moulin et ses ailes. Seules les ailes tournent, tour après tour.',
       custom
         ? 'Vérifie le nom choisi dans la liste des animations du modèle et la valeur « vrai » du dernier menu.'
         : 'Si le bâtiment pivote en entier, remplace le bloc de mouvement par « jouer » dans Animations.',
@@ -702,10 +704,10 @@ function visitor(actor, name) {
     actor,
     'Retour à « ' +
       actor.name +
-      ' ». Donne les flèches à ce visiteur pour qu’il puisse observer ' +
+      ' ». Programme ses déplacements avec les flèches pour pouvoir observer ' +
       name +
       ' sous plusieurs angles.',
-    'En vue « Dessus », maintiens ↑ puis →. Le visiteur doit avancer puis tourner à droite.',
+    'En vue « Dessus », maintiens ↑ puis relâche la touche et appuie sur →. Le visiteur doit avancer puis aller à droite.',
   );
 }
 
@@ -918,7 +920,7 @@ function exhibit(actor, crate) {
       null,
       'Revenir au sens de départ',
       'Quand Espace est relâchée, le jeu ignore le bloc du « si ». La première rotation reste active.',
-      'Lance le test. Maintiens Espace le temps de voir un détail changer de direction, puis relâche la touche.',
+      'Maintiens Espace le temps de voir un détail changer de direction, puis relâche la touche.',
       'Le modèle doit d’abord tourner dans le sens inverse, puis retrouver sa direction de départ.',
       'Si les deux rotations restent actives, vérifie que seul le bloc -180 se trouve dans le « si ».',
       followedBy(turning(-1), turning(1)),
@@ -1019,8 +1021,8 @@ function thirdPerson(actor, trail, custom = false) {
       trail
         ? 'Quatre pièces balisent le chemin du coffre. Pour voir la première devant toi, tu vas placer la caméra derrière Nova dès le départ.'
         : 'Tu vas marcher, courir et sauter dans la peau de Nova. Commence par préparer la caméra qui suivra ses déplacements.',
-      'Dans Joueur, glisse le bloc jaune « au départ du joueur » sur une zone vide de la grille.',
-      'Le haut arrondi commence une pile. Les blocs placés dessous se lanceront une fois, au début de la partie.',
+      'Dans Joueur, clique sur le bloc jaune « au départ du joueur ». Maintiens le bouton enfoncé, fais glisser le bloc sur une zone vide de la grille et relâche.',
+      'Ce bloc jaune commence une pile. Au début de la partie, le jeu exécutera une fois les blocs que tu accrocheras dessous.',
       'Cherche les mots « au départ ». Le bloc « à chaque image » te servira plus tard pour le clavier.',
     ),
     task(
@@ -1033,11 +1035,9 @@ function thirdPerson(actor, trail, custom = false) {
         'Dans Joueur, accroche « caméra derrière le joueur » sous « au départ du joueur ».',
         trail
           ? 'Dans la case « angle », remplace 15 par 30 pour mieux voir la première pièce.'
-          : 'Garde la distance et la hauteur proposées.',
+          : 'Garde les trois réglages proposés, y compris l’angle de 15°.',
       ],
-      custom
-        ? 'La vue doit passer derrière Nova. Glisse la souris sur la scène pour regarder autour du modèle.'
-        : 'Lance le test. La vue doit passer derrière le casque. Glisse la souris sur la scène pour regarder autour de Nova.',
+      'La caméra passe derrière Nova. Pour tourner autour du personnage, maintiens le bouton gauche de la souris enfoncé sur la scène et déplace la souris.',
       'Si la vue reste en hauteur, déplace le bloc jaune sur la grille. Le bloc de caméra doit le suivre.',
       (game, o) =>
         game.camera.mode === 'thirdPerson' &&
@@ -1045,14 +1045,14 @@ function thirdPerson(actor, trail, custom = false) {
         (!trail || Math.abs(game.camera.pitch - pitch) <= 2),
       trail
         ? 'Règle la dernière case « angle » sur 30 puis relance le test.'
-        : 'Vérifie le raccord entre la caméra et le départ du joueur.',
+        : 'Vérifie que le bloc de caméra est accroché sous « au départ du joueur ».',
     ),
     task(
       actor,
       'studio_playerTick',
       b('playerTick'),
-      'Donner un autre départ à la marche',
-      'La caméra est réglée une fois. Le clavier, lui, peut changer à tout instant. Le jeu doit donc relire les touches à chaque image.',
+      'Lire le clavier à chaque image',
+      'Tu règles la caméra au départ. Pour marcher et t’arrêter à tout moment, Nova doit vérifier à chaque image quelles touches sont enfoncées.',
       'Dans Joueur, dépose « à chaque image du joueur » à côté de la pile de caméra. Garde les deux piles séparées.',
       'Vérifie les deux départs jaunes. La pile « à chaque image du joueur » attend encore une action.',
       'Pour faire de la place, déplace la première pile en la tirant par son bloc jaune.',
@@ -1202,12 +1202,12 @@ function explorer(actor, custom) {
           ' ».',
         'Dans le menu « cristaux », choisis « pièces ».',
       ],
-      'Avance avec ↑ puis décale-toi à droite avec → pour toucher la pièce. Elle disparaît et ton score passe à 1.',
+      'Avance avec ↑ jusqu’à la hauteur de la pièce. Relâche ↑ puis appuie sur → pour la toucher. Elle disparaît et ton score passe à 1.',
       'Si tu peux traverser la pièce, vérifie le menu « pièces ». Garde le bloc dans la pile qui recommence à chaque image.',
       (game) => game.score === 1,
       'Rejoins la pièce à droite du chemin.',
     ),
-    ...scoreSound(actor, 'Rejoins la pièce avec ↑ et →. Tu dois entendre un tintement et gagner un point.'),
+    ...scoreSound(actor, 'Avance avec ↑ jusqu’à la hauteur de la pièce. Relâche ↑ puis va à droite avec →. Tu dois entendre un tintement et gagner un point.'),
     task(
       actor,
       null,
@@ -1215,11 +1215,11 @@ function explorer(actor, custom) {
       'Rapporter la pièce au coffre',
       'Les commandes et le score sont prêts. Combine-les pour récupérer la pièce et atteindre le coffre.',
       [
-        'Prends la pièce à droite du chemin avec ↑ et →.',
-        'Reviens au centre avec ← puis cours avec ↑ et Maj jusqu’au coffre.',
+        'Avance avec ↑ jusqu’à la hauteur de la pièce. Relâche ↑ puis appuie sur → pour la ramasser.',
+        'Reviens au centre du chemin avec ←. Relâche ← puis maintiens ↑ et Maj ensemble pour courir jusqu’au coffre.',
       ],
-      'Approche-toi du coffre avec un point au compteur. Tu peux aussi essayer de sauter sur la caisse à gauche en chemin.',
-      'Si tu rates la pièce, fais demi-tour avec ↓. Le coffre est au fond du chemin, entre les arbres.',
+      'Le score doit passer à 1 avant que Nova traverse le pont. Approche-toi ensuite du coffre pour terminer le tutoriel.',
+      'Si tu dépasses la pièce, recule avec ↓. Si tu es sur l’herbe à droite, reviens vers le chemin avec ←.',
       (game, o) => game.score === 1 && nearChest(game, o),
       'Ramasse la pièce puis approche-toi du coffre.',
     ),
@@ -1333,7 +1333,7 @@ function treasure(actor, coins) {
           'Ouvre « Voir le modèle » et compare la pile à celle de la grille. Dans les deux cas, le capteur doit indiquer « touche joueur actif ? ».',
           'Vérifie que la dernière pile contient « cacher », le point et le son dans le même « si ».',
         ][i],
-        'Pour refaire la pile à la main, clique sur « Blocs utiles » puis sur « Voir le modèle ». Si la copie est grisée, regarde les blocs déjà posés et ajoute ceux qui manquent.',
+        'Si le bouton de copie est grisé, la grille contient déjà des blocs. Clique sur « Voir le modèle », compare les deux piles et ajoute les blocs qui manquent.',
         i === 0 ? (game, o) => game.score >= 2 && !o.visible : undefined,
         'Prends la première pièce puis celle du pont avec ↑.',
       ),

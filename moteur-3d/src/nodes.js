@@ -1,3 +1,7 @@
+import { registerLevels } from './levels.js';
+import { registerAI } from './navigation.js';
+import { registerScreens } from './screens.js';
+import { registerAtmosphere, registerEffects } from './atmosphere.js';
 import { registerLists } from './lists.js';
 import { registerSounds } from './sounds.js';
 import { registerPaint } from './paint.js';
@@ -182,20 +186,22 @@ event(
   ({ frame }) => ({ dt: frame.dt }),
   { dt: num('Delta') },
 );
-event('key', 'Touche pressée', 'Une fois par appui sur la touche.', { key }, ({ frame }, p) => frame.pressed.has(p.key));
-event('released', 'Touche relâchée', 'Quand la touche cesse d’être enfoncée.', { key }, ({ frame }, p) =>
+event('key', 'Touche pressée', 'Une fois par appui sur la touche.', { key }, ({ frame }, p) =>
+  frame.pressed.has(p.key),
+);
+event('released', 'Touche relâchée', 'La pile démarre quand tu relâches la touche choisie. Par exemple, arrête un moteur quand tu relâches la flèche du haut.', { key }, ({ frame }, p) =>
   frame.released.has(p.key),
 );
 event(
   'timer',
-  'À intervalles',
+  'À intervalles réguliers',
   'Le premier signal arrive après la durée indiquée.',
   { seconds: num('Secondes', 1) },
   ({ frame }, p) => frame.tick > 0 && frame.tick % Math.max(1, Math.round(p.seconds / frame.dt)) === 0,
 );
 for (const [id, title, tip] of [
   ['contact', 'Au contact', 'Quand cet objet touche un nouvel objet de ce type.'],
-  ['exit', 'Fin de contact', 'Quand cet objet cesse de toucher un objet de ce type.'],
+  ['exit', 'Fin de contact', 'Cette pile démarre dès que les deux objets se séparent. Tu peux alors effacer un message affiché pendant le contact.'],
 ]) {
   event(
     id,
@@ -216,7 +222,7 @@ for (const [id, title, tip] of [
     { other: obj('Autre') },
   );
 }
-event('landed', 'À l’atterrissage', 'Dès que cet objet retouche un support.', {}, ({ actor, game, state }) => {
+event('landed', 'À l’atterrissage', 'Quand l’objet retouche le sol ou une plateforme après un saut ou une chute, il exécute les blocs placés en dessous.', {}, ({ actor, game, state }) => {
   const grounded = game.api.grounded(actor),
     landed = state.inAir && grounded;
   state.inAir = !grounded;
@@ -255,10 +261,17 @@ flow(
   { a: exec('A'), b: exec('B') },
   () => ({ a: true, b: true }),
 );
-flow('alternate', 'Alterner', 'Alterne entre A et B à chaque passage.', {}, { a: exec('A'), b: exec('B') }, ({ state }) => {
-  state.a = !state.a;
-  return { a: state.a, b: !state.a };
-});
+flow(
+  'alternate',
+  'Alterner',
+  'Alterne entre A et B à chaque passage.',
+  {},
+  { a: exec('A'), b: exec('B') },
+  ({ state }) => {
+    state.a = !state.a;
+    return { a: state.a, b: !state.a };
+  },
+);
 flow('once', 'Une seule fois', 'Ne laisse passer que le premier signal du jeu.', {}, { out: exec() }, ({ state }) => {
   const out = !state.done;
   state.done = true;
@@ -315,7 +328,7 @@ for (const [id, title, type] of [
   pure(
     'select' + id,
     'Choisir ' + title,
-    'Renvoie A si le test est vrai, sinon B.',
+    'Glisse une condition dans la première case. Si elle est vraie, le bloc donne la valeur placée après « alors ». Sinon, il donne celle qui suit « sinon ».',
     { test: bool('Test'), a: type('A'), b: type('B') },
     { value: type('Choix') },
     (_, p) => ({ value: p.test ? p.a : p.b }),
@@ -334,10 +347,10 @@ pure(
 pure(
   'axis',
   'Axe clavier',
-  'Donne −1, 0 ou 1 selon les deux touches enfoncées.',
+  'La première touche donne −1 et la seconde donne 1. Le résultat vaut 0 si tu appuies sur les deux touches ou si tu les relâches.',
   {
-    negative: { ...key, label: '−', default: 'left arrow' },
-    positive: { ...key, label: '+', default: 'right arrow' },
+    negative: { ...key, label: 'Touche (−1)', default: 'left arrow' },
+    positive: { ...key, label: 'Touche (+1)', default: 'right arrow' },
   },
   { value },
   ({ frame }, p) => ({ value: frame.keys.has(p.positive) - frame.keys.has(p.negative) }),
@@ -345,7 +358,7 @@ pure(
 pure(
   'inputVector',
   'Direction clavier',
-  'Direction horizontale unitaire selon les touches et la caméra.',
+  'Donne la direction choisie au clavier sur le sol, en tenant compte de la caméra. Sans touche enfoncée, les trois nombres valent zéro.',
   { keys },
   { direction: vec('Direction') },
   ({ frame }, p) => {
@@ -376,22 +389,22 @@ event(
 );
 event(
   'playerTick',
-  'Joueur à chaque image',
-  'À chaque pas de simulation, uniquement pour le joueur actif.',
+  'À chaque image du joueur',
+  'Répète les actions de cette pile à chaque image, uniquement pour le personnage choisi comme joueur.',
   {},
   ({ actor }) => actor.player === true,
 );
 event(
   'playerJump',
   'Touche de saut',
-  'Une fois par appui du joueur. Relie cette sortie au bloc Sauter.',
+  'Le joueur déclenche cette pile en appuyant sur la touche choisie. Pour le faire sauter, ajoute le bloc « sauter » en dessous.',
   { key },
   ({ actor, frame }, p) => actor.player === true && frame.pressed.has(p.key),
 );
 action(
   'playerMove',
   'Déplacer le joueur',
-  'À chaque image, déplace le joueur selon la caméra. Les flèches fonctionnent aussi. Maintiens la touche de course pour accélérer.',
+  'Sous « à chaque image du joueur », choisis les touches et les vitesses de marche et de course. Pour courir, maintiens aussi la touche de course.',
   {
     keys: { ...keys, default: 'zqsd' },
     walk: num('Marche', 2.2),
@@ -403,7 +416,7 @@ action(
 action(
   'locomotion',
   'Animer le joueur',
-  'À chaque image, joue les animations GLB selon le déplacement réel. Indique les numéros des animations ou 0 si elles manquent.',
+  'Place ce bloc sous « déplacer le joueur ». Choisis les animations du modèle GLB pour le repos, la marche, la course et le saut.',
   { idle: num('Repos'), walk: num('Marche'), run: num('Course'), jump: num('Saut') },
   ({ actor, frame }, p) => {
     if (actor.player === true) frame.locomotion = p;
@@ -412,7 +425,7 @@ action(
 action(
   'thirdPerson',
   'Caméra à la troisième personne',
-  'Suit le joueur depuis l’arrière. La hauteur règle le point visé et l’angle règle l’inclinaison en degrés.',
+  'Accroche ce bloc sous « au départ du joueur » pour le suivre de dos. La distance règle le recul de la caméra et l’angle règle son inclinaison.',
   { distance: num('Distance', 5.5), height: num('Hauteur', 1.25), pitch: num('Angle', 15) },
   ({ game, actor }, p) => {
     Object.assign(game.camera, {
@@ -424,9 +437,16 @@ action(
     });
   },
 );
-pure('player', 'Joueur actif', 'Donne la référence du personnage contrôlé.', {}, { value: obj('Joueur') }, ({ game }) => ({
-  value: game.objects.find((o) => o.player === true),
-}));
+pure(
+  'player',
+  'Joueur actif',
+  'Désigne le personnage que tu contrôles. Place ce bloc dans la case « Cible » d’un autre bloc pour agir sur le joueur.',
+  {},
+  { value: obj('Joueur') },
+  ({ game }) => ({
+    value: game.objects.find((o) => o.player === true),
+  }),
+);
 getter('isPlayer', 'Est le joueur', 'Vrai si la cible est le joueur actif.', bool(), (o) => o.player === true);
 pure(
   'isRunning',
@@ -441,9 +461,9 @@ pure(
 );
 
 category = 'Mouvement 3D';
-getter('position', 'Position', 'Coordonnées X, Y, Z dans la scène.', vec('Position'), (o) => o);
-getter('rotation', 'Rotation', 'Angles X, Y, Z en degrés.', vec('Angles'), rotation);
-getter('scale', 'Échelle', 'Facteur de taille actuel. 1 signifie 100 %.', num('Échelle'), (o) => o.scale);
+getter('position', 'Position', 'Donne la position de la cible sur les trois axes. X indique sa position de gauche à droite, Y sa hauteur et Z sa profondeur sur la carte.', vec('Position'), (o) => o);
+getter('rotation', 'Rotation', 'Donne les angles de la cible autour des trois axes, en degrés. Par exemple, l’angle autour de Y indique sa direction sur le sol.', vec('Angles'), rotation);
+getter('scale', 'Échelle', 'Compare la taille de l’objet à celle du modèle de départ. Le résultat vaut 1 pour la taille normale et 2 pour une taille double.', num('Échelle'), (o) => o.scale);
 action(
   'setPosition',
   'Téléporter',
@@ -461,21 +481,21 @@ change(
 action(
   'move',
   'Déplacer',
-  'Ajoute une distance en coordonnées mondiales. Les obstacles bloquent le déplacement horizontal.',
+  'Déplace l’objet le long des axes de la carte, quelle que soit sa direction. Sur le sol, il s’arrête contre les obstacles solides.',
   { delta: vec('Écart', ahead) },
   ({ game, actor }, p) => translate(game, actor, p.delta),
 );
 action(
   'moveLocal',
   'Déplacer localement',
-  'Ajoute un déplacement dans les axes de cet objet.',
+  'Le déplacement dépend de l’orientation de l’objet. Par exemple, avec X et Y à 0 et Z à 1, il avance d’une unité dans sa propre direction.',
   { delta: vec('Écart', ahead) },
   ({ game, actor }, p) => translate(game, actor, local(actor, p.delta)),
 );
 action(
   'forward',
   'Avancer',
-  'Avance le long de l’axe Z local de cet objet.',
+  'L’objet avance dans la direction où il regarde. Un pas correspond à la largeur d’une case. Une valeur négative le fait reculer.',
   { distance: num('Distance', 1) },
   ({ game, actor }, p) => translate(game, actor, local(actor, ahead).multiplyScalar(p.distance)),
 );
@@ -513,7 +533,7 @@ action(
 action(
   'lookAt',
   'Regarder un point',
-  'Oriente l’axe Z local vers le point indiqué.',
+  'Tourne l’objet pour que son avant pointe vers la position choisie. Utilise ce bloc à chaque image pour suivre une cible en mouvement.',
   { point: vec('Point') },
   ({ game, actor }, p) => {
     const d = v(p.point).sub(actor);
@@ -524,7 +544,7 @@ action(
 action(
   'orbit',
   'Tourner autour',
-  'Fait pivoter la position autour d’un point et d’un axe.',
+  'Déplace l’objet autour du point choisi. Avec un axe vertical et un angle de 90°, il parcourt un quart de cercle.',
   { pivot: vec('Centre'), axis: vec('Axe', up), angle },
   ({ game, actor }, p) => {
     if (len(p.axis))
@@ -541,7 +561,7 @@ action(
 change(
   'setScale',
   'Régler l’échelle',
-  'Fixe la taille de la cible entre 0,1 et 4.',
+  'Choisis la taille de la cible. Une échelle de 0,5 réduit sa taille de moitié et une échelle de 2 la double. Les valeurs vont de 0,1 à 4.',
   { scale: num('Échelle', 1) },
   (o, p, { game }) => {
     o.scale = p.scale;
@@ -553,14 +573,14 @@ for (const [id, title, axis] of [
   ['right', 'Droite', { ...zero, x: 1 }],
   ['up', 'Haut', up],
 ]) {
-  getter(id, title + ' de l’objet', 'Direction unitaire après rotation de la cible.', vec('Direction'), (o) =>
+  getter(id, title + ' de l’objet', 'Donne la direction de cet axe une fois l’objet tourné. Le résultat est une flèche de longueur 1, décrite par ses valeurs X, Y et Z.', vec('Direction'), (o) =>
     local(o, axis),
   );
 }
 pure(
   'worldPoint',
   'Local vers monde',
-  'Convertit un point local de la cible en position dans la scène.',
+  'Donne la position sur la carte d’un point lié à l’objet. Par exemple, trouve la position du nez d’un kart après un virage.',
   { target, point: vec('Local') },
   { value: vec('Monde') },
   (_, p) => ({
@@ -570,7 +590,7 @@ pure(
 pure(
   'localPoint',
   'Monde vers local',
-  'Exprime une position de la scène dans le repère de la cible.',
+  'Indique où se situe un point de la carte par rapport à la cible. Un Z positif signifie que le point est devant elle.',
   { target, point: vec('Monde') },
   { value: vec('Local') },
   (_, p) => ({
@@ -591,9 +611,16 @@ action(
   { height: num('Hauteur', 2) },
   ({ game, actor }, p) => game.api.jump(actor, p.height),
 );
-pure('grounded', 'Au sol', 'Vrai si cet objet repose sur un support.', {}, { value: bool('Au sol') }, ({ game, actor }) => ({
-  value: game.api.grounded(actor),
-}));
+pure(
+  'grounded',
+  'Au sol',
+  'Vrai si cet objet repose sur un support.',
+  {},
+  { value: bool('Au sol') },
+  ({ game, actor }) => ({
+    value: game.api.grounded(actor),
+  }),
+);
 pure(
   'touching',
   'Contact par type',
@@ -616,14 +643,14 @@ pure(
 getter(
   'velocity',
   'Vitesse physique',
-  'Vecteur de vitesse dû à la physique en unités par seconde.',
+  'Donne la vitesse sur chaque axe, en unités par seconde. Pendant un saut, Y est positif à la montée et négatif à la descente.',
   vec('Vitesse'),
   (o) => o.velocity,
 );
 change(
   'setVelocity',
   'Fixer la vitesse',
-  'Remplace la vitesse physique de la cible.',
+  'Donne une vitesse à la cible sur les trois axes. Par exemple, règle Y sur 5 pour lancer une balle vers le haut.',
   { velocity: vec('Vitesse', ahead) },
   (o, p) => {
     o.velocity = { ...p.velocity };
@@ -632,7 +659,7 @@ change(
 action(
   'impulse',
   'Donner une impulsion',
-  'Ajoute instantanément un vecteur à la vitesse physique de cet objet.',
+  'Donne une poussée à l’objet en plus de sa vitesse actuelle. Augmente la valeur de Y pour l’envoyer plus haut.',
   { impulse: vec('Impulsion', { x: 0, y: 7, z: 0 }) },
   ({ actor }, p) => {
     actor.velocity = v(actor.velocity).add(p.impulse);
@@ -641,7 +668,7 @@ action(
 action(
   'accelerate',
   'Accélérer',
-  'À chaque image, applique une accélération en unités par seconde carrée.',
+  'Teste ce bloc sous « à chaque image ». Avec X à 3, un objet immobile atteint une vitesse de 3 unités par seconde sur cet axe en une seconde.',
   { acceleration: vec('Accélération', ahead) },
   ({ actor, frame }, p) => {
     actor.velocity = v(actor.velocity).addScaledVector(p.acceleration, frame.dt);
@@ -650,7 +677,7 @@ action(
 action(
   'brake',
   'Freiner',
-  'À chaque image, réduit la vitesse physique sans changer sa direction.',
+  'Sous « à chaque image », ce bloc ralentit l’objet jusqu’à l’arrêt. Plus le freinage est fort, plus vite il s’arrête.',
   { force: num('Freinage', 4) },
   ({ actor, frame }, p) => {
     actor.velocity = v(actor.velocity).setLength(Math.max(0, len(actor.velocity) - Math.max(0, p.force) * frame.dt));
@@ -662,7 +689,7 @@ change('stop', 'Immobiliser', 'Annule la vitesse physique de la cible.', {}, (o)
 change(
   'gravity',
   'Régler la gravité',
-  'Active ou suspend l’accélération de la pesanteur.',
+  'Active la gravité pour que l’objet retombe après un saut. Désactive-la pour qu’il puisse rester en l’air.',
   { enabled: bool('Active', true) },
   (o, p, { game }) => game.api.setGravity(o, p.enabled),
 );
@@ -678,7 +705,7 @@ change(
 pure(
   'raycast',
   'Lancer un rayon',
-  'Détecte le premier volume de collision rencontré en ignorant cet objet.',
+  'Envoie un rayon invisible depuis le point choisi. Le menu permet de savoir ce qu’il touche en premier ou de mesurer la distance jusqu’à cet obstacle.',
   {
     origin: vec('Départ'),
     direction: vec('Direction', ahead),
@@ -691,7 +718,7 @@ pure(
 pure(
   'lineOfSight',
   'Ligne de vue',
-  'Vrai si aucun solide visible ne masque le centre de la cible depuis cet objet.',
+  'Le résultat est vrai si le chemin entre le centre des deux objets est dégagé. Un mur solide visible peut bloquer la vue.',
   { target },
   { value: bool('Dégagée') },
   ({ game, actor }, p) => {
@@ -703,13 +730,20 @@ pure(
 );
 
 category = 'Objets';
-pure('self', 'Cet objet', 'Donne la référence de l’objet qui exécute ce script.', {}, { value: obj() }, ({ actor }) => ({
-  value: actor,
-}));
+pure(
+  'self',
+  'Cet objet',
+  'Désigne l’objet qui exécute le programme. Dans un clone, ce bloc désigne la copie elle-même.',
+  {},
+  { value: obj() },
+  ({ actor }) => ({
+    value: actor,
+  }),
+);
 pure(
   'nearest',
   'Objet le plus proche',
-  'Cherche un autre objet visible du type choisi.',
+  'Cherche l’objet visible le plus proche du type choisi. Le menu permet de savoir si le jeu en a trouvé un, de le désigner ou de lire sa distance.',
   { kind },
   { found: bool('Trouvé'), object: obj(), distance: num('Distance') },
   ({ actor, game }, p) => {
@@ -749,7 +783,7 @@ change('show', 'Montrer', 'Affiche la cible dans la scène.', {}, (o) => {
 pure(
   'objectDistance',
   'Distance à la cible',
-  'Distance entre les origines de cet objet et de la cible.',
+  'Mesure en ligne droite la distance jusqu’à la cible, en tenant compte de la différence de hauteur.',
   { target },
   { value: num('Distance') },
   ({ actor }, p) => ({ value: p.target && distance(actor, p.target) }),
@@ -757,7 +791,7 @@ pure(
 pure(
   'directionTo',
   'Direction de la cible',
-  'Vecteur unitaire de cet objet vers la cible.',
+  'Donne la direction à suivre pour atteindre la cible. Multiplie ces trois nombres par une vitesse pour avancer vers elle.',
   { target },
   { value: vec('Direction') },
   ({ actor }, p) => ({ value: p.target && v(p.target).sub(actor).normalize() }),
@@ -785,7 +819,7 @@ function settle(game, o) {
 pure(
   'terrainAt',
   'Lire une case',
-  'Lit la hauteur et le matériau du terrain aux coordonnées X et Z. Le point de sortie est à la surface.',
+  'Choisis une case avec X et Z, puis sélectionne dans le menu ce que tu veux connaître, par exemple la hauteur du terrain ou son matériau.',
   { point: vec('Point') },
   { height: num('Hauteur'), material: text('Matériau'), point: vec('Surface'), exists: bool('Sur la carte') },
   ({ game }, { point }) => {
@@ -801,7 +835,7 @@ pure(
 pure(
   'terrainUnder',
   'Sous l’objet',
-  'Lit le matériau sous le centre de la cible et la hauteur du terrain le plus haut sous sa base.',
+  'Choisis dans le menu le matériau sous la cible, la hauteur du terrain ou la distance entre la cible et le sol.',
   { target },
   { material: text('Matériau'), height: num('Hauteur'), clearance: num('Écart au sol') },
   ({ game }, { target: o }) => {
@@ -850,7 +884,7 @@ change(
 pure(
   'mapSize',
   'Dimensions de la carte',
-  'Donne la largeur sur X et la profondeur sur Z. Le centre de la carte est à l’origine.',
+  'Choisis la largeur de la carte sur X ou sa profondeur sur Z. Le centre de la carte se trouve en X = 0 et Z = 0.',
   {},
   { width: num('Largeur'), depth: num('Profondeur') },
   ({ game }) => {
@@ -866,7 +900,7 @@ const rest = (speed = 1) => ({ index: 0, time: 0, speed, loop: false, playing: f
 action(
   'playAnimation',
   'Jouer une animation',
-  'Lance une animation GLB à partir de son numéro. Une animation déjà en cours continue sans repartir du début.',
+  'Choisis une animation du modèle GLB. Active « en boucle » pour la répéter. Relancer la même animation pendant sa lecture ne la fait pas repartir du début.',
   { target, index: clipIndex, loop: bool('En boucle', true) },
   (_, { target: o, index, loop }) => {
     if (!(clipAt(o, index)?.duration > 0)) return { success: false };
@@ -949,7 +983,7 @@ pure(
 pure(
   'animationInfo',
   'Animations du modèle',
-  'Donne le nombre d’animations du GLB, le nom et la durée en secondes de celle choisie. La première porte le numéro 1.',
+  'Choisis dans le menu l’information qui t’intéresse, par exemple la durée en secondes ou le nom de l’animation sélectionnée.',
   { target, index: clipIndex },
   { count: num('Nombre'), duration: num('Durée'), name: text('Nom'), exists: bool('Disponible') },
   (_, p) => {
@@ -968,7 +1002,7 @@ action('freeCamera', 'Libérer la caméra', 'Arrête le suivi et rétablit les r
 action(
   'cameraAngle',
   'Orienter la caméra',
-  'Définit la direction horizontale et l’élévation en degrés.',
+  'La direction fait tourner la caméra autour de la scène. Augmente l’inclinaison pour voir davantage le sol depuis le dessus.',
   { yaw: num('Direction', 25), pitch: num('Élévation', 35) },
   ({ game }, p) => {
     game.camera.yaw = p.yaw % 360;
@@ -978,7 +1012,7 @@ action(
 action(
   'zoom',
   'Zoom de la caméra',
-  'Règle le facteur de grossissement de 0,4 à 3.',
+  'Rapproche ou éloigne la vue. Choisis 1 pour la vue normale ou 2 pour voir les objets deux fois plus grands. Le zoom varie de 0,4 à 3.',
   { zoom: num('Facteur', 1.5) },
   ({ game }, p) => {
     game.camera.zoom = clamp(p.zoom, 0.4, 3);
@@ -986,7 +1020,7 @@ action(
 );
 pure(
   'cameraYaw',
-  'Direction caméra',
+  'Direction de la caméra',
   'Angle horizontal courant de la caméra en degrés.',
   {},
   { value: num('Angle') },
@@ -1046,7 +1080,7 @@ pure('time', 'Temps écoulé', 'Temps de jeu écoulé en secondes.', {}, { value
 action(
   'timeScale',
   'Vitesse du jeu',
-  'Modifie le rythme de la simulation. 1 donne la vitesse normale.',
+  'Règle la vitesse de toute la partie. Essaie 0,5 pour un ralenti, 1 pour la vitesse normale ou 2 pour jouer deux fois plus vite.',
   { factor: num('Facteur', 1) },
   ({ game }, p) => {
     game.timeScale = clamp(p.factor, 0.1, 3);
@@ -1076,7 +1110,7 @@ function write(game, key, data) {
 for (const [id, label, port] of [
   ['Number', 'un nombre', num()],
   ['Vector', 'un vecteur', vec()],
-  ['Boolean', 'un booléen', bool('Valeur')],
+  ['Boolean',  'une valeur vraie ou fausse', bool('Valeur')],
   ['Text', 'un texte', text()],
   ['Object', 'un objet', obj()],
 ]) {
@@ -1084,14 +1118,14 @@ for (const [id, label, port] of [
   action(
     'set' + id,
     'Mémoriser ' + label,
-    'Enregistre la valeur sous ce nom pour tous les scripts.',
+    'Choisis un nom pour cette variable. Tous les objets du niveau pourront lire ou modifier sa valeur en utilisant le même nom et le même type.',
     { name: variable, value: port },
     ({ game }, p) => write(game, variableKey(p), p.value),
   );
   pure(
     'get' + id,
     'Lire ' + label,
-    'Lit la valeur enregistrée sous ce nom.',
+    'Indique le nom de la variable pour retrouver la valeur enregistrée. Glisse ce bloc dans la case où tu veux utiliser cette valeur.',
     { name: variable },
     { value: port },
     ({ game }, p) => ({ value: game.variables.get(variableKey(p)) }),
@@ -1099,8 +1133,8 @@ for (const [id, label, port] of [
 }
 action(
   'increment',
-  'Incrémenter',
-  'Ajoute une quantité à une variable numérique. Sa valeur initiale est zéro.',
+  'Ajouter à une variable',
+  'Ajoute un nombre à la valeur déjà mémorisée. Si la variable n’existe pas encore, elle part de zéro. Un nombre négatif la diminue.',
   { name: variable, delta: num('Écart', 1) },
   ({ game }, p) => {
     const key = 'Number:' + p.name;
@@ -1113,7 +1147,7 @@ action(
 pure(
   'join',
   'Assembler du texte',
-  'Concatène deux textes, dans l’ordre A puis B.',
+  'Place le second texte à la suite du premier. Pour séparer deux mots, termine le premier par un espace.',
   { a: text('A', 'Score '), b: text('B') },
   { value: text() },
   (_, p) => ({ value: p.a + p.b }),
@@ -1168,16 +1202,23 @@ pure(
   { value: vector },
   (_, p) => ({ value: v(p.vector).normalize() }),
 );
-pure('length', 'Longueur', 'Calcule la norme du vecteur.', { vector }, { value: num('Longueur') }, (_, p) => ({
+pure('length', 'Longueur', 'Mesure la longueur de la flèche décrite par X, Y et Z. Avec X = 3, Y = 4 et Z = 0, la longueur vaut 5.', { vector }, { value: num('Longueur') }, (_, p) => ({
   value: len(p.vector),
 }));
-pure('distance', 'Distance 3D', 'Distance en ligne droite entre deux points.', pair, { value: num('Distance') }, (_, p) => ({
-  value: distance(p.a, p.b),
-}));
-pure('direction', 'De A vers B', 'Direction unitaire du point A vers le point B.', pair, { value: vector }, (_, p) => ({
+pure(
+  'distance',
+  'Distance 3D',
+  'Distance en ligne droite entre deux points.',
+  pair,
+  { value: num('Distance') },
+  (_, p) => ({
+    value: distance(p.a, p.b),
+  }),
+);
+pure('direction', 'De A vers B', 'Donne la direction à suivre pour aller de A à B. La flèche mesure une unité, sauf si les deux points sont confondus.', pair, { value: vector }, (_, p) => ({
   value: v(p.b).sub(p.a).normalize(),
 }));
-pure('dot', 'Produit scalaire', 'Mesure l’alignement de deux vecteurs.', pair, { value: result }, (_, p) => ({
+pure('dot', 'Produit scalaire', 'Compare deux directions. Un résultat positif indique un angle inférieur à 90°, un résultat négatif indique un angle supérieur à 90°.', pair, { value: result }, (_, p) => ({
   value: v(p.a).dot(p.b),
 }));
 pure(
@@ -1199,7 +1240,7 @@ pure(
 pure(
   'vectorLerp',
   'Interpoler en 3D',
-  'Donne une position entre A et B pour une part comprise entre 0 et 1.',
+  'Choisis un point sur le trajet de A à B. Avec 0 tu restes en A, avec 0,5 tu es à mi-chemin et avec 1 tu arrives en B.',
   { ...pair, ratio },
   { value: vector },
   (_, p) => ({ value: v(p.a).lerp(p.b, clamp(p.ratio, 0, 1)) }),
@@ -1215,7 +1256,7 @@ pure(
 pure(
   'project',
   'Projeter sur un axe',
-  'Garde la composante parallèle à un axe.',
+  'Garde seulement la partie du déplacement qui suit l’axe choisi. Avec un axe vertical, seule la hauteur change.',
   { vector, axis: vec('Axe', up) },
   { value: vector },
   (_, p) => ({ value: v(p.vector).projectOnVector(v(p.axis)) }),
@@ -1223,7 +1264,7 @@ pure(
 pure(
   'projectPlane',
   'Projeter sur un plan',
-  'Retire la composante perpendiculaire au plan.',
+  'Garde la partie du déplacement parallèle à une surface. Avec une normale verticale, le déplacement reste horizontal.',
   { vector, normal: vec('Normale', up) },
   { value: vector },
   (_, p) => ({ value: v(p.vector).projectOnPlane(v(p.normal)) }),
@@ -1231,7 +1272,7 @@ pure(
 pure(
   'reflect',
   'Réfléchir une direction',
-  'Calcule la direction de rebond à partir de la normale de la surface.',
+  'Calcule la direction après un rebond. La normale est la flèche perpendiculaire à la surface touchée. Pour un sol plat, elle pointe vers le haut.',
   { vector, normal: vec('Normale', up) },
   { value: vector },
   (_, p) => ({ value: v(p.vector).reflect(v(p.normal).normalize()) }),
@@ -1239,7 +1280,7 @@ pure(
 pure(
   'randomDirection',
   'Direction aléatoire',
-  'Choisit une direction unitaire dans l’espace.',
+  'Choisit au hasard une direction dans l’espace. La flèche obtenue mesure une unité.',
   {},
   { value: vector },
   () => ({ value: new Vector3().randomDirection() }),
@@ -1253,8 +1294,13 @@ for (const [id, label, description, evaluate] of [
   ['subtract', 'Soustraction', 'Calcule A − B.', (a, b) => a - b],
   ['multiply', 'Multiplication', 'Calcule A × B.', (a, b) => a * b],
   ['divide', 'Division', 'Calcule A ÷ B, ou zéro si B vaut zéro.', (a, b) => (b === 0 ? 0 : a / b)],
-  ['modulo', 'Modulo', 'Reste de la division de A par B, de même signe que B.', (a, b) => (b === 0 ? 0 : ((a % b) + b) % b)],
-  ['pow', 'Puissance', 'Élève A à la puissance B.', Math.pow],
+  [
+    'modulo',
+    'Modulo',
+    'Donne le reste de la division de A par B. Par exemple, 5 divisé par 2 donne 2 et il reste 1.',
+    (a, b) => (b === 0 ? 0 : ((a % b) + b) % b),
+  ],
+  ['pow', 'Puissance', 'Calcule A à la puissance B. Par exemple, 5 à la puissance 2 donne 5 × 5, soit 25.', Math.pow],
   ['min', 'Minimum', 'Renvoie le plus petit des deux nombres.', Math.min],
   ['max', 'Maximum', 'Renvoie le plus grand des deux nombres.', Math.max],
   ['atan2', 'Cap horizontal', 'Angle en degrés depuis Z vers X avec A = X et B = Z.', (a, b) => Math.atan2(a, b) / DEG],
@@ -1262,9 +1308,9 @@ for (const [id, label, description, evaluate] of [
   pure(id, label, description, numbers, { value: result }, (_, p) => ({ value: evaluate(p.a, p.b) }));
 }
 for (const [id, label, description, evaluate] of [
-  ['abs', 'Valeur absolue', 'Distance du nombre à zéro.', Math.abs],
-  ['sqrt', 'Racine carrée', 'Racine carrée d’un nombre positif ou nul.', Math.sqrt],
-  ['sign', 'Signe', 'Renvoie −1, 0 ou 1 selon le signe.', Math.sign],
+  ['abs', 'Valeur absolue', 'Donne la distance à zéro. Les nombres −3 et 3 sont tous les deux à trois unités de zéro.', Math.abs],
+  ['sqrt', 'Racine carrée', 'Cherche le nombre positif ou nul qui, multiplié par lui-même, donne la valeur demandée. Pour 25, le résultat est 5.', Math.sqrt],
+  ['sign', 'Signe', 'Le résultat vaut −1 pour un nombre négatif, 0 pour zéro et 1 pour un nombre positif.', Math.sign],
   ['round', 'Arrondir', 'Donne l’entier le plus proche.', Math.round],
   ['floor', 'Entier inférieur', 'Arrondit vers le bas.', Math.floor],
   ['ceil', 'Entier supérieur', 'Arrondit vers le haut.', Math.ceil],
@@ -1276,8 +1322,15 @@ for (const [id, label, description, evaluate] of [
 ]) {
   pure(id, label, description, { value }, { value: result }, (_, p) => ({ value: evaluate(p.value) }));
 }
-pure('constant', 'Nombre', 'Partage une même valeur entre plusieurs entrées.', { value }, { value: result }, (_, p) => p);
-pure('clamp', 'Borner', 'Maintient un nombre dans un intervalle.', { value, ...bounds }, { value: result }, (_, p) => ({
+pure(
+  'constant',
+  'Nombre',
+  'Partage une même valeur entre plusieurs entrées.',
+  { value },
+  { value: result },
+  (_, p) => p,
+);
+pure('clamp', 'Borner', 'Limite un nombre entre un minimum et un maximum. Par exemple, garde les points de vie entre 0 et 100.', { value, ...bounds }, { value: result }, (_, p) => ({
   value: clamp(p.value, Math.min(p.min, p.max), Math.max(p.min, p.max)),
 }));
 pure('random', 'Nombre aléatoire', 'Tire un nombre décimal entre deux bornes.', bounds, { value: result }, (_, p) => ({
@@ -1298,7 +1351,7 @@ pure(
 pure(
   'lerp',
   'Interpoler',
-  'Calcule une valeur entre A et B selon une part de 0 à 1.',
+  'Choisis une valeur entre A et B. La part 0 donne A, la part 1 donne B et la part 0,5 donne leur moyenne.',
   { ...numbers, ratio },
   { value: result },
   (_, p) => ({ value: mix(p.a, p.b, p.ratio) }),
@@ -1346,7 +1399,7 @@ pure(
 pure(
   'mixColor',
   'Mélanger deux couleurs',
-  'Interpole les teintes de A à B avec une part de 0 à 1.',
+  'Mélange les deux couleurs. Mets 0 pour garder A, 1 pour choisir B ou 0,5 pour obtenir autant de A que de B.',
   { a: color('A'), b: color('B', '#6a57ff'), ratio },
   { value: color() },
   (_, p) => ({ value: rgb([1, 3, 5].map((i) => mix(channel(p.a, i), channel(p.b, i), p.ratio))) }),
@@ -1357,8 +1410,8 @@ for (const [id, title, description, compare] of [
   ['equal', 'Égal', 'Teste A = B avec une faible tolérance aux erreurs d’arrondi.', near],
   ['less', 'Inférieur', 'Teste A < B.', (a, b) => a < b],
   ['greater', 'Supérieur', 'Teste A > B.', (a, b) => a > b],
-  ['atLeast', 'Au moins', 'Teste A ≥ B.', (a, b) => a >= b],
-  ['atMost', 'Au plus', 'Teste A ≤ B.', (a, b) => a <= b],
+  ['atLeast', 'Au moins', 'Le résultat est vrai si A est plus grand que B ou égal à B. Par exemple, 5 points suffisent pour atteindre un objectif de 5.', (a, b) => a >= b],
+  ['atMost', 'Au plus', 'Le résultat est vrai si A est plus petit que B ou égal à B. Par exemple, le joueur peut encore acheter un objet qui coûte autant que sa réserve de pièces.', (a, b) => a <= b],
 ]) {
   pure(id, title, description, numbers, { value: bool() }, (_, p) => ({ value: compare(p.a, p.b) }));
 }
@@ -1386,7 +1439,7 @@ pure(
 pure(
   'sameObject',
   'Même objet',
-  'Teste si les deux références désignent le même objet.',
+  'Le résultat est vrai si les deux cases désignent exactement le même objet. Deux caisses identiques restent deux objets différents.',
   { a: obj('A'), b: obj('B') },
   { value: bool() },
   (_, p) => ({ value: p.a != null && p.a === p.b }),
@@ -1421,6 +1474,7 @@ const api = {
 };
 category = 'Interface';
 registerTools(api);
+registerScreens(api);
 category = 'Clones';
 registerInstances(api);
 category = 'Course';
@@ -1433,3 +1487,12 @@ category = 'Listes';
 registerLists(api);
 category = 'Sons';
 registerSounds(api);
+
+category = 'Niveaux';
+registerLevels(api);
+category = 'Intelligence';
+registerAI({ ...api, raycast });
+category = 'Ambiance';
+registerAtmosphere(api);
+category = 'Effets';
+registerEffects(api);

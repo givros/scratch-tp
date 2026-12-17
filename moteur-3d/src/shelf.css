@@ -1,0 +1,153 @@
+.destinations {
+  gap: clamp(4px, 1vw, 18px);
+}
+.library-bar .library-width {
+  grid-template-columns: auto 1fr auto;
+}
+.library-bar .destinations {
+  justify-self: center;
+}
+#progress-book {
+  margin-left: 14px;
+  min-height: 36px;
+  font-size: 15px;
+  padding-inline: 12px;
+  border-radius: 10px;
+  color: var(--accent-ink);
+  background: var(--accent-fill);
+}
+#catalogue h3 {
+  grid-column: 1 / -1;
+  font-size: 17px;
+  color: var(--copy);
+  margin: 8px 0 -3px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+#catalogue h3:first-child {
+  margin-top: 0;
+}
+#catalogue h3::after {
+  content: '';
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+#project-info {
+  font-size: 16px;
+  color: var(--copy);
+  margin: 4px 0 24px;
+}
+.saved-project {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.saved-project > button {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: left;
+  background: transparent;
+  padding: 0 0 12px;
+  gap: 8px;
+  flex: 1;
+}
+.saved-project > button:hover {
+  background: var(--raised);
+}
+.saved-project img {
+  aspect-ratio: 2;
+  width: 100%;
+  background: var(--hero);
+  object-fit: cover;
+}
+.saved-project b,
+.saved-project span {
+  margin-inline: 15px;
+  overflow-wrap: anywhere;
+}
+.saved-project b {
+  font-size: 19px;
+  margin-top: 6px;
+}
+.saved-project span {
+  color: var(--muted);
+  font-weight: normal;
+}
+.saved-project footer {
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 8px 7px 15px;
+}
+.saved-project time {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+.saved-project .trash:hover {
+  color: var(--danger);
+  background: var(--danger-fill);
+}
+#progress-sheet {
+  width: min(786px, 90vw);
+  max-width: none;
+  padding: 22px 26px;
+  max-height: 83vh;
+}
+#progress-sheet header {
+  justify-content: space-between;
+}
+#progress-sheet p {
+  font-size: 16px;
+}
+#skills h3 {
+  margin: 22px 0 8px;
+  color: var(--accent);
+  font-size: 16px;
+}
+#skills button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto 1fr 175px 135px;
+  text-align: left;
+  white-space: normal;
+  min-height: 44px;
+  gap: 10px;
+  padding: 8px 5px;
+  font-size: 15px;
+  font-weight: normal;
+  border-top: 1px solid var(--line);
+}
+#skills small {
+  font-size: 13px;
+  justify-self: start;
+}
+#skills strong {
+  font-size: 14px;
+  justify-self: end;
+  color: var(--muted);
+}
+#skills .mastered :is(svg, strong) {
+  color: var(--success);
+}
+@media (max-width: 1190px) {
+  #filters button {
+    padding-inline: 11px;
+  }
+  .library-bar .destinations button {
+    padding-inline: 7px;
+    font-size: 15px;
+  }
+  .library-bar .destinations {
+    gap: 4px;
+  }
+}

@@ -1,3 +1,7 @@
+import { levelLabels } from './levels.js';
+import { screenLabels } from './screens.js';
+import { aiLabels } from './navigation.js';
+import { atmosphereLabels } from './atmosphere.js';
 import { listLabels } from './lists.js';
 import { soundLabels } from './sounds.js';
 import { paintLabels } from './paint.js';
@@ -8,6 +12,7 @@ import { NODES, BEHAVIORS } from './nodes.js';
 
 const menus = {
   objectMenu: { type: 'object', options: [['moi-même', 'self']] },
+  soundMenu: { type: 'text', options: [['Premier son', '0']] },
   clipMenu: { type: 'number', options: [['aucune', '0']] },
   booleanMenu: {
     type: 'boolean',
@@ -27,6 +32,7 @@ function shadow(key, name, port, value) {
     case 'vector':
       return studioBlock('vector', value);
     case 'text':
+      if (name === 'sound' && NODES[key].category === 'Sons') return studioBlock('soundMenu', { value });
     case 'color':
       return { type: 'text', fields: { TEXT: String(value) } };
     case 'number':
@@ -73,6 +79,10 @@ export function studioBlock(key, values = {}) {
 }
 
 const styles = {
+  Niveaux: 'data',
+  Intelligence: 'sensing',
+  Ambiance: 'looks',
+  Effets: 'looks',
   Listes: 'data',
   Sons: 'sounds',
   Peinture: 'looks',
@@ -145,6 +155,10 @@ export function registerStudioOutputs(Scratch) {
 
 const labels = {
   ...listLabels,
+  ...levelLabels,
+  ...screenLabels,
+  ...aiLabels,
+  ...atmosphereLabels,
   ...soundLabels,
   ...paintLabels,
   ...runnerLabels,
@@ -154,7 +168,7 @@ const labels = {
   tick: 'à chaque image',
   key: 'quand la touche {key} est pressée',
   released: 'quand la touche {key} est relâchée',
-  timer: 'toutes les {seconds} secondes',
+  timer: 'toutes les {seconds} s',
   contact: 'au début du contact avec {kind}',
   exit: 'à la fin du contact avec {kind}',
   landed: 'quand j’atterris',
@@ -185,7 +199,7 @@ const labels = {
   place: 'placer {target}\nen {position}',
   move: 'déplacer de {delta}',
   moveLocal: 'déplacer localement de\n{delta}',
-  forward: 'avancer de {distance} unités',
+  forward: 'avancer de {distance} pas',
   toward: 'aller vers {point}\nà la vitesse {speed}',
   setRotation: 'orienter {target}\nà {angles}',
   rotate: 'tourner de {angles}',
@@ -324,8 +338,9 @@ const tips = {
   receive: 'Quand un objet envoie ce signal, lance les blocs suivants.',
   terrainAt: 'Lit la hauteur, le matériau ou la position au sol de la case aux coordonnées X et Z.',
   playerJump: 'Ajoute un bloc « sauter » sous cet événement.',
-  locomotion: 'Choisis les animations du modèle pour chaque déplacement. Place ce bloc sous « à chaque image du joueur ».',
-  tick: 'Exécute les blocs suivants à chaque pas de simulation.',
+  locomotion:
+    'Choisis les animations du modèle pour chaque déplacement. Place ce bloc sous « à chaque image du joueur ».',
+  tick: 'Répète les actions de cette pile à chaque image du jeu.',
 };
 
 function definition(key, spec, mode) {
@@ -333,7 +348,8 @@ function definition(key, spec, mode) {
   const type = mode === 'pure' ? outputs[0][1].type : mode;
   const palette = mode === 'event' ? 'event' : styles[spec.category];
   const extensions = ['colours_' + palette, shape[type]];
-  if (mode === 'pure' && (outputs.length > 1 || type === 'object' || type === 'vector')) extensions.push('studio_output');
+  if (mode === 'pure' && (outputs.length > 1 || type === 'object' || type === 'vector'))
+    extensions.push('studio_output');
   const args0 = [];
   const template = labels[key] ?? spec.title.toLowerCase() + ' {value}';
   const message0 = template.replace(/\{(\w+)\}/g, (_, name) => {

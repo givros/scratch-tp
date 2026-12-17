@@ -2,6 +2,8 @@ import { courses, lessonSteps, lessonCount, construction, missingConstruction } 
 import { checkStep } from './lessons/check.js';
 import { walkBlocks } from './player.js';
 import { cover } from './library.js';
+import { challengesFor } from './lessons/challenges.js';
+import './challenges.css';
 
 const $ = (id) => document.getElementById(id);
 
@@ -11,13 +13,16 @@ function blockTypes(stacks) {
   return types;
 }
 
+// Keep French quotation marks with their words, including when the guide is enlarged.
+const guideText = (text = '') => text.replaceAll('« ', '«\u00a0').replaceAll(' »', '\u00a0»');
+
 function instruction(text) {
   const row = document.createElement('li');
   for (const part of text.split(/(«[^»]+»)/g)) {
     if (!part.startsWith('«')) row.append(part);
     else {
       const phrase = document.createElement('strong');
-      phrase.textContent = part;
+      phrase.textContent = guideText(part);
       row.append(phrase);
     }
   }
@@ -56,6 +61,20 @@ export function createTutorial({
     target = $('lesson-target');
   const instructions = $('lesson-scroll'),
     readMore = $('lesson-read');
+  // Bonus tasks use the same reading area, controls and play loop as the guide.
+  const challenges = document.createElement('div');
+  challenges.id = 'challenges';
+  challenges.hidden = true;
+  $('lesson-options').after(challenges);
+  const clue = document.createElement('div');
+  clue.id = 'challenge-hint-text';
+  const hintButton = document.createElement('button');
+  hintButton.id = 'challenge-next-hint';
+  hintButton.setAttribute('aria-controls', clue.id);
+  $('lesson-hint').append(clue, hintButton);
+  let tasks = [],
+    challenge,
+    attempt;
   let project,
     progress,
     steps = [],
@@ -159,7 +178,7 @@ export function createTutorial({
   $('lesson-leave').onclick = () =>
     choose(
       'Quitter le tutoriel ?',
-      'La scène et tes blocs resteront dans le projet. Le suivi des étapes sera retiré.',
+      'Tu garderas ta scène et tes blocs, mais tu perdras le suivi des étapes. Pour reprendre plus tard, annule et clique sur « Réduire ».',
       'Quitter',
       leave,
     );
@@ -167,6 +186,8 @@ export function createTutorial({
   function attach(data) {
     project = data;
     progress = project.tutorial;
+    challenge = attempt = null;
+    tasks = [];
     closeSearch();
     playing = false;
     document.body.classList.remove('testing');
@@ -180,6 +201,11 @@ export function createTutorial({
     if (progress) {
       try {
         setup = construction(data);
+        // Older guided projects stored the view in the guide only.
+        const view = setup[2]?.view;
+        if (progress.guided && !data.initialView && view && view !== 'home' && data.objects.some((o) => o.player)) {
+          data.initialView = view;
+        }
         steps = lessonSteps(progress.id, data, setup);
         total = steps.length > setup.length ? steps.length : lessonCount(data, setup, asset(progress.assetId));
         if (setup.length && progress.index >= setup.length && steps.length === setup.length) {
@@ -191,7 +217,7 @@ export function createTutorial({
       if (!steps.length) {
         delete project.tutorial;
         progress = null;
-        notify('Le tutoriel est indisponible pour cette scène. Tu peux toujours modifier ton projet.');
+        notify('Impossible de reprendre ce tutoriel. Tu peux continuer à modifier la scène et les blocs en création libre.');
       }
     }
     visibility();
@@ -203,7 +229,11 @@ export function createTutorial({
   }
 
   function render() {
-    step = steps[progress.index];
+    tasks = progress.guided && progress.index === total ? challengesFor(project) : [];
+    const completed = progress.challenges ?? 0;
+    challenge = progress.challenge <= completed + 1 ? tasks[progress.challenge - 1] : undefined;
+    if (!challenge) delete progress.challenge;
+    step = challenge ?? steps[progress.index];
     const constructing = progress.index < setup.length;
     if (constructing && $('code').classList.contains('expanded')) $('expand-code').click();
     document.body.classList.toggle('constructing', constructing && !dock.hidden);
@@ -227,7 +257,7 @@ export function createTutorial({
       }),
     );
     $('empty-details').textContent = constructing
-      ? 'Dans Carte, utilise Terrain pour modeler le sol et Objets pour placer les modèles. Leurs propriétés apparaîtront ici.'
+      ? 'Dans « Carte », ouvre « Terrain » pour modifier le sol ou « Objets » pour placer un modèle. Sélectionne ensuite un objet pour voir ses réglages ici.'
       : 'Ajoute un objet à la scène pour modifier ses propriétés.';
     attempted = false;
     failedEarlier = -1;
@@ -235,7 +265,7 @@ export function createTutorial({
     $('lesson-back').disabled = progress.index === 0;
     index.replaceChildren(
       ...steps.map(({ title }, i) => {
-        const option = new Option((i + 1) + ' / ' + total + '  ·  ' + title + (i < progress.completed ? '  ✓' : ''), i);
+        const option = new Option(i + 1 + ' / ' + total + '  ·  ' + title + (i < progress.completed ? '  ✓' : ''), i);
         option.disabled = i > progress.completed;
         return option;
       }),
@@ -244,21 +274,24 @@ export function createTutorial({
       const remaining = new Option('Scratch · ' + (total - steps.length) + ' étapes après la construction');
       remaining.disabled = true;
       index.add(remaining);
-    } else if (progress.completed === total) index.add(new Option('Tutoriel terminé', total));
+    } else if (progress.completed === total) {
+      index.add(new Option(progress.guided ? 'Tutoriel terminé · Défis' : 'Tutoriel terminé', total));
+    }
     index.value = String(progress.index);
     showProgress();
     dock.classList.toggle('trial', !!step && !step.focus?.length && !step.editOnly);
     $('lesson-title').textContent = step?.title ?? 'À toi de jouer !';
-    $('lesson-why').textContent =
-      step?.why ?? 'Tu as terminé les ' + total + ' étapes. Enregistre ton projet pour garder ta version du jeu.';
+    $('lesson-why').textContent = guideText(
+      step?.why ?? 'Tu as terminé les ' + total + ' étapes. Enregistre ton projet pour garder ta version du jeu.',
+    );
     const done = step?.button && step.check(project);
     const actions = done
-      ? [instruction('Cette partie de la scène est déjà prête. Tu peux passer à la suite.')]
+      ? [instruction('Cette partie de la scène est prête. Tu peux passer à la suite.')]
       : (step?.actions ?? []).map(instruction);
     if (!progress.guided && setup.length && progress.index === setup.length && step?.stacks.length) {
       actions.unshift(
         instruction(
-          'Clique sur « Blocs utiles ». Attrape un bloc par son bord gauche et glisse-le sur la grille. Pour ajouter le suivant, vise l’encoche et relâche quand tu vois le raccord.',
+          'Clique sur « Blocs utiles ». Saisis un bloc par son bord gauche et glisse-le sur la grille. Pour accrocher le suivant, vise l’encoche du premier et relâche quand les bords se rejoignent.',
         ),
       );
     }
@@ -277,23 +310,61 @@ export function createTutorial({
           ? 'À vérifier'
           : 'À tester'
       : 'Défi libre';
-    $('lesson-test').querySelector('p').textContent = step?.test ?? courses[progress.id].challenge;
+    $('lesson-test').querySelector('p').textContent = guideText(step?.test ?? courses[progress.id].challenge);
     $('lesson-hint').hidden = !step?.hint || !!step.button;
     $('lesson-hint').open = false;
-    $('lesson-hint').querySelector('p').textContent = step?.hint ?? '';
-    $('lesson-view').hidden = !step?.stacks.length;
+    $('lesson-hint').querySelector('p').textContent = guideText(step?.hint ?? '');
+    const overview = tasks.length > 0 && !challenge;
+    challenges.hidden = !overview;
+    if (overview) {
+      $('lesson-title').textContent =
+        completed === tasks.length ? 'Les trois défis sont réussis !' : 'À toi de jouer !';
+      $('lesson-why').textContent =
+        completed === tasks.length
+          ? 'Clique sur un défi pour le relire ou sur « Création libre » pour continuer à modifier ton jeu.'
+          : completed === 0
+            ? 'Ton jeu est prêt. Clique sur « Essayer » pour relever le premier défi. Chaque réussite débloque le défi suivant.'
+            : 'Clique sur « Essayer » pour commencer le défi ' + (completed + 1) + '. Tu peux aussi cliquer sur un défi réussi pour le relire.';
+      $('lesson-test').hidden = true;
+      challenges.replaceChildren(
+        ...tasks.map((task, i) => {
+          const button = document.createElement('button');
+          const number = document.createElement('b');
+          const label = document.createElement('span');
+          number.textContent = i + 1;
+          label.textContent = i < completed ? 'Réussi' : i === completed ? 'Essayer' : 'À suivre';
+          button.disabled = i > completed;
+          button.className = i < completed ? 'complete' : i === completed ? 'current' : '';
+          button.append(number, task.title, label);
+          button.onclick = () => go(total, i + 1);
+          return button;
+        }),
+      );
+    }
+    clue.hidden = true;
+    hintButton.hidden = !challenge;
+    hintButton.textContent = 'Deuxième indice';
+    if (challenge) {
+      $('lesson-counter').textContent = 'Défi ' + progress.challenge + ' sur ' + tasks.length;
+      $('lesson-why').textContent = guideText(challenge.goal);
+      $('lesson-hint').hidden = false;
+      $('lesson-hint').querySelector('p').textContent = guideText(challenge.hints[0]);
+      clue.textContent = guideText(challenge.hints[1]);
+    }
+    $('lesson-view').hidden = !step?.stacks?.length;
     $('lesson-copy').hidden = !step?.copyFrom;
     if (step?.copyFrom)
       $('lesson-copy').querySelector('span').textContent = 'Copier les piles de ' + object(step.copyFrom)?.name;
-    $('lesson-blocks').hidden = !step?.stacks.length;
-    $('lesson-actions').hidden = !step?.actor || (progress.guided && !step.stacks.length && !step.copyFrom);
+    $('lesson-blocks').hidden = !step?.stacks?.length;
+    $('lesson-actions').hidden =
+      !step?.actor || (progress.guided && !challenge && !step.stacks.length && !step.copyFrom);
     update();
     if (progress.guided && !dock.hidden) {
       const currentStep = step;
       requestAnimationFrame(() => {
         if (dock.hidden || currentStep !== step || !progress?.guided) return;
         if (step?.actor) selectTarget();
-        const types = step?.focus ?? [];
+        const types = challenge ? [] : (step?.focus ?? []);
         if (types.length) showBlocks(new Set(types));
         else if (!constructing) showBlocks(null);
         if (step?.actor && $('view').value !== view()) resetCamera();
@@ -398,6 +469,24 @@ export function createTutorial({
       focusStep();
     }
   };
+  hintButton.onclick = () => {
+    if (!challenge) return;
+    if (!clue.hidden) {
+      stop();
+      selectTarget();
+      showBlocks(new Set(challenge.focus));
+      return;
+    }
+    clue.hidden = false;
+    hintButton.textContent = 'Voir les blocs utiles';
+    clue.tabIndex = -1;
+    clue.focus({ preventScroll: true });
+    const area = instructions.getBoundingClientRect();
+    const tip = clue.getBoundingClientRect();
+    const button = hintButton.getBoundingClientRect();
+    if (button.bottom - tip.top <= area.height) hintButton.scrollIntoView({ block: 'nearest' });
+    else clue.scrollIntoView({ block: 'start' });
+  };
   $('lesson-hint').ontoggle = () => {
     if ($('lesson-hint').open) $('lesson-hint').scrollIntoView({ block: 'nearest' });
   };
@@ -410,7 +499,7 @@ export function createTutorial({
     dialog.onclose = dispose;
     $('lesson-diagram').scrollTo(0, 0);
   };
-  function go(i) {
+  function go(i, challengeNumber) {
     const usingSelector = document.activeElement === index;
     stop();
     if (!progress.guided || i < setup.length) closeSearch();
@@ -433,6 +522,7 @@ export function createTutorial({
       total = steps.length;
     }
     progress.index = Math.min(i, total);
+    progress.challenge = challengeNumber;
     render();
     if (step?.actor) selectTarget();
     if (openingCode) refreshCode();
@@ -440,16 +530,17 @@ export function createTutorial({
     store();
   }
   index.onchange = () => go(Number(index.value));
-  $('lesson-back').onclick = () => go(progress.index - 1);
+  $('lesson-back').onclick = () => go(challenge ? total : progress.index - 1);
 
   function feedback(label, message, state = '') {
     if (next.textContent !== label) next.textContent = label;
-    if (status.textContent !== message) status.textContent = message;
+    const detail = guideText(message);
+    if (status.textContent !== detail) status.textContent = detail;
     status.dataset.state = state;
   }
   function update() {
     if (!progress) return;
-    if (!step) return feedback('Continuer en création libre', '');
+    if (!step) return feedback(tasks.length ? 'Création libre' : 'Continuer en création libre', '');
     if (step.quiz) {
       ready = answer === step.quiz.answer;
       $('lesson-options').classList.toggle('incorrect', answer !== undefined && !ready);
@@ -472,6 +563,16 @@ export function createTutorial({
     }
     target.hidden = !!progress.guided && actor?.id === project.selected;
     target.disabled = $('lesson-blocks').disabled = $('lesson-view').disabled = !actor;
+    if (challenge) {
+      $('lesson-actions').hidden = target.hidden;
+      ready = !!actor;
+      if (progress.challenges >= progress.challenge)
+        return feedback(progress.challenge === tasks.length ? 'Terminer' : 'Défi suivant', 'Défi réussi !', 'ok');
+      return feedback(
+        playing ? 'Rejouer' : 'Tester',
+        attempted && !playing ? 'Le défi reste à réussir. Vérifie tes blocs ou consulte un indice, puis clique sur « Tester ».' : '',
+      );
+    }
     if (failedEarlier >= 0) return;
     const result = checkStep(step, project);
     ready = result.ok;
@@ -509,15 +610,27 @@ export function createTutorial({
         'ok',
       );
     }
-    if (playing) return feedback('Rejouer', progress.guided && step.waiting === step.test ? '' : step.waiting ?? '');
+    if (playing) return feedback('Rejouer', progress.guided && step.waiting === step.test ? '' : (step.waiting ?? ''));
     feedback(
       progress.guided ? 'Tester' : 'Jouer et tester',
-      step.stacks.length ? 'Blocs en place. Essaie ton programme.' : 'La scène est prête pour ton essai.',
+      step.stacks.length
+        ? progress.guided
+          ? 'Blocs en place. Clique sur « Tester » pour essayer ton programme.'
+          : 'Blocs en place. Essaie ton programme.'
+        : 'Essaie les commandes indiquées dans la consigne.',
     );
   }
 
   next.onclick = async () => {
-    if (!step) return leave();
+    if (!step) return tasks.length ? minimize(true) : leave();
+    if (challenge) {
+      separateStacks();
+      if (progress.challenges >= progress.challenge)
+        return go(total, progress.challenge < tasks.length ? progress.challenge + 1 : undefined);
+      stop();
+      play();
+      return;
+    }
     if (failedEarlier >= 0) return go(failedEarlier);
     if (step.button && !step.check(project)) {
       next.disabled = true;
@@ -551,6 +664,18 @@ export function createTutorial({
 
   function tick(game) {
     if (!step || !playing || !ready || step.editOnly || progress.index < progress.completed || !game.elapsed) return;
+    if (challenge) {
+      if (!attempt || progress.challenges >= progress.challenge) return;
+      const actor = game.objects.find((o) => o.id === challenge.actor);
+      if (actor && challenge.observe(game, actor, attempt)) {
+        progress.challenges = progress.challenge;
+        update();
+        store();
+      } else if (game.outcome) {
+        feedback('Rejouer', 'La partie est terminée. Clique sur « Stop » pour modifier tes blocs ou sur « Rejouer » pour refaire un essai.');
+      }
+      return;
+    }
     const id = object()?.id;
     const live = game.objects.find((o) => o.id === id);
     if (step.observe && (!live || !step.observe(game, live, project))) {
@@ -569,14 +694,22 @@ export function createTutorial({
   }
   function changed() {
     if (!step) return;
+    // The full script stays editable in a challenge. Give longer stacks room
+    // immediately so the next connection remains visible before the test.
+    if (challenge && !dock.hidden && !playing) {
+      attempted = false;
+      separateStacks();
+    }
     failedEarlier = -1;
     update();
   }
   function gameState(running) {
     playing = running;
+    attempt = running && challenge ? {} : null;
+    if (attempt) $('lesson-hint').open = false;
     document.body.classList.toggle('testing', !!(running && step && ready && !step.editOnly && !dock.hidden));
     // Keep the controls in sight while the game is running, including on a replay.
-    if (step?.playTip) $('lesson-test').querySelector('p').textContent = running ? step.playTip : step.test;
+    if (step?.playTip) $('lesson-test').querySelector('p').textContent = guideText(running ? step.playTip : step.test);
     if (running) {
       attempted = true;
       if (step && ready && !step.editOnly && !dock.hidden) {

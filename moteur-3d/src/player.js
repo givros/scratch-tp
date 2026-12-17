@@ -1,5 +1,6 @@
 import { numbers, validateScript } from './blocks.js';
 import { studioBlock } from './studio-blocks.js';
+import { startsScript } from './graph-runtime.js';
 import { specFor } from './catalog.js';
 
 export const roles = { idle: 'Repos', walk: 'Marche', run: 'Course', jump: 'Saut' };
@@ -43,15 +44,39 @@ export function* walkBlocks(block) {
     block = block.next?.block;
   }
 }
+// Loose stacks are saved in Scratch but never triggered. Follow calls to
+// custom blocks as well, visiting each definition at most once per search.
+export function* connectedBlocks(script, start) {
+  const roots = script.blocks?.blocks ?? [];
+  const pending = start ? [start] : roots.filter(startsScript);
+  let definitions;
+  for (const root of pending) {
+    if (root.enabled === false || root.disabledReasons?.length) continue;
+    for (const block of walkBlocks(root)) {
+      if (block.enabled === false || block.disabledReasons?.length) continue;
+      yield block;
+      if (block.type !== 'procedures_call') continue;
+      definitions ??= new Map(
+        roots.filter((b) => b.type === 'procedures_definition').map((b) => [b.extraState.name, b]),
+      );
+      const name = block.extraState.name;
+      if (definitions.has(name)) {
+        pending.push(definitions.get(name));
+        definitions.delete(name);
+      }
+    }
+  }
+}
+
 export function findBlock(script, type) {
-  for (const stack of script.blocks?.blocks ?? [])
-    for (const block of walkBlocks(stack)) if (block.type === type) return block;
+  for (const block of connectedBlocks(script)) if (block.type === type) return block;
 }
 export function jumpControl(script) {
   for (const stack of script.blocks?.blocks ?? []) {
-    if (stack.type !== 'event_whenkeypressed' && stack.type !== 'studio_playerJump') continue;
-    for (const block of walkBlocks(stack))
-      if (block.type === 'game_jump') return { key: stack.fields?.KEY_OPTION ?? stack.fields?.key ?? 'space', block };
+    if (!['event_whenkeypressed', 'studio_key', 'studio_playerJump'].includes(stack.type)) continue;
+    for (const block of connectedBlocks(script, stack))
+      if (block.type === 'game_jump' || block.type === 'studio_jump')
+        return { key: stack.fields?.KEY_OPTION ?? stack.fields?.key ?? 'space', block };
   }
 }
 function literals(block) {
@@ -68,10 +93,11 @@ export function playerSettings(actor) {
   const height = Math.max(0.35, specFor(actor).height * actor.scale);
   const number = (n) => Math.round(n * 100) / 100;
   const camera = findBlock(script, 'studio_thirdPerson');
+  const jump = literals(jumpControl(script)?.block);
   return {
     facing: actor.facing ?? 0,
     move: { keys: 'zqsd', walk: 2.2, run: 5, sprint: 'shift', ...literals(findBlock(script, 'studio_playerMove')) },
-    jump: { height: literals(jumpControl(script)?.block).HEIGHT ?? 1.8 },
+    jump: { height: jump.HEIGHT ?? jump.height ?? 1.8 },
     clips: { ...suggestClips(actor.clips), ...literals(findBlock(script, 'studio_locomotion')) },
     camera: {
       distance: number(Math.min(20, Math.max(2, height * 2.75))),
@@ -126,14 +152,22 @@ export function playerScript(before, settings, bottom) {
   const action = (key, values) => configure(findBlock(script, 'studio_' + key), studioBlock(key, values));
   const setup = action('thirdPerson', camera);
   const loop = chain(action('playerMove', move), action('locomotion', clips));
-  const leap = configure(jumpControl(script)?.block, numbers('game_jump', { HEIGHT: jump.height }));
+  const previousJump = jumpControl(script)?.block;
+  const leap = configure(
+    previousJump,
+    previousJump?.type === 'studio_jump' ? studioBlock('jump', jump) : numbers('game_jump', { HEIGHT: jump.height }),
+  );
   if (setup || loop) {
     const forever = loop && { type: 'control_forever', inputs: { SUBSTACK: { block: loop } } };
     appendStack(script, chain({ type: 'event_whenflagclicked' }, ifPlayer(chain(setup, forever))), bottom);
     bottom = script.blocks.blocks.at(-1).y + 128 + (setup ? 90 : 0) + (loop ? 310 : 0);
   }
   if (leap)
-    appendStack(script, chain({ type: 'event_whenkeypressed', fields: { KEY_OPTION: 'space' } }, ifPlayer(leap)), bottom);
+    appendStack(
+      script,
+      chain({ type: 'event_whenkeypressed', fields: { KEY_OPTION: 'space' } }, ifPlayer(leap)),
+      bottom,
+    );
   validateScript(script);
   return script;
 }

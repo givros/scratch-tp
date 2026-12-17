@@ -125,7 +125,7 @@ export function registerPaint({ action, pure, event, num, vec, choice, text, boo
   action(
     'setTeam',
     'Choisir une couleur',
-    'Sélectionne la couleur des prochaines empreintes de cet objet.',
+    'Choisis l’équipe de cet objet. La prochaine fois qu’il peindra le sol, il utilisera la couleur de son équipe.',
     { team },
     ({ actor }, p) => {
       actor.team = p.team;
@@ -134,14 +134,14 @@ export function registerPaint({ action, pure, event, num, vec, choice, text, boo
   action(
     'paintHere',
     'Peindre le sol',
-    'Dépose de la peinture sous cet objet. Le rayon est en mètres.',
+    'Peint un disque sous l’objet. Plus le rayon est grand, plus le disque est large. Répète ce bloc en avançant pour tracer une ligne.',
     { radius },
     ({ game, actor }, p) => stamp(game, actor.team, actor, p.radius),
   );
   action(
     'paintForward',
     'Peindre devant',
-    'Peint le terrain dans la direction de cet objet.',
+    'Peint le sol devant l’objet. La portée indique à quelle distance peindre et le rayon indique la taille de la tache.',
     { range: num('Portée', 3), radius },
     ({ actor, game }, p) => {
       const a = (actor.yaw * Math.PI) / 180;
@@ -151,14 +151,14 @@ export function registerPaint({ action, pure, event, num, vec, choice, text, boo
   action(
     'paintAt',
     'Peindre une position',
-    'Dépose une empreinte sur le terrain à la position X et Z indiquée.',
+    'Peint un disque sur la carte à l’endroit indiqué par X et Z. Le rayon règle la taille de la tache.',
     { point, radius },
     ({ game, actor }, p) => stamp(game, actor.team, p.point, p.radius),
   );
   action(
     'paintPointer',
     'Peindre à la souris',
-    'Maintiens le clic gauche. La portée maximale se mesure depuis cet objet.',
+    'Sous « à chaque image », ce bloc peint le terrain sous la souris tant que tu maintiens le bouton gauche enfoncé. La portée limite la distance de tir.',
     { range: num('Portée', 6), radius },
     ({ game, actor }, p) => {
       const hit = game.pointer?.point;
@@ -177,14 +177,14 @@ export function registerPaint({ action, pure, event, num, vec, choice, text, boo
     { value: num() },
     ({ game }, p) => ({ value: cover(game, p.team) }),
   );
-  pure('myCoverage', 'Ma part du terrain', 'Pourcentage du sol de ma couleur.', {}, { value: num() }, ({ game, actor }) => ({
+  pure('myCoverage', 'Ma part du terrain', 'Donne le pourcentage du terrain couvert par la couleur de ton équipe. Par exemple, 50 signifie que ton équipe a peint la moitié de la carte.', {}, { value: num() }, ({ game, actor }) => ({
     value: cover(game, actor.team),
   }));
   const owned = (game, actor, id) => paintOwner(game.paint, actor) === (teamIndex[id] ?? 1);
   pure(
     'paintUnder',
     'Tester une couleur',
-    'Teste la peinture sous cet objet.',
+    'Le résultat est vrai quand l’objet se trouve sur la peinture de l’équipe choisie.',
     { team },
     { value: bool() },
     ({ actor, game }, p) => ({ value: owned(game, actor, p.team) }),
@@ -208,7 +208,7 @@ export function registerPaint({ action, pure, event, num, vec, choice, text, boo
   event(
     'enterPaint',
     'Entrée en zone peinte',
-    'Se déclenche à chaque entrée sur la couleur sélectionnée.',
+    'La pile démarre quand l’objet arrive sur la couleur choisie. Il doit quitter cette couleur puis y revenir pour relancer la pile.',
     { team },
     ({ game, actor, state }, p) => {
       const was = state.on;

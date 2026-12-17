@@ -42,9 +42,12 @@ export const soundLabels = {
   soundEffect: 'jouer le son {effect}',
   playTone: 'jouer un son {wave}\nà {frequency} Hz pendant {duration} s',
   setVolume: 'fixer le volume à {volume} %%',
+  playAudio: 'jouer le son importé {sound}',
+  loopMusic: 'jouer en boucle {sound}',
+  stopMusic: 'arrêter la musique',
   stopSounds: 'arrêter tous les sons',
 };
-export function registerSounds({ action, num, choice, clamp }) {
+export function registerSounds({ action, text, num, choice, clamp }) {
   const effect = choice(
     'Son',
     Object.entries(sounds).map(([id, [label]]) => [id, label]),
@@ -81,11 +84,39 @@ export function registerSounds({ action, num, choice, clamp }) {
     { volume: num('Volume', 80) },
     ({ game }, p) => game.audio?.volume(clamp(p.volume, 0, 100) / 100),
   );
-  action('stopSounds', 'Arrêter les sons', 'Coupe toutes les notes en cours.', {}, ({ game }) => game.audio?.stop());
+  const source = { sound: text('Son', '0') };
+  function trigger(game, id, loop) {
+    if (game.audio?.file(id, loop) === false)
+      game.message = 'Son absent. Dans Atelier, importe un fichier puis choisis-le dans le bloc.';
+  }
+  action(
+    'playAudio',
+    'Jouer un son importé',
+    'Dans Atelier, ajoute un son, puis choisis son nom ici. Utilise un événement pour le jouer une seule fois.',
+    source,
+    ({ game }, p) => trigger(game, p.sound, false),
+  );
+  action(
+    'loopMusic',
+    'Musique en boucle',
+    'Choisis une musique importée dans Atelier. Au démarrage, ce bloc la relance automatiquement à la fin de chaque écoute.',
+    source,
+    ({ game }, p) => trigger(game, p.sound, true),
+  );
+  action(
+    'stopMusic',
+    'Arrêter la musique',
+    'Coupe la musique en boucle et laisse les bruitages se terminer.',
+    {},
+    ({ game }) => game.audio?.stopMusic(),
+  );
+  action('stopSounds', 'Arrêter les sons', 'Coupe les notes, les effets sonores et la musique.', {}, ({ game }) =>
+    game.audio?.stop(),
+  );
 }
 
 let context;
-export function gameAudio() {
+export function gameAudio(files = [], notify = () => {}) {
   if (!globalThis.AudioContext) return;
   try {
     context ??= new AudioContext();
@@ -94,13 +125,66 @@ export function gameAudio() {
     return;
   }
   const playing = new Set();
-  let volume = 0.8;
+  let muted = false,
+    volume = 0.8,
+    music;
+  const clips = new Set();
+  function release(clip) {
+    if (!clips.delete(clip)) return;
+    if (music === clip) music = undefined;
+    clip.pause();
+    clip.removeAttribute('src');
+    clip.load();
+  }
+  function start(clip) {
+    clip.play().catch((error) => {
+      if (!clips.has(clip) || error.name === 'AbortError') return;
+      release(clip);
+      notify('Le navigateur n’a pas pu lire ce son.');
+    });
+  }
   return {
+    mute(value) {
+      muted = value;
+      for (const clip of clips) clip.muted = muted;
+      if (muted) for (const osc of playing) osc.stop();
+    },
     volume(v) {
       volume = v;
+      for (const clip of clips) clip.volume = v;
+    },
+    file(id, loop) {
+      const file = id === '0' ? files[0] : files.find((f) => f.id === id);
+      if (!file?.url) return false;
+      if (loop && music) {
+        if (music.src === file.url) return true;
+        release(music);
+      }
+      if (clips.size >= 12) return true;
+      const clip = new Audio(file.url);
+      clip.volume = volume;
+      clip.muted = muted;
+      clip.loop = loop;
+      clips.add(clip);
+      if (loop) music = clip;
+      clip.onended = () => release(clip);
+      start(clip);
+      return true;
+    },
+    stopMusic() {
+      if (music) release(music);
+    },
+    pause(paused) {
+      for (const clip of clips)
+        if (paused) clip.pause();
+        else start(clip);
+      if (paused) {
+        for (const osc of playing) osc.stop();
+        playing.clear();
+      }
     },
     play(wave, notes) {
-      if (!volume || playing.size + notes.length > 12) return;
+      if (muted || !volume || playing.size + notes.length > 12) return;
       for (const [delay, start, end, seconds] of notes) {
         const osc = context.createOscillator(),
           gain = context.createGain();
@@ -123,6 +207,7 @@ export function gameAudio() {
       }
     },
     stop() {
+      for (const clip of clips) release(clip);
       for (const osc of playing) osc.stop();
       playing.clear();
     },

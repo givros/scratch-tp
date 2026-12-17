@@ -1,6 +1,6 @@
 import { constrain as clampBounds, KINDS, specFor, footprintsOverlap as overlaps } from './catalog.js';
 import { mapBounds, supportHeight, tileAt } from './terrain.js';
-import { createGraphEngine, isStudioHat } from './graph-runtime.js';
+import { createGraphEngine, startsScript } from './graph-runtime.js';
 import { rememberPose } from './render-pose.js';
 
 const HZ = 60;
@@ -9,6 +9,9 @@ const MAX_STEP = 0.5;
 const DEG = Math.PI / 180;
 const EPS = 0.001;
 const BLOCK_BUDGET = 128;
+// A debugger stop inside a conditional is not a Scratch wait. It consumes
+// neither simulated time nor one of the script's execution slots.
+const INSPECT = Symbol('inspect');
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 const numeric = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
 const enabled = (block) => block && block.enabled !== false && !block.disabledReasons?.length;
@@ -42,7 +45,7 @@ export function createRuntime(objects, graphEngine, map = null) {
     outcome: null,
     step,
     get interpolation() {
-      return game.outcome ? 1 : remainder;
+      return game.outcome || game.stepper?.paused ? 1 : remainder;
     },
     get renderTime() {
       return Math.max(0, (tick - 1 + game.interpolation) / HZ);
@@ -63,6 +66,7 @@ export function createRuntime(objects, graphEngine, map = null) {
   let pendingDrive, pendingJump, playerControlled;
   const jumping = new Set();
   const scripts = [];
+  const definitions = new WeakMap();
   let tick = 0,
     frame;
   let remainder = 0;
@@ -82,7 +86,11 @@ export function createRuntime(objects, graphEngine, map = null) {
     actor.moving = false;
     for (const [index, hat] of (actor.script?.blocks?.blocks ?? []).entries()) {
       if (!enabled(hat)) continue;
-      if (hat.type === 'event_whenflagclicked' || hat.type === 'event_whenkeypressed' || isStudioHat(hat)) {
+      if (hat.type === 'procedures_definition') {
+        if (!definitions.has(actor)) definitions.set(actor, new Map());
+        definitions.get(actor).set(hat.extraState.name, hat);
+      }
+      if (startsScript(hat)) {
         scripts.push({ actor, hat, index, iterator: null, wake: 0, lastRun: -Infinity });
       }
     }
@@ -269,7 +277,8 @@ export function createRuntime(objects, graphEngine, map = null) {
           actor.y = y;
           if (wasGrounded && (onSlope || tileAt(map, actor.x, actor.z)?.corners)) {
             const floor = supportHeight(map, actor);
-            if (y > floor && y - floor <= MAX_STEP && !obstacles.some((other) => blockedBy(other, floor))) actor.y = floor;
+            if (y > floor && y - floor <= MAX_STEP && !obstacles.some((other) => blockedBy(other, floor)))
+              actor.y = floor;
           }
           continue;
         }
@@ -346,7 +355,12 @@ export function createRuntime(objects, graphEngine, map = null) {
       supportHeight(map, rotated) > actor.y + EPS ||
       game.objects.some(
         (o) =>
-          o !== actor && o.visible && o.solid && o.y < top(actor) - EPS && top(o) > actor.y + EPS && overlaps(rotated, o),
+          o !== actor &&
+          o.visible &&
+          o.solid &&
+          o.y < top(actor) - EPS &&
+          top(o) > actor.y + EPS &&
+          overlaps(rotated, o),
       )
     ) {
       actor.yaw = oldYaw;
@@ -356,12 +370,26 @@ export function createRuntime(objects, graphEngine, map = null) {
     }
   }
 
-  function read(actor, block) {
+  // Clones share their source script but run it against their own state.
+  function watching(actor) {
+    const target = game.stepper?.target;
+    return target && (target === actor || (actor.birthTick != null && target.script === actor.script));
+  }
+  function read(actor, block, scope) {
+    const value = evaluate(actor, block, scope);
+    if (block && watching(actor)) game.stepper.read(block, value);
+    return value;
+  }
+  function evaluate(actor, block, scope) {
     if (!enabled(block)) return 0;
     const fields = block.fields ?? {};
-    const value = (name) => read(actor, input(block, name));
+    const value = (name) => read(actor, input(block, name), scope);
     const num = (name) => numeric(value(name));
     switch (block.type) {
+      case 'argument_reporter_string_number':
+        return scope?.get(fields.VALUE) ?? 0;
+      case 'argument_reporter_boolean':
+        return Boolean(scope?.get(fields.VALUE));
       case 'math_number':
       case 'math_positive_number':
       case 'math_integer':
@@ -372,6 +400,8 @@ export function createRuntime(objects, graphEngine, map = null) {
         return String(fields.TEXT ?? '');
       case 'studio_objectMenu':
         return studio?.resolve(actor, fields.value ?? 'self') ?? null;
+      case 'studio_soundMenu':
+        return fields.value;
       case 'studio_clipMenu':
         return numeric(fields.value);
       case 'studio_booleanMenu':
@@ -411,39 +441,90 @@ export function createRuntime(objects, graphEngine, map = null) {
       case 'game_left':
         return game.objects.filter((other) => other.visible && other.kind === fields.KIND).length;
       default:
-        return studio?.invoke(frame, actor, block, 'pure', read);
+        return studio?.invoke(frame, actor, block, 'pure', scope ? (o, b) => read(o, b, scope) : read);
     }
   }
 
   // A score event can end the game before this frame's next HUD refresh.
   // Track the actual display objects so a replacement or a one-off snapshot stays untouched.
   const liveScores = new WeakSet();
-  function* execute(actor, first, trigger) {
-    for (let block = first; block && !game.outcome && !actor.deleted; block = block.next?.block) {
+  function* execute(actor, first, trigger, scope, depth = 0) {
+    // Each suspended generator keeps its own parameters, including across waits,
+    // simultaneous calls from other stacks and recursive calls.
+    const localRead = scope ? (o, b) => read(o, b, scope) : read;
+    for (let block = first; block && !game.outcome && !game.nextLevel && !actor.deleted; block = block.next?.block) {
       if (!enabled(block)) continue;
       const fields = block.fields ?? {};
-      const num = (name) => numeric(read(actor, input(block, name)));
-      const condition = () => read(actor, input(block, 'CONDITION'));
+      const num = (name) => numeric(localRead(actor, input(block, name)));
+      const condition = () => localRead(actor, input(block, 'CONDITION'));
       const body = input(block, 'SUBSTACK');
       switch (block.type) {
-        case 'control_wait':
-          yield Math.max(1, Math.round(num('DURATION') * HZ));
+        case 'procedures_call': {
+          const definition = definitions.get(actor)?.get(block.extraState.name);
+          if (!definition || depth >= 32) {
+            game.graphWarning = !definition
+              ? 'Le bloc « ' + block.extraState.name + ' » n’est pas défini sur cet objet.'
+              : 'Trop d’appels imbriqués. Vérifie la condition d’arrêt de « ' + block.extraState.name + ' ».';
+            break;
+          }
+          const args = new Map();
+          for (const { id, name, kind } of definition.extraState.args) {
+            const argument = input(block, id);
+            const value = argument ? localRead(actor, argument) : kind === 's' ? '' : 0;
+            args.set(name, kind === 'b' ? Boolean(value) : value);
+          }
+          if (watching(actor)) game.stepper.hit(actor, block);
+          yield 0;
+          if (watching(actor)) {
+            game.stepper.hit(actor, definition);
+            yield INSPECT;
+          }
+          yield* execute(actor, definition.next?.block, trigger, args, depth + 1);
+          continue;
+        }
+        case 'control_wait': {
+          const delay = Math.max(1, Math.round(num('DURATION') * HZ));
+          if (watching(actor)) game.stepper.hit(actor, block, { delay: delay / HZ });
+          yield delay;
           break;
+        }
         case 'control_wait_until':
-          while (!condition()) yield 1;
-          break;
         case 'control_if':
-        case 'control_if_else':
-          yield* execute(actor, condition() ? body : input(block, 'SUBSTACK2'), trigger);
+        case 'control_if_else': {
+          const wait = block.type === 'control_wait_until';
+          for (;;) {
+            const truth = Boolean(condition());
+            if (watching(actor)) {
+              game.stepper.hit(actor, block, { truth });
+              yield INSPECT;
+            }
+            if (!wait) {
+              yield* execute(actor, truth ? body : input(block, 'SUBSTACK2'), trigger, scope, depth);
+              break;
+            }
+            if (truth) break;
+            yield 1;
+          }
           break;
+        }
         case 'control_repeat':
         case 'control_forever':
         case 'control_repeat_until': {
           const until = block.type === 'control_repeat_until';
           const count = block.type === 'control_repeat' ? Math.round(num('TIMES')) : Infinity;
-          for (let i = 0; i < count && !(until && condition()); i++) {
+          if (count <= 0 && watching(actor)) {
+            game.stepper.hit(actor, block, { iteration: 0, count });
+            yield INSPECT;
+          }
+          for (let i = 0; i < count; i++) {
+            const finished = until && Boolean(condition());
+            if (watching(actor)) {
+              game.stepper.hit(actor, block, until ? { truth: finished } : { iteration: i + 1, count });
+              yield INSPECT;
+            }
+            if (finished) break;
             const start = tick;
-            yield* execute(actor, body, trigger);
+            yield* execute(actor, body, trigger, scope, depth);
             if (start === tick && i + 1 < count) yield 1;
           }
           break;
@@ -511,9 +592,9 @@ export function createRuntime(objects, graphEngine, map = null) {
           break;
         case 'game_end':
           game.outcome = fields.RESULT;
-          return;
+          break;
         default:
-          studio?.invoke(frame, actor, block, 'action', read);
+          studio?.invoke(frame, actor, block, 'action', localRead);
           if (
             block.type === 'studio_displayValue' &&
             (trigger === 'studio_tick' || trigger === 'studio_playerTick') &&
@@ -522,44 +603,115 @@ export function createRuntime(objects, graphEngine, map = null) {
             const display = game.hud?.[fields.slot];
             if (display) liveScores.add(display);
           }
-          if (game.outcome) return;
       }
+      if (watching(actor) && !block.type.startsWith('control_')) game.stepper.hit(actor, block);
+      if (game.outcome || game.nextLevel) return;
       yield 0;
     }
   }
 
   function* runHat(actor, hat, count) {
-    for (let i = 0; i < count && !game.outcome; i++) yield* execute(actor, hat.next?.block, hat.type);
+    for (let i = 0; i < count && !game.outcome; i++) {
+      if (watching(actor)) {
+        game.stepper.hit(actor, hat);
+        yield INSPECT;
+      }
+      yield* execute(actor, hat.next?.block, hat.type);
+    }
   }
 
-  function run(script) {
+  function run(script, resumeAt) {
     const { hat, actor } = script;
     if (actor.deleted || actor.birthTick > tick) return;
-    const key = hat.fields?.KEY_OPTION;
-    let triggered;
-    if (hat.type === 'event_whenflagclicked') triggered = tick === 0;
-    else if (hat.type === 'event_whenkeypressed') triggered = key === 'any' ? pressed.size > 0 : pressed.has(key);
-    else triggered = studio?.invoke(frame, actor, hat, 'event', read);
-    if (!script.iterator && triggered) script.iterator = runHat(actor, hat, triggered);
-    if (!script.iterator || tick < script.wake) return;
-    script.lastRun = tick;
-    for (let i = 0; i < BLOCK_BUDGET; i++) {
+    if (resumeAt == null) {
+      const key = hat.fields?.KEY_OPTION;
+      let triggered;
+      if (hat.type === 'event_whenflagclicked') triggered = tick === 0;
+      else if (hat.type === 'event_whenkeypressed') triggered = key === 'any' ? pressed.size > 0 : pressed.has(key);
+      else triggered = studio?.invoke(frame, actor, hat, 'event', read);
+      if (!script.iterator && triggered) script.iterator = runHat(actor, hat, triggered);
+      if (!script.iterator || tick < script.wake) return;
+      script.lastRun = tick;
+    }
+    for (let i = resumeAt ?? 0; i < BLOCK_BUDGET; i++) {
       const result = script.iterator.next();
+      if (result.value === INSPECT) return i;
       if (result.done) script.iterator = null;
       if (result.value) script.wake = tick + result.value;
-      if (result.done || result.value || actor.deleted || game.outcome) return;
+      if (game.outcome || game.nextLevel) return;
+      if (game.stepper?.paused) return result.value || actor.deleted ? BLOCK_BUDGET : i + 1;
+      if (result.done || result.value || actor.deleted) return;
     }
+  }
+
+  // A paused frame retains the exact script and remaining budget. Resume
+  // without dispatching events twice, sampling inputs again or advancing
+  // the clock, other actors, collisions or animation ahead of that script.
+  let suspended, queuedClick;
+  const queuedKeys = new Set();
+  function finishFrame(startX, startZ, pointer, from = 0, resumeAt) {
+    // Moving the mouse from a target to the debugger's Next button must not
+    // change what a later reporter in that same click handler will read.
+    const livePointer = game.pointer;
+    if (pointer) game.pointer = pointer;
+    for (let i = from; i < scripts.length; i++) {
+      const next = run(scripts[i], i === from ? resumeAt : undefined);
+      if (next != null) {
+        suspended = { startX, startZ, pointer, from: i, resumeAt: next };
+        if (pointer) game.pointer = livePointer;
+        return;
+      }
+      if (game.outcome || game.nextLevel) break;
+    }
+    if (!game.outcome && !game.nextLevel) tickGraphs?.(frame);
+    if (removals) cleanup();
+    if (pointer) game.pointer = livePointer;
+    else if (game.pointer) game.pointer.pressed = false;
+    pressed.clear();
+    if (!game.outcome) {
+      if (pendingJump) jump(player, pendingJump);
+      if (pendingDrive && !playerControlled) legacyDrive(player, pendingDrive.mode, pendingDrive.speed);
+      advancePhysics();
+      const distance = player ? player.runnerStride || Math.hypot(player.x - startX, player.z - startZ) : 0;
+      if (player && !player.airborne) player.jumpDuration = 0;
+      tickGraphs?.afterPhysics?.(1 / HZ, player, distance);
+    }
+    if (game.outcome && game.hud) {
+      for (const display of Object.values(game.hud)) {
+        if (liveScores.has(display)) display.value = game.score;
+      }
+    }
+    game.elapsed = ++tick / HZ;
   }
 
   function step(seconds, held = new Set(), yaw = 0) {
     if (game.outcome || !Number.isFinite(seconds) || seconds <= 0) return;
+    if (game.stepper?.paused) {
+      // A brief press while inspecting a block belongs to the next tick.
+      for (const key of held) queuedKeys.add(key);
+      if (game.pointer?.pressed) {
+        queuedClick = { ...game.pointer };
+        game.pointer.pressed = false;
+      }
+      return;
+    }
+    if (suspended) {
+      const { startX, startZ, pointer, from, resumeAt } = suspended;
+      suspended = undefined;
+      finishFrame(startX, startZ, pointer, from, resumeAt);
+      if (suspended || game.outcome) return;
+    }
+    if (queuedKeys.size) {
+      held = new Set([...queuedKeys, ...held]);
+      queuedKeys.clear();
+    }
     // Keep catch-up bounded when a browser tab has been suspended.
     let remaining = Math.min(seconds, 1) * HZ;
     cameraYaw = yaw;
     // A quick key tap can begin and end between two simulation ticks.
     for (const key of held) if (!keys.has(key)) pressed.add(key);
     keys = new Set(held);
-    while (remaining > 0 && !game.outcome) {
+    while (remaining > 0 && !game.outcome && !game.nextLevel) {
       // Re-read the clock rate each tick in case a graph changed it mid-frame.
       const rate = clamp(numeric(game.timeScale), 0, 16);
       if (!rate) break;
@@ -584,28 +736,14 @@ export function createRuntime(objects, graphEngine, map = null) {
       }
       frame = { keys, pressed, cameraYaw, dt: 1 / HZ, tick };
       tickGraphs?.beginFrame?.(frame);
-      for (const script of scripts) {
-        run(script);
-        if (game.outcome) break;
+      let pointer = queuedClick;
+      queuedClick = undefined;
+      if (game.stepper && game.pointer) {
+        pointer ??= { ...game.pointer };
+        game.pointer.pressed = false;
       }
-      if (!game.outcome) tickGraphs?.(frame);
-      if (removals) cleanup();
-      if (game.pointer) game.pointer.pressed = false;
-      pressed.clear();
-      if (!game.outcome) {
-        if (pendingJump) jump(player, pendingJump);
-        if (pendingDrive && !playerControlled) legacyDrive(player, pendingDrive.mode, pendingDrive.speed);
-        advancePhysics();
-        const distance = player ? player.runnerStride || Math.hypot(player.x - startX, player.z - startZ) : 0;
-        if (player && !player.airborne) player.jumpDuration = 0;
-        tickGraphs?.afterPhysics?.(1 / HZ, player, distance);
-      }
-      if (game.outcome && game.hud) {
-        for (const display of Object.values(game.hud)) {
-          if (liveScores.has(display)) display.value = game.score;
-        }
-      }
-      game.elapsed = ++tick / HZ;
+      finishFrame(startX, startZ, pointer);
+      if (suspended) return;
     }
   }
 

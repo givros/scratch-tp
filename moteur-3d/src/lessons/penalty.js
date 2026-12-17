@@ -39,7 +39,7 @@ const scene = {
 };
 
 const brief = {
-  title: 'Un penalty décisif',
+  title: 'Trois buts en trente secondes',
   goal: 'Max doit marquer trois buts en 30 secondes. Tu vas programmer le tir, puis donner au gardien une chance de l’arrêter.',
   ground: 'Tracer le terrain',
   preview: 'Le damier au fond du terrain servira de ligne de but. C’est le ballon qui devra le franchir.',
@@ -82,22 +82,22 @@ function build(project) {
   return [
     lesson(player, b('playerTick'), ['playerTick'], {
       title: 'Lire les flèches pendant le match',
-      why: 'Au coup de sifflet, Max ne sait pas encore quelle touche tu vas utiliser. Son programme doit lire le clavier tout au long du match.',
+      why: 'Max doit pouvoir avancer, s’arrêter ou faire demi-tour à tout moment. Son programme doit donc lire le clavier pendant tout le match.',
       actions: ['Dans Joueur, prends « à chaque image du joueur » par le bord gauche. Dépose ce bloc jaune en haut de la grille de Max.'],
       test: 'Tu vois un bloc avec une bosse en haut et une encoche en bas.',
       hint: 'Vérifie le nom au-dessus de la grille. C’est Max qui doit lire tes commandes.',
     }),
     lesson(player, walk(), ['game_drive'], {
       title: 'Rejoindre le point de penalty',
-      why: 'Le ballon est solide. Dès que Max le touche, il s’arrête. Cette collision va nous servir à autoriser le tir.',
+      why: 'Max s’arrête au contact du ballon. Tu utiliseras ce contact pour autoriser le tir.',
       actions: ['Dans Mouvement, emboîte « se déplacer avec flèches à 4 » sous le bloc jaune.'],
-      test: 'Clique sur « Tester ». Maintiens ↑ jusqu’à ce que Max soit contre le ballon.',
+      test: 'Maintiens ↑ jusqu’à ce que Max soit contre le ballon.',
       hint: 'Sur la vue de dessus, la flèche ↑ mène vers le but. Ne change pas l’angle de la caméra.',
       observe: (game, live) => game.api.touching(live, liveBall(game)),
     }),
     lesson(player, space(), ['playerJump'], {
       title: 'Une touche pour tirer',
-      why: 'Si le tir partait dès que Max touche le ballon, tu ne pourrais pas attendre le bon moment.',
+      why: 'Pour surprendre le gardien, tu dois pouvoir choisir le moment du tir. Réserve la touche Espace à cette action.',
       actions: ['Dans Joueur, pose « quand le joueur appuie sur Espace » à côté de la première pile. Laisse un espace entre les deux.'],
       test: 'La grille de Max contient deux blocs jaunes. Chacun déclenchera une action différente.',
       hint: 'La bosse du nouveau bloc indique qu’il commence son propre programme.',
@@ -106,19 +106,19 @@ function build(project) {
       title: 'Empêcher un tir à distance',
       why: 'Une pression sur Espace doit déclencher le tir seulement si Max touche le ballon.',
       actions: ['Dans Contrôle, accroche « si … alors » sous le bloc jaune de la touche Espace.'],
-      test: 'Le bloc orange a deux places libres. La question ira dans le losange et le tir dans le creux.',
+      test: 'Le bloc orange a deux places libres. La question ira dans le trou à six côtés et le tir dans le creux en dessous.',
       hint: 'Choisis le bloc qui a un seul creux. On ne veut rien faire si Max est trop loin.',
     }),
     lesson(player, space(condition(touch)), ['game_touch'], {
       title: 'Détecter le ballon',
       why: 'Le capteur de contact répond par oui ou par non. Il faut lui indiquer quel objet chercher.',
-      actions: ['Dans Capteurs, glisse « touche un cristal ? » dans le losange du « si ».', 'Ouvre le menu du capteur et choisis « un ballon ».'],
-      test: 'Lis la condition à voix haute. Le tir est-il autorisé quand Max touche le gardien ?',
+      actions: ['Dans Capteurs, glisse « touche un cristal ? » dans le trou à six côtés du « si ».', 'Ouvre le menu du capteur et choisis « un ballon ».'],
+      test: 'Lis la condition. Elle doit demander si Max touche un ballon.',
       hint: 'Le ballon de football et la balle unie sont deux objets différents. Sélectionne « un ballon ».',
     }),
     lesson(player, space(condition(touch, kick)), ['setVelocity'], {
       title: 'Frapper vers le but',
-      why: 'Sur ce terrain, le but est du côté des Z négatifs. En donnant au ballon une vitesse de −10 sur cet axe, tu l’envoies droit devant Max.',
+      why: 'Sur ce terrain, le but est en haut de l’écran. Pour y aller, la coordonnée Z du ballon doit diminuer. Une vitesse de −10 sur cet axe l’enverra vers le but.',
       actions: ['Dans Physique, glisse « fixer la vitesse de » dans le creux du « si ».', 'Remplace « moi-même » par « Ballon ». Garde X et Y à 0 et saisis -10 pour Z.'],
       test: 'Teste d’abord Espace à distance. Le ballon doit rester immobile. ' + shot,
       hint: 'Si Max part à la place du ballon, vérifie le menu juste après « vitesse de ».',
@@ -132,7 +132,7 @@ function build(project) {
     ], 0, 'La position indique où se trouve le ballon. Sa vitesse détermine comment il se déplace ensuite.', 'Replacer un objet et le freiner sont deux actions distinctes.'),
     lesson(ball, reset(stop), ['event_whenkeypressed', 'stop'], {
       title: 'Préparer un nouvel essai',
-      why: 'La grille est passée sur Ballon. Sa touche R va d’abord arrêter le mouvement, même en plein tir.',
+      why: 'Tu programmes maintenant le ballon. La touche R doit d’abord l’immobiliser, même en plein tir.',
       actions: ['Dans Événements, dépose « quand la touche Espace est pressée » et choisis R.', 'Dans Physique, accroche « immobiliser moi-même » juste dessous.'],
       test: 'Ici, « moi-même » désigne le ballon. Max conserve ses propres piles de blocs.',
       hint: 'Ouvre le menu du bloc jaune pour changer la touche. Ne modifie pas la touche de tir de Max.',
@@ -173,10 +173,10 @@ function build(project) {
     }),
     lesson(goalie, b('tick'), ['tick'], {
       title: 'Donner un rôle au gardien',
-      why: 'Le gardien va se déplacer seul. Il a besoin de calculer sa position tout au long du match, sans attendre une touche.',
-      actions: ['Sur la grille de Gardien, dépose « à chaque image » dans Événements.'],
-      test: 'Le nom Gardien apparaît au-dessus des blocs. Le bloc jaune ne contient pas le mot « joueur ».',
-      hint: 'Le bloc réservé au joueur ne commande que Max. Utilise celui des Événements.',
+      why: 'Le gardien va se déplacer seul entre les poteaux. À chaque image, son programme devra calculer sa nouvelle position.',
+      actions: ['Vérifie que « Gardien » est sélectionné. Dans Événements, glisse « à chaque image » sur sa grille.'],
+      test: 'Le bloc jaune doit indiquer « à chaque image ». Le bloc « à chaque image du joueur » commanderait seulement Max.',
+      hint: 'Si le gardien reste immobile, vérifie le nom affiché au-dessus de la grille.',
     }),
     lesson(goalie, stack(b('tick'), patrol), ['game_goto', 'wave'], {
       title: 'Faire des allers-retours',
@@ -205,14 +205,14 @@ function build(project) {
     lesson(ball, check(condition()), ['control_if'], {
       title: 'Laisser jouer les deux premiers tirs',
       why: 'Le premier et le deuxième point ne doivent pas arrêter la partie. Il faut donc une condition avant de déclarer la victoire.',
-      actions: ['Sous « quand le score change », emboîte « si … alors » dans Contrôle.'],
+      actions: ['Dans Contrôle, glisse « si … alors » sous « quand le score change ».'],
       test: 'Le nouveau « si » est sur Ballon. Celui qui autorise la frappe reste sur Max.',
       hint: 'Si tu vois le capteur « touche un ballon ? », reviens sur la grille de Ballon.',
     }),
     lesson(ball, check(condition(enough)), ['operator_gt', 'game_score'], {
       title: 'Reconnaître le bon score',
       why: 'Comme chaque but rapporte un point, le premier score supérieur à 2 est 3.',
-      actions: ['Glisse le bloc vert « > » dans le losange du « si ».', 'Dans Jeu, prends le petit bloc arrondi « score ». Place-le à gauche du signe > et saisis 2 à droite.'],
+      actions: ['Dans Opérateurs, glisse le bloc vert « > » dans le trou à six côtés du « si ».', 'Dans Jeu, prends le petit bloc arrondi « score ». Place-le à gauche du signe > et saisis 2 à droite.'],
       test: 'Lis « si score > 2 alors ». Avec deux points, la réponse doit encore être non.',
       hint: 'Le signe > est ouvert du côté du score. Vérifie que le nombre 2 est à droite.',
     }),
@@ -239,7 +239,7 @@ function build(project) {
       observe: (game) => game.hud?.one?.value < 29 && game.hud.one.value > 0,
     }),
     lesson(player, walk(clock, total), ['displayValue', 'game_score'], {
-      title: 'Retrouver les buts à côté du temps',
+      title: 'Afficher le nombre de buts à côté du chrono',
       why: 'La première zone est prise par le chrono. Si tu l’utilises aussi pour le score, une valeur cachera l’autre.',
       actions: ['Accroche un deuxième « afficher » sous le premier. Choisis la zone 2 et écris « Buts ».', 'Dans Jeu, glisse le bloc arrondi « score » dans la case « valeur » du deuxième affichage.'],
       test: 'Le premier affichage lit le temps et le deuxième lit le score. Les deux sont commandés par le même bloc jaune.',

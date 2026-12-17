@@ -130,7 +130,7 @@ export function registerRunner({ action, pure, event, num, choice, bool, kind, c
   action(
     'raceSpeed',
     'Course automatique',
-    'À chaque image, avance vers −Z sur la carte, ou garde le personnage en place et fais défiler le parcours. La vitesse augmente en mètres par seconde.',
+    'Sous « à chaque image du joueur », choisis « la carte » pour avancer. Pour une piste infinie, le joueur reste sur place et tu ajoutes les blocs de défilement.',
     {
       mode: choice('Mode', [
         ['world', 'la carte'],
@@ -164,7 +164,7 @@ export function registerRunner({ action, pure, event, num, choice, bool, kind, c
   action(
     'raceLanes',
     'Changer de voie',
-    'À chaque image, déplace le personnage d’une voie par pression sur ← ou →, Q ou D. La voie de départ est centrée sur sa position initiale.',
+    'Place ce bloc sous « à chaque image du joueur ». Appuie une fois sur ← ou → pour changer de voie. Tu peux aussi utiliser Q ou D.',
     {
       count: num('Voies', 3),
       width: num('Écart', 3),
@@ -193,7 +193,7 @@ export function registerRunner({ action, pure, event, num, choice, bool, kind, c
   action(
     'raceJump',
     'Saut de course',
-    'À chaque image, surveille les touches ↑, Z et Espace. Une nouvelle pression est nécessaire après le saut.',
+    'Place ce bloc sous « à chaque image du joueur ». Appuie sur ↑, Z ou Espace pour sauter. Relâche la touche avant de sauter à nouveau.',
     { height: num('Hauteur', 1.8) },
     ({ game, actor, frame }, p) => {
       if (frame.pressed.has('up arrow') || frame.pressed.has('space') || frame.pressed.has('z') || frame.pressed.has('w')) {
@@ -205,7 +205,7 @@ export function registerRunner({ action, pure, event, num, choice, bool, kind, c
   action(
     'raceSlide',
     'Glissade',
-    'À chaque image, lance une glissade au sol avec ↓ ou S. Passe sous les drones et reste vulnérable aux barrières.',
+    'Sous « à chaque image du joueur », ce bloc permet de glisser avec ↓ ou S. Glisse sous les drones et saute par-dessus les barrières.',
     { seconds: num('Durée', 0.75) },
     ({ game, actor, frame }, p) => {
       const r = runner(actor);
@@ -221,7 +221,7 @@ export function registerRunner({ action, pure, event, num, choice, bool, kind, c
   action(
     'raceScroll',
     'Défilement du décor',
-    'Après la course automatique, déplace ces objets vers +Z puis replace-les à l’autre bout de la piste. La longueur de la boucle est en mètres.',
+    'Place ce bloc après la course sur piste infinie. Le décor défile vers le joueur. Les objets passés derrière lui réapparaissent au loin.',
     {
       kind: { ...kind, default: 'skyRail' },
       span: num('Longueur', 72),
@@ -254,14 +254,14 @@ export function registerRunner({ action, pure, event, num, choice, bool, kind, c
   event(
     'raceHit',
     'Choc de course',
-    'Une fois par collision. Tiens compte du saut et de la glissade. Désactive la solidité des obstacles mobiles.',
+    'Cette pile démarre à chaque choc avec un obstacle du type choisi. Décoche « Solide » pour que les obstacles mobiles puissent atteindre le joueur.',
     hazards,
     hit,
   );
   for (const [id, title, info, output, read] of [
     ['raceDistance', 'Distance parcourue', 'Distance parcourue depuis le départ, en mètres.', num(), (r) => r.distance],
     ['raceVelocity', 'Vitesse de course', 'Vitesse automatique en mètres par seconde.', num(), (r) => r.speed],
-    ['raceLane', 'Numéro de voie', 'Voie visée, à partir de 1 à gauche.', num(), (r) => r.lane],
+    ['raceLane', 'Numéro de voie', 'Donne le numéro de la voie que le joueur rejoint. La voie la plus à gauche porte le numéro 1.', num(), (r) => r.lane],
     ['raceSliding', 'En glissade', 'Vrai quand le personnage est baissé.', bool(), (r) => r.slide >= 0.5],
   ])
     pure(id, title, info, {}, { value: output }, ({ actor }) => ({ value: read(runner(actor)) }));

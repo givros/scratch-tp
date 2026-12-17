@@ -397,7 +397,7 @@ const brief = {
     goal: 'Ton robot, Pilote, doit franchir un obstacle et atteindre le damier. Tu le guideras de gauche à droite.',
     preview: 'Une longue ligne droite laissera de la place pour prendre de l’élan avant la montée.',
     ground: 'Construire la route',
-    route: 'Le damier se trouve en haut de la pente. C’est là que ton programme devra arrêter la course.',
+    route: 'Repère la ligne à damier en haut de la pente. Tu programmeras la fin de la course au passage de cette ligne.',
     challenge: 'Un obstacle à sauter',
     props: 'Placer la caisse et les pièces',
     purpose: 'La caisse coupe la route après la première pièce. Il faudra programmer un saut pour passer.',
@@ -415,11 +415,11 @@ const brief = {
     props: 'Poser les cinq portiques',
     purpose: 'Chaque portique servira de point de contrôle. Il faudra les franchir dans l’ordre pour valider un tour.',
     landmark: 'Repère le portique rouge sur le damier. C’est le dernier à valider pour finir un tour.',
-    start: 'Comète partira avant le damier. Le premier contrôle sera le portique turquoise, juste après le rouge.',
+    start: 'Comète partira avant le damier. Le premier portique à franchir sera le turquoise, un peu plus loin sur la piste.',
   },
   run: {
     title: 'Une course sans fin',
-    goal: 'Nova doit éviter les obstacles sur les toits. Pour que la course ne s’arrête jamais, tu feras défiler les obstacles vers elle.',
+    goal: 'Nova doit éviter les obstacles sur les toits. Tu feras défiler les obstacles vers elle pour donner l’impression que la piste est sans fin.',
     preview: 'La piste sera assez large pour trois voies. Tu placeras les premiers obstacles au milieu.',
     ground: 'Créer la piste suspendue',
     route: 'La piste surplombe l’eau. Les bandes rouges et blanches marquent ses deux bords.',
@@ -447,10 +447,10 @@ const brief = {
     goal: 'Nova doit rejoindre un coffre. Tu vas placer une caméra derrière elle pour suivre ses déplacements et ses sauts.',
     preview: 'Le sentier sera assez large pour choisir entre un saut et un détour.',
     ground: 'Créer le chemin',
-    route: 'Le damier marque le départ. Suis le chemin des yeux jusqu’à la passerelle en bois.',
+    route: 'Repère le damier de départ. Le chemin mène à une passerelle en bois.',
     challenge: 'Deux chemins vers le coffre',
     props: 'Placer la caisse et le coffre',
-    purpose: 'Le coffre donne une direction à suivre. La caisse te servira à tester la hauteur du saut.',
+    purpose: 'Pour atteindre le coffre, Nova pourra contourner la caisse ou sauter par-dessus. Tu programmeras le saut après la marche.',
     landmark: 'Repère la caisse à gauche et la pièce à droite. Le coffre attend de l’autre côté du pont.',
     start: 'Nova partira du damier. Tu vas programmer sa caméra pour garder le coffre en vue pendant la marche.',
   },
@@ -464,7 +464,7 @@ const brief = {
     props: 'Poser le portique',
     purpose:
       'Pour comparer tes deux temps, il faut finir au même endroit. Le chrono devra s’arrêter quand le kart franchira le portique.',
-    landmark: 'Le portique enjambe la route au-delà de la bande rouge et blanche.',
+    landmark: 'Le portique d’arrivée se trouve juste après la bande rouge et blanche.',
     start: 'Comète démarrera sur le damier, face au portique. Tu vas programmer les commandes du kart.',
   },
   's-paint': {
@@ -476,7 +476,7 @@ const brief = {
     challenge: 'Un passage entre les cubes',
     props: 'Installer les obstacles',
     purpose: 'Passer entre deux cubes te permettra de voir si la peinture suit tes changements de direction.',
-    landmark: 'Un passage libre sépare les deux cubes. Un drapeau rouge indique dans quelle direction avancer.',
+    landmark: 'Repère le passage entre les deux cubes. Le drapeau rouge t’indique la direction à suivre.',
     start: 'Zig partira du damier, face aux cubes. Quelle que soit sa couleur, il peindra en bleu.',
   },
   's-run': {
@@ -495,12 +495,12 @@ const brief = {
   's-drive': {
     title: 'Un slalom au clavier',
     goal: 'Avec les flèches, tu vas guider Zig entre les obstacles. Pour gagner, il faudra prendre une pièce puis atteindre le drapeau.',
-    preview: 'Tu auras assez de place sur le chemin pour placer trois obstacles en zigzag.',
+    preview: 'Trois obstacles obligeront Zig à passer d’un côté à l’autre du chemin.',
     ground: 'Tracer le parcours',
     route: 'Repère le damier au début du chemin de terre. Le pont en bois marque la sortie du slalom.',
     challenge: 'Changer de direction',
     props: 'Placer les trois obstacles',
-    purpose: 'Le tonneau gêne le passage à gauche. Pour éviter la caisse suivante, il faudra changer de côté.',
+    purpose: 'Le tonneau gêne le passage à gauche. Pour éviter la caisse de droite, il faudra ensuite revenir vers la gauche.',
     landmark:
       'La pièce est à droite du tonneau. Au bout du chemin, une bande rouge et blanche marque le pied du drapeau.',
     start: 'Zig partira du damier. Pour rejoindre la pièce, tu devras le faire avancer et tourner à droite.',
@@ -525,7 +525,7 @@ const brief = {
     route: 'La terrasse en bois donne assez de place au moulin pour que ses ailes restent visibles.',
     challenge: 'Préparer le mouvement des ailes',
     props: 'Installer le moulin',
-    purpose: 'Le fichier 3D du moulin contient une animation des ailes. Ton code commandera sa lecture.',
+    purpose: 'Le mouvement des ailes est déjà enregistré dans le fichier 3D du moulin. Tu choisiras avec quelles touches le lancer et le suspendre.',
     landmark: 'Le moulin est sur la terrasse. Ses ailes sont encore immobiles.',
     start: 'Tu dirigeras Zig pour t’approcher des ailes. Le moulin et Zig auront chacun leur programme.',
   },
@@ -599,7 +599,7 @@ function missingObjects(project, scene) {
 }
 
 function step(phase, { button, choose, ...content }) {
-  const click = choose ? choose + ' puis clique' : 'Clique';
+  const click = choose ? choose + ', puis clique' : 'Clique';
   return {
     actor: null,
     editOnly: true,
@@ -645,7 +645,7 @@ export function quickSetup(project) {
       choices: kind === 'glb' ? undefined : colors,
       button: 'Définir ' + name + ' comme joueur',
       test: text.landmark,
-      hint: 'Le rôle « Joueur » indique au jeu qui tu contrôles. Il te reste à programmer les commandes avec des blocs.',
+      hint: 'Le rôle « Joueur » désigne le personnage que tu contrôles. Tu vas maintenant programmer ses commandes.',
       check: (p) => p.objects.some((o) => o.player && o.kind === kind && o.gravity && o.visible),
       view: scene.view ?? 'home',
     }),
@@ -695,7 +695,7 @@ export async function applySetup(project, index, loadModel, value) {
   }
   if (index === 2) {
     designatePlayer(objects, selected);
-    if (Object.hasOwn(gameCourses, project.tutorial.id)) project.initialView = scene.view;
+    if (scene.view) project.initialView = scene.view;
   }
   if (model && !project.assets?.some((a) => a.id === model.id)) {
     const { id, name, bytes } = model;

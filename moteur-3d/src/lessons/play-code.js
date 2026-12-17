@@ -51,12 +51,12 @@ function racing(project, kart, circuit) {
     }),
     add(tick(b('driveKart')), ['driveKart'], {
       title: 'Faire rouler le kart',
-      why: 'À chaque image, le bloc jaune lance les actions accrochées sous lui. La première sera de lire les commandes de conduite.',
+      why: 'À chaque image, le jeu exécute les blocs placés sous ce bloc jaune. Il pourra ainsi réagir dès que tu appuies sur une flèche.',
       actions: [
         'Dans Course, glisse « conduire avec ZQSD » juste sous le bloc jaune.',
         'Relâche quand les deux encoches se rejoignent. Garde les réglages proposés.',
       ],
-      test: 'Clique sur « Tester ». Maintiens ↑ pour avancer puis ↓ pour freiner. Les flèches fonctionnent aussi en mode ZQSD.',
+      test: 'Maintiens ↑ pour avancer puis ↓ pour freiner. Les flèches fonctionnent aussi en mode ZQSD.',
       hint: 'Déplace le bloc jaune sur la grille. Si le bloc bleu reste derrière, accroche-le à nouveau.',
       observe: (_, o) => o.kart?.speed > 0,
       waiting: 'Maintiens ↑ pour quitter la ligne de départ.',
@@ -112,7 +112,7 @@ function racing(project, kart, circuit) {
       why: 'Le bloc rond de vitesse donne une nouvelle mesure à chaque image. Utilise-le pour alimenter ton compteur.',
       actions: [
         'Dans Joueur, pose « à chaque image du joueur » à part.',
-        'Dans Interface, accroche « afficher en 1 Points » sous ce nouveau bloc jaune. Remplace Points par km/h.',
+        'Dans Interface, accroche « afficher en 1 Points » avec la ligne « valeur » sous ce nouveau bloc jaune. Remplace Points par km/h.',
         'Dans Course, dépose le bloc rond « vitesse en km/h » sur le 0 de la ligne « valeur ».',
       ],
       test: 'Accélère avec ↑. Le nombre augmente. Freine avec ↓ et regarde-le diminuer.',
@@ -172,7 +172,7 @@ function racing(project, kart, circuit) {
         ? `Le damier est juste devant toi. Le compter dès le départ donnerait un tour gratuit. Le premier contrôle sera « ${first.name} », plus loin sur la ligne droite.`
         : 'Le kart voit le portique comme un objet. Il faut aussi le déclarer dans la liste des passages à compter.',
       actions: [
-        'Dans Course, ajoute « ajouter le portique » sous « préparer une course ».',
+        'Dans Course, accroche « ajouter le portique » sous « préparer une course ».',
         `Dans le menu « moi-même », choisis « ${first.name} ». Garde 8 en largeur.`,
       ],
       test: `Le nom « ${first.name} » apparaît dans le bloc. La largeur donne la distance entre les deux poteaux.`,
@@ -184,7 +184,7 @@ function racing(project, kart, circuit) {
     title: 'Chronométrer le trajet',
     why: 'Le chrono démarre quand le kart bouge. Pour suivre ton temps, il faut actualiser son affichage aussi souvent que la vitesse.',
     actions: [
-      `Dans Interface, accroche « afficher en 1 Points » sous ${circuit ? 'le bloc qui affiche Tour' : 'la jauge du turbo'}.`,
+      `Dans Interface, prends « afficher en 1 Points » avec la ligne « texte ». Accroche-le sous ${circuit ? 'le bloc qui affiche Tour' : 'la jauge du turbo'}.`,
       'Remplace 1 par 3 et Points par Chrono. Dans Course, glisse « chrono formaté » sur « Prêt ».',
     ],
     test: 'Reste immobile, puis avance avec ↑. Le chrono commence à défiler dès le premier mouvement.',
@@ -266,7 +266,7 @@ function racing(project, kart, circuit) {
       title: 'Afficher le tour en cours',
       why: 'Le message « 1 / 2 » indique au pilote qu’il roule dans le premier des deux tours.',
       actions: [
-        'Dans Interface, accroche « afficher en 1 Points » sous le bloc qui affiche les km/h.',
+        'Dans Interface, prends « afficher en 1 Points » avec la ligne « texte ». Accroche-le sous le bloc qui affiche les km/h.',
         'Choisis la zone 2 et remplace Points par Tour.',
         'Dans Course, glisse « tour actuel / total » à la place de « Prêt ».',
       ],
@@ -294,7 +294,7 @@ function racing(project, kart, circuit) {
       title: 'Fermer le raccourci',
       why: 'Tu as gagné en faisant un aller-retour sur une seule ligne droite. Un deuxième contrôle obligera le pilote à prendre le virage.',
       actions: [
-        `Retrouve « au départ du joueur ». Dans Course, ajoute « ajouter le portique » sous « ${first.name} ».`,
+        `Retrouve « au départ du joueur ». Dans Course, accroche « ajouter le portique » sous « ${first.name} ».`,
         `Choisis « ${second.name} » à la place de « moi-même ».`,
       ],
       test: `Passe sous « ${first.name} ». Le compteur reste à 1 / 2. Le prochain contrôle est le portique bleu « ${second.name} ».`,
@@ -307,7 +307,7 @@ function racing(project, kart, circuit) {
       title: 'Imposer le trajet de retour',
       why: 'Les deux prochains contrôles obligent le kart à passer de l’autre côté du circuit avant de revenir vers le damier.',
       actions: [
-        `Dans Course, ajoute « ajouter le portique » sous « ${second.name} ». Sélectionne « ${third.name} ».`,
+        `Dans Course, accroche « ajouter le portique » sous « ${second.name} ». Sélectionne « ${third.name} ».`,
         `Accroche un autre exemplaire sous « ${third.name} » et choisis « ${fourth.name} ».`,
       ],
       test: `Lis les quatre noms du haut vers le bas. Tu dois avoir ${[first, second, third, fourth].map((o) => o.name).join(', ')}.`,
@@ -317,7 +317,7 @@ function racing(project, kart, circuit) {
     add(route(5), ['addGate'], {
       title: 'Terminer sur le damier',
       why: 'Le tour ne compte qu’au dernier contrôle de la liste. Le damier doit donc venir en dernier même si tu le vois dès le départ.',
-      actions: [`Dans Course, ajoute « ajouter le portique » sous « ${fourth.name} ». Choisis « ${finish.name} ».`],
+      actions: [`Dans Course, accroche « ajouter le portique » sous « ${fourth.name} ». Choisis « ${finish.name} ».`],
       test: 'Vérifie que la pile commence par la préparation de la course, suivie de cinq portiques, tous différents.',
       hint: `« ${finish.name} » correspond au damier entre le dernier virage et le premier contrôle.`,
       ordered: true,
@@ -405,7 +405,7 @@ function running(project, hero, endless) {
         'Dans Joueur, glisse « caméra derrière le joueur » sous le bloc jaune. Relâche dès que les encoches se rejoignent.',
         'Mets 6.25 en distance, 2.08 en hauteur et 14 en angle.',
       ],
-      test: `Clique sur « Tester ». Tu dois voir le dos de ${name} au centre et de la place pour passer à gauche comme à droite.`,
+      test: `Tu dois voir le dos de ${name} au centre et de la place pour passer à gauche comme à droite.`,
       hint: 'Utilise le point pour les décimales. Si la caméra reste loin, déplace le bloc jaune et vérifie que le bloc bleu le suit.',
       observe: (g, o) => g.camera.target === o.id && g.camera.mode === 'thirdPerson',
     }),
@@ -591,7 +591,7 @@ function running(project, hero, endless) {
     }),
     add(prizes(sound('coin')), ['soundEffect'], {
       title: 'Faire sonner la pièce',
-      why: 'Le jeu a maintenant une condition. Il exécutera les actions à l’intérieur du « si » seulement si le test répond oui.',
+      why: 'Quand le score change, le jeu vérifie qui exécute la pile. Seul le personnage du joueur doit jouer le son de la pièce.',
       actions: ['Dans Sons, glisse « jouer le son Pièce » entre les deux bras du « si ».'],
       test: endless
         ? 'Reste au centre. Tu dois entendre deux sons séparés pour les deux premières pièces.'
@@ -605,7 +605,7 @@ function running(project, hero, endless) {
       why: 'À 4,8 m, tu as franchi 4 mètres entiers. « Entier inférieur » garde le 4 pour rendre le compteur plus lisible.',
       actions: [
         'Dans Joueur, pose « à chaque image du joueur » à part pour les compteurs.',
-        'Dans Interface, accroche « afficher en 1 Points » dessous. Remplace Points par Distance (m).',
+        'Dans Interface, accroche « afficher en 1 Points » avec la ligne « valeur » sous le bloc jaune. Remplace Points par Distance (m).',
         'Dans Opérateurs, glisse « entier inférieur » sur le 0 de la ligne « valeur ».',
         'Dans Parcours, glisse « distance parcourue » sur le 0 du bloc vert.',
       ],
@@ -644,7 +644,7 @@ function running(project, hero, endless) {
         waiting: 'Avec →, rejoins la voie 3, tout à droite.',
       }),
       add(stack(b('raceHit'), end('lose')), ['raceHit', 'game_end'], {
-        title: 'Donner un risque à la barrière',
+        title: 'Perdre en heurtant la barrière',
         why: 'Jusqu’ici, une erreur ne coûtait rien. Fais perdre la partie si le personnage heurte la barrière.',
         actions: [
           'Dans Parcours, pose « quand je heurte » dans un espace libre. Garde Barrière et Drone.',
@@ -684,7 +684,7 @@ function running(project, hero, endless) {
     }),
     add(tick(meters, coins, bar()), ['displayBar', 'getNumber'], {
       title: 'Afficher la réserve de vies',
-      why: 'Une jauge de trois vies est pleine quand elle en contient trois. Elle devra raccourcir à chaque choc.',
+      why: 'La jauge représente tes trois vies. À chaque choc, elle devra perdre un tiers de sa longueur.',
       actions: [
         'Retrouve le compteur de pièces. Si le bas de la pile est coupé, fais glisser le fond de la grille vers le haut.',
         'Dans Interface, accroche « jauge en 1 Vie » sous ce compteur. Choisis la zone 3 et remplace Vie par Vies.',
@@ -839,7 +839,7 @@ function painting(project, hero, match) {
         'Dans Joueur, glisse « caméra derrière le joueur » sous le bloc jaune. Relâche quand les encoches se rejoignent.',
         'Mets 6 en distance, 1.2 en hauteur et 26 en angle.',
       ],
-      test: `Clique sur « Tester ». Tu dois voir le dos de ${name} et le sol devant toi. Clique sur « Stop » pour revenir au code.`,
+      test: `Tu dois voir le dos de ${name} et le sol devant toi.`,
       hint: 'Utilise un point pour écrire 1.2. Si la vue reste éloignée, déplace le bloc jaune et vérifie que la caméra le suit.',
       observe: (g, o) => g.camera.target === o.id && g.camera.mode === 'thirdPerson',
     }),
@@ -913,7 +913,7 @@ function painting(project, hero, match) {
     }),
     add(jump(sound('jump')), ['soundEffect'], {
       title: 'Faire entendre le décollage',
-      why: 'Un son court indique que le jeu a bien reçu ton appui. Les deux actions vont partir de la même touche.',
+      why: 'Un seul appui sur Espace peut déclencher deux actions. Fais jouer un son en même temps que le saut.',
       actions: ['Dans Sons, accroche « jouer le son Pièce » sous le saut. Ouvre son menu et choisis Saut.'],
       test: 'Sous Espace, vérifie que « sauter » et « jouer le son » se touchent. Tu pourras écouter ce signal pendant le prochain essai.',
       hint: 'Si tu accroches le son sous « à chaque image du joueur », il se répétera sans arrêt.',
@@ -967,7 +967,7 @@ function painting(project, hero, match) {
         'Dans Peinture, glisse « peindre à … m devant moi » entre les deux bras du « si ».',
         'Mets 2.3 pour la distance et 1.4 pour le rayon.',
       ],
-      test: 'Laisse la souris tranquille. Avance avec Z et F ensemble. Relâche seulement F. Le trait s’arrête et le personnage continue.',
+      test: 'Relâche le bouton de la souris. Maintiens Z et F pour peindre en avançant. Relâche seulement F. Le trait s’arrête et le personnage continue.',
       hint: 'Si la peinture coule même sans F, remonte « peindre » à l’intérieur du « si ». Vérifie que le bord inférieur du « si » passe dessous.',
       observe: (g, o) => o.moving && !g.pointer?.down && g.paint?.version > 1,
       waiting: 'Relâche le clic gauche et maintiens Z et F ensemble.',
@@ -977,7 +977,7 @@ function painting(project, hero, match) {
       why: 'Le compteur mesure la part du terrain que tu as coloriée. Repasser sur du bleu ne rapporte rien.',
       actions: [
         'Dans Joueur, pose « à chaque image du joueur » à part.',
-        'Dans Interface, accroche « afficher en 1 Points » sous ce nouveau bloc jaune. Remplace Points par Bleu %.',
+        'Dans Interface, accroche « afficher en 1 Points » avec la ligne « valeur » sous ce nouveau bloc jaune. Remplace Points par Bleu %.',
         'Dans Peinture, glisse « part du sol … en % » sur le 0. Garde Bleu.',
       ],
       test: 'Maintiens le clic gauche sans bouger. Déplace la souris sur du sol libre pour voir le nombre monter.',
@@ -1069,15 +1069,15 @@ function painting(project, hero, match) {
     lesson(pixel, interval, ['timer'], {
       title: 'Espacer les coups de pinceau',
       why: 'Le robot peut déposer de petites taches régulièrement. Si le temps entre deux taches est assez court, elles vont se rejoindre.',
-      actions: ['Dans Événements, pose « toutes les … secondes » à côté des deux piles. Saisis 0.18.'],
-      test: 'Relis les trois débuts de pile. Un seul choisit le rythme auquel il redémarre tout seul.',
-      hint: '0.18 est un peu moins d’un cinquième de seconde. Un délai de 18 secondes laisserait de grands trous.',
+      actions: ['Dans Événements, pose « toutes les … s » à côté des deux piles. Saisis 0.18 avec un point.'],
+      test: 'Vérifie que « toutes les 0.18 s » commence une troisième pile. Le robot pourra ainsi peindre pendant qu’il avance.',
+      hint: 'Avec un intervalle de 0,18 seconde, le robot peindra environ cinq fois par seconde. Sans le point, il attendrait 18 secondes entre deux taches.',
     }),
     lesson(pixel, trail, ['paintHere'], {
       title: 'Peindre sur le trajet',
       why: `À chaque déclenchement, « ici » désigne la nouvelle position de ${pixel.name}. La peinture va donc suivre ses déplacements.`,
       actions: [
-        'Dans Peinture, accroche un autre « peindre ici rayon » sous « toutes les 0.18 secondes ». Saisis 0.88.',
+        'Dans Peinture, accroche un autre « peindre ici rayon » sous « toutes les 0.18 s ». Saisis 0.88.',
       ],
       test: `Avance vers ${pixel.name} avec Z. Regarde la piste rose derrière lui. Peins dessus au clic gauche pour lui reprendre du terrain.`,
       hint: 'Si tu ne vois qu’une seule tache, vérifie que la pile du drapeau et celle de l’intervalle ont chacune un bloc de peinture.',

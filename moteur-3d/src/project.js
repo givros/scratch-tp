@@ -1,3 +1,5 @@
+import { readAtmosphere } from './atmosphere.js';
+import { readScreens } from './screens.js';
 import { KINDS, constrain, makeObject, specFor } from './catalog.js';
 import { normalizeShadowIds, validateScript } from './blocks.js';
 import { validateGraph } from './graph-runtime.js';
@@ -34,7 +36,16 @@ function readAssets(items) {
       throw new RangeError('Taille de modèle invalide ou supérieure à 128 Mo.');
     }
     total += bytes;
-    if (total > MAX_ASSETS_BYTES) throw new RangeError('Les modèles dépassent 256 Mo au total.');
+    if (total > MAX_ASSETS_BYTES) throw new RangeError('Les modèles et sons dépassent 256 Mo au total.');
+    if (item.type === 'audio') {
+      if (
+        !['audio/wav', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/webm', 'audio/flac', 'audio/aac'].includes(
+          item.mime,
+        )
+      )
+        throw new TypeError('Format de son inconnu.');
+      return { id, name, bytes, type: 'audio', mime: item.mime };
+    }
     return { id, name, bytes };
   });
 }
@@ -136,8 +147,27 @@ function checkCount(count) {
   if (count > MAX_OBJECTS) throw new RangeError(`La scène est limitée à ${MAX_OBJECTS} objets.`);
 }
 
+function readScene(project, assetIds) {
+  checkCount(project.objects.length);
+  const map = project.map == null ? null : validateMap(project.map);
+  const ids = new Set();
+  const objects = project.objects.map((data) => readObject(data, ids, map, assetIds));
+  if (objects.filter((o) => o.player).length > 1) throw new TypeError('Un seul personnage peut être le joueur.');
+  const selected = ids.has(project.selected) ? project.selected : (objects[0]?.id ?? null);
+  const result = { selected, objects };
+  if ('map' in project) result.map = map;
+  if (['top', 'front', 'perspective', 'home'].includes(project.initialView)) result.initialView = project.initialView;
+  if ('decor' in project) {
+    if (!['studio', 'island'].includes(project.decor)) throw new TypeError('Décor inconnu.');
+    result.decor = project.decor;
+  }
+  if (project.screens != null) result.screens = readScreens(project.screens);
+  if (project.atmosphere != null) result.atmosphere = readAtmosphere(project.atmosphere);
+  return result;
+}
+
 export function readProject(raw) {
-  if (typeof raw !== 'string') throw new TypeError('Fichier de projet illisible.');
+  if (typeof raw !== 'string') throw new TypeError('Impossible de lire ce projet. Essaie une autre copie du fichier .studio3d ou .json.');
   if (raw.length > MAX_PROJECT_BYTES || new TextEncoder().encode(raw).length > MAX_PROJECT_BYTES) {
     throw new RangeError('Le projet dépasse 4 Mo.');
   }
@@ -145,28 +175,33 @@ export function readProject(raw) {
   try {
     project = JSON.parse(raw.trim());
   } catch {
-    throw new TypeError('Fichier de projet illisible.');
+    throw new TypeError('Impossible de lire ce projet. Essaie une autre copie du fichier .studio3d ou .json.');
   }
   if (!record(project) || project.version !== 1 || !Array.isArray(project.objects)) {
-    throw new TypeError('Format de projet incompatible.');
+    throw new TypeError('Ce format de projet est incompatible. Choisis un fichier .studio3d ou .json enregistré avec Studio 3D.');
   }
-  checkCount(project.objects.length);
   const title = label(project.title, 50, 'Titre de projet invalide.');
-  const map = project.map == null ? null : validateMap(project.map);
   const assets = 'assets' in project ? readAssets(project.assets) : [];
-  const assetIds = new Set(assets.map((asset) => asset.id));
-  const ids = new Set();
-  const objects = project.objects.map((data) => readObject(data, ids, map, assetIds));
-  if (objects.filter((o) => o.player).length > 1) throw new TypeError('Un seul personnage peut être le joueur.');
-  const selected = ids.has(project.selected) ? project.selected : (objects[0]?.id ?? null);
-  const result = { version: 1, title, selected, objects };
-  if ('map' in project) result.map = map;
-  if (project.initialView === 'top') result.initialView = 'top';
+  const assetIds = new Set(assets.filter((item) => item.type !== 'audio').map((asset) => asset.id));
+  const result = { version: 1, title, ...readScene(project, assetIds) };
   if ('assets' in project) result.assets = assets;
+  if ('levels' in project) {
+    const { level, levels } = project;
+    if (!Array.isArray(levels) || !Number.isInteger(level) || level < 0 || level >= levels.length)
+      throw new TypeError('Liste de niveaux invalide.');
+    result.level = level;
+    result.levels = levels.map((entry, i) => {
+      if (!record(entry) || (i !== level && !Array.isArray(entry.objects))) throw new TypeError('Niveau incomplet.');
+      const name = label(entry.name, 40, 'Nom de niveau invalide.');
+      return i === level ? { name } : { name, ...readScene(entry, assetIds) };
+    });
+  }
   const progress = project.tutorial;
-  if (record(progress) && typeof progress.id === 'string' && /^[a-z-]{1,24}$/.test(progress.id)) {
+  if (!result.levels && record(progress) && typeof progress.id === 'string' && /^[a-z-]{1,24}$/.test(progress.id)) {
     const count = (value) => (Number.isInteger(value) && value >= 0 && value <= 100 ? value : 0);
     result.tutorial = { id: progress.id, index: count(progress.index), completed: count(progress.completed) };
+    if (count(progress.challenges) > 0 && progress.challenges <= 3) result.tutorial.challenges = progress.challenges;
+    if (count(progress.challenge) > 0 && progress.challenge <= 3) result.tutorial.challenge = progress.challenge;
     if (progress.minimized === true) result.tutorial.minimized = true;
     if (progress.fromZero === true) {
       result.tutorial.fromZero = true;
@@ -179,10 +214,6 @@ export function readProject(raw) {
         }
       }
     }
-  }
-  if ('decor' in project) {
-    if (!['studio', 'island'].includes(project.decor)) throw new TypeError('Décor inconnu.');
-    result.decor = project.decor;
   }
   return result;
 }

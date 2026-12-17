@@ -1,0 +1,215 @@
+#block-dictionary {
+  width: min(1190px, 96vw);
+  max-height: 94vh;
+  overflow: hidden;
+  padding: 0;
+  font-size: 15px;
+}
+#block-dictionary header,
+#block-dictionary footer {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#block-dictionary header {
+  justify-content: space-between;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--line);
+}
+#dict-title {
+  margin: 0;
+  gap: 12px;
+}
+.dict-grid {
+  display: grid;
+  grid-template-columns: minmax(238px, 24%) 1fr;
+  height: min(610px, 92vh - 60px);
+}
+.dict-index {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-right: 1px solid var(--line);
+  padding: 16px 12px;
+  background: var(--inset);
+}
+.dict-index,
+#dict-detail,
+#dict-example > * {
+  min-height: 0;
+  min-width: 0;
+}
+.dict-index :is(select, input) {
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border-color: var(--edge);
+  min-height: 38px;
+}
+#dict-count {
+  color: var(--muted);
+  font-size: 14px;
+  background: transparent;
+}
+#dict-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#dict-list button {
+  text-align: left;
+  white-space: normal;
+  justify-content: flex-start;
+  font-weight: normal;
+  width: 100%;
+  padding: 10px;
+  line-height: 1.35;
+}
+#dict-list button[aria-pressed='true'] {
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+  font-weight: bold;
+}
+#dict-detail {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+#dict-category {
+  color: var(--accent);
+}
+#dict-name {
+  color: var(--heading);
+  font-size: 22px;
+  margin: 5px 0 0;
+  line-height: 1.18;
+}
+#dict-description {
+  margin: 6px 0 16px;
+}
+#dict-example {
+  display: grid;
+  grid-template-columns: clamp(46%, var(--program-width, 46%), 65%) 1fr;
+  min-height: 195px;
+  flex: 1;
+  background: var(--inset);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+#dict-program {
+  max-height: 370px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#dict-workspace {
+  --colour-workspace: var(--inset);
+  position: relative;
+  min-height: 100%;
+  min-width: 100%;
+}
+#dict-workspace .blocklyMainBackground {
+  stroke: none;
+}
+#dict-program {
+  background: var(--inset);
+}
+#dict-stage {
+  position: relative;
+}
+#dict-canvas {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#dict-value:not(:empty) {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  margin: auto;
+  width: fit-content;
+  max-width: 94%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #161d38;
+  color: white;
+  font-weight: bold;
+  pointer-events: none;
+  overflow-wrap: anywhere;
+}
+#dict-tip {
+  font-size: 15px;
+  margin: 12px 0;
+  min-height: 24px;
+}
+#dict-setting {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#dict-number {
+  width: 78px;
+  height: 38px;
+}
+#dict-detail footer button {
+  height: 40px;
+  padding: 0 16px;
+}
+#dict-add {
+  margin-left: auto;
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+@media (max-width: 1140px) {
+  #dict-detail {
+    padding: 15px;
+  }
+  #dict-name {
+    font-size: 20px;
+  }
+}
+
+/* Keep the actions recognizable while preserving room for the actor selector. */
+#dictionary span,
+#keyboard-blocks span {
+  display: none;
+}
+@container (min-width: 760px) {
+  #dictionary {
+    min-width: max-content;
+    padding: 0 7px;
+  }
+  #dictionary span {
+    display: inline;
+  }
+}
+@container (min-width: 835px) {
+  #keyboard-blocks {
+    min-width: max-content;
+    padding: 0 7px;
+  }
+  #keyboard-blocks span {
+    display: inline;
+  }
+}
+@container (min-width: 510px) {
+  .guided-fast #dictionary {
+    min-width: max-content;
+    padding: 0 7px;
+  }
+  .guided-fast #dictionary span {
+    display: inline;
+  }
+}
+@container (min-width: 635px) {
+  .guided-fast #keyboard-blocks {
+    min-width: max-content;
+    padding: 0 7px;
+  }
+  .guided-fast #keyboard-blocks span {
+    display: inline;
+  }
+}

@@ -91,10 +91,10 @@ export function registerTools({ action, event, pure, choice, num, text, color, b
       game.deadline = (game.deadline ?? game.elapsed) + p.seconds;
     },
   );
-  pure('timeLeft', 'Temps restant', 'Secondes entières restantes au décompte.', {}, { value }, ({ game }) => ({
+  pure('timeLeft', 'Temps restant', 'Donne le temps restant avant la fin du décompte, arrondi à la seconde supérieure. Utilise ce nombre pour afficher le temps dans le jeu.', {}, { value }, ({ game }) => ({
     value: Math.ceil(Math.max(0, (game.deadline ?? 0) - game.elapsed)),
   }));
-  event('clockEnded', 'Fin du décompte', 'Déclenché une fois à la fin de chaque décompte.', {}, ({ game, state }) => {
+  event('clockEnded', 'Fin du décompte', 'La pile démarre une fois quand le décompte arrive à zéro. Accroche un bloc de victoire ou de défaite pour finir la partie.', {}, ({ game, state }) => {
     if (game.deadline == null || game.elapsed < game.deadline) {
       state.fired = false;
       return false;
@@ -102,10 +102,10 @@ export function registerTools({ action, event, pure, choice, num, text, color, b
     if (state.fired) return false;
     return (state.fired = true);
   });
-  pure('mouseHeld', 'Souris pressée', 'Le bouton gauche est maintenu dans la scène.', {}, { value: bool() }, ({ game }) => ({
+  pure('mouseHeld', 'Bouton gauche maintenu', 'Le résultat reste vrai tant que tu maintiens le bouton gauche de la souris enfoncé dans la scène.', {}, { value: bool() }, ({ game }) => ({
     value: game.pointer?.down,
   }));
-  event('clicked', 'Clic de souris', 'Au début du clic gauche sur la scène 3D.', {}, ({ game }) => game.pointer?.pressed);
+  event('clicked', 'Clic de souris', 'Cette pile démarre une fois par clic gauche dans la scène 3D. Garde le bouton enfoncé pour vérifier que la pile ne redémarre pas.', {}, ({ game }) => game.pointer?.pressed);
   pure(
     'pointerOnMap',
     'Souris sur le sol',
@@ -180,26 +180,26 @@ export function registerInstances({ action, event, pure, change, num, text, bool
   change(
     'setStat',
     'Fixer un attribut',
-    'Une valeur par objet ou par clone. Choisis librement son nom.',
+    'Mémorise une valeur pour la cible choisie. Par exemple, donne à chaque adversaire ses propres points de vie.',
     { name: text('Nom', 'vie'), value: num('Valeur', 100) },
     (o, p) => setStat(o, p.name, p.value),
   );
   change(
     'addStat',
     'Modifier un attribut',
-    'Modifie une valeur propre à la cible.',
+    'Ajoute un nombre à la valeur de la cible. Par exemple, mets −1 pour retirer un point de vie à un seul adversaire.',
     { name: text('Nom', 'vie'), value: num('Valeur', -1) },
     (o, p) => setStat(o, p.name, (o.stats?.get(p.name) ?? 0) + p.value),
   );
   pure(
     'stat',
     'Lire un attribut',
-    'Lit la valeur propre à la cible. Par défaut elle vaut zéro.',
+    'Donne la valeur mémorisée pour cette cible. Si tu n’as encore rien enregistré sous ce nom, le résultat vaut zéro.',
     { name: text('Nom', 'vie'), target },
     { value: num() },
     (_, p) => ({ value: p.target?.stats?.get(p.name) ?? 0 }),
   );
-  pure('age', 'Âge', 'Durée de vie de la cible depuis sa création.', { target }, { value: num() }, ({ frame }, p) => ({
+  pure('age', 'Âge', 'Indique depuis combien de secondes la cible existe. Tu peux t’en servir pour supprimer un clone après quelques secondes.', { target }, { value: num() }, ({ frame }, p) => ({
     value: Math.max(0, (frame.tick - (p.target?.birthTick ?? 0)) / 60),
   }));
   action(

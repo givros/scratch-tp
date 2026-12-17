@@ -1,11 +1,14 @@
 import * as Scratch from 'scratch-blocks';
 import './scratch-theme.css';
+import { customBlocks, customCategory, loadProcedures, saveProcedures } from './custom-blocks.js';
+import { keyboardEditor } from './keyboard.js';
 import { normalizeSearch, searchTerms } from './search.js';
-import { gameBlocks, numbers, normalizeShadowIds, validateScript, validNumber } from './blocks.js';
+import { gameBlocks, normalizeShadowIds, validateScript, validNumber } from './blocks.js';
 
-import { studioBlocks, studioBlock, studioGroups, registerStudioOutputs } from './studio-blocks.js';
+import { toolbox, palette } from './palette.js';
+import { studioBlocks, registerStudioOutputs } from './studio-blocks.js';
 
-function setupBlocks(objects, current, missing) {
+function setupBlocks(objects, current, missing, sounds, missingSounds) {
   // Scratch dropdown generators are evaluated each time the menu opens.
   // Keep orphaned choices selectable so deleting a target never redirects its actions.
   const objectOptions = () => {
@@ -14,36 +17,38 @@ function setupBlocks(objects, current, missing) {
     return choices;
   };
   const clipOptions = () => [['aucune', '0'], ...(current()?.clips ?? []).map((clip, i) => [clip.name, String(i + 1)])];
+  const soundOptions = () => [
+    ['Premier son', '0'],
+    ...sounds().map(({ name, id }) => [name, id]),
+    ...Array.from(missingSounds, (id) => ['son absent', id]),
+  ];
   registerStudioOutputs(Scratch);
   const defs = studioBlocks.map((def) => {
     const options =
-      def.type === 'studio_clipMenu' ? clipOptions : def.type === 'studio_objectMenu' ? objectOptions : null;
+      def.type === 'studio_soundMenu'
+        ? soundOptions
+        : def.type === 'studio_clipMenu'
+          ? clipOptions
+          : def.type === 'studio_objectMenu'
+            ? objectOptions
+            : null;
     return options ? { ...def, args0: [{ ...def.args0[0], options }] } : def;
   });
   Scratch.defineBlocksWithJsonArray([...gameBlocks, ...defs]);
 }
 
 const startScale = 0.8;
-const palette = {
-  sounds: ['#cf63cf', '#c94fc9', '#bd42bd'],
-  event: ['#ffbf00', '#e6ac00', '#cc9900'],
-  motion: ['#4c97ff', '#4280d7', '#3373cc'],
-  control: ['#ffab19', '#ec9c13', '#cf8b17'],
-  sensing: ['#5cb1d6', '#47a8d1', '#2e8eb8'],
-  operators: ['#59c059', '#46b946', '#389438'],
-  looks: ['#9966ff', '#855cd6', '#774dcb'],
-  data: ['#ff8c1a', '#db6e00', '#b85c00'],
-  textField: ['#ffffff', '#ffffff', '#d9dfe6'],
-};
-
+const minScale = 0.36;
 // CSS variables let both native workspaces change theme without reloading
 // the blocks, resetting the zoom or losing the undo history.
 const theme = Scratch.Theme.defineTheme('studio3d', {
   blockStyles: Object.fromEntries(
-    Object.entries(palette).map(([name, [colourPrimary, colourSecondary, colourTertiary]]) => [
-      name,
-      { colourPrimary, colourSecondary, colourTertiary },
-    ]),
+    Object.entries({ ...palette, more: ['#ff6680', '#ff4d6a', '#e43657'] }).map(
+      ([name, [colourPrimary, colourSecondary, colourTertiary]]) => [
+        name,
+        { colourPrimary, colourSecondary, colourTertiary },
+      ],
+    ),
   ),
   componentStyles: {
     workspaceBackgroundColour: 'var(--colour-workspace)',
@@ -61,101 +66,6 @@ const theme = Scratch.Theme.defineTheme('studio3d', {
   },
 });
 
-function category(name, style, blocks) {
-  return {
-    kind: 'category',
-    name,
-    colour: palette[style][0],
-    secondaryColour: palette[style][2],
-    contents: blocks.map((value) =>
-      typeof value === 'string' ? { kind: 'block', type: value } : { kind: 'block', ...value },
-    ),
-  };
-}
-
-function toolbox() {
-  const group = (category, ...skip) =>
-    studioGroups[category].filter((key) => !skip.includes(key)).map((key) => studioBlock(key));
-  const sensingKey = { type: 'sensing_keyoptions', fields: { KEY_OPTION: 'space' } };
-  return {
-    kind: 'categoryToolbox',
-    contents: [
-      category('Événements', 'event', [
-        'event_whenflagclicked',
-        'event_whenkeypressed',
-        ...group('Événements', 'start', 'key'),
-        studioBlock('send'),
-      ]),
-      category('Joueur', 'motion', [
-        studioBlock('playerMove'),
-        studioBlock('locomotion'),
-        studioBlock('thirdPerson'),
-        ...group('Joueur', 'playerMove', 'locomotion', 'thirdPerson'),
-      ]),
-      category('Course', 'motion', group('Course')),
-      category('Parcours', 'motion', group('Parcours')),
-      category('Peinture', 'looks', group('Peinture')),
-      category('Mouvement', 'motion', [
-        numbers('game_drive', { SPEED: 4 }),
-        numbers('game_jump', { HEIGHT: 1.8 }),
-        numbers('game_move', { STEPS: 1 }),
-        numbers('game_turn', { ANGLE: 15 }),
-        numbers('game_face', { ANGLE: 90 }),
-        numbers('game_change', { VALUE: 1 }),
-        numbers('game_goto', { X: 0, Y: 0, Z: 0 }),
-        'game_axis',
-        ...group('Mouvement 3D', 'forward'),
-      ]),
-      category('Jeu', 'data', [
-        'game_collect',
-        numbers('game_scoreset', { VALUE: 0 }),
-        numbers('game_scoreadd', { VALUE: 1 }),
-        'game_end',
-        'game_score',
-        ...group('Jeu', 'setScore', 'addScore', 'score', 'win', 'lose'),
-      ]),
-      category('Interface', 'data', group('Interface')),
-      category('Clones', 'control', group('Clones')),
-      category('Contrôle', 'control', [
-        'control_forever',
-        'control_if',
-        'control_if_else',
-        numbers('control_wait', { DURATION: 1 }),
-        numbers('control_repeat', { TIMES: 10 }),
-        'control_wait_until',
-        'control_repeat_until',
-        ...group('Contrôle', 'send', 'win', 'lose'),
-      ]),
-      category('Capteurs', 'sensing', [
-        { type: 'sensing_keypressed', inputs: { KEY_OPTION: { shadow: sensingKey } } },
-        'game_ground',
-        'game_touch',
-        'game_left',
-        ...group('Entrées', 'drive'),
-      ]),
-      category('Apparence', 'looks', ['looks_show', 'looks_hide', numbers('game_setsize', { SIZE: 100 })]),
-      category('Animations', 'looks', group('Animations')),
-      category('Sons', 'sounds', group('Sons')),
-      category('Physique', 'motion', group('Physique', 'jump', 'grounded')),
-      category('Objets', 'looks', group('Objets', 'count')),
-      category('Terrain', 'sensing', group('Terrain')),
-      category('Caméra', 'looks', group('Caméra')),
-      category('Variables', 'data', group('Variables')),
-      category('Listes', 'data', group('Listes')),
-      category('Vecteurs', 'operators', group('Vecteurs')),
-      category('Opérateurs', 'operators', [
-        ...['equals', 'gt', 'lt'].map((op) => numbers('operator_' + op, { OPERAND1: 0, OPERAND2: 1 })),
-        'operator_and',
-        'operator_or',
-        'operator_not',
-        ...['add', 'subtract', 'multiply', 'divide'].map((op) => numbers('operator_' + op, { NUM1: 1, NUM2: 1 })),
-        ...group('Logique', 'and', 'or', 'not', 'equal', 'less', 'greater'),
-        ...group('Calculs', 'add', 'subtract', 'multiply', 'divide'),
-      ]),
-    ],
-  };
-}
-
 // Scratch supplies the SVG zoom controls and handles pointer input.
 function enableKeyboard(workspace) {
   const svg = workspace.getParentSvg();
@@ -166,7 +76,8 @@ function enableKeyboard(workspace) {
   grid.setAttribute('aria-description', 'Utilise les flèches pour déplacer la vue.');
   const pan = { ArrowRight: [-60, 0], ArrowLeft: [60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] };
   grid.addEventListener('keydown', (event) => {
-    if (event.target !== grid || event.ctrlKey || event.metaKey || event.altKey || !Object.hasOwn(pan, event.key)) return;
+    if (event.target !== grid || event.ctrlKey || event.metaKey || event.altKey || !Object.hasOwn(pan, event.key))
+      return;
     event.preventDefault();
     event.stopPropagation();
     const [dx, dy] = pan[event.key];
@@ -181,10 +92,14 @@ function enableKeyboard(workspace) {
   const buttons = [
     [zoomIn, 'Agrandir les blocs', () => workspace.zoomCenter(1)],
     [zoomOut, 'Réduire les blocs', () => workspace.zoomCenter(-1)],
-    [reset, 'Rétablir la taille des blocs et recentrer', () => {
-      workspace.setScale(startScale);
-      workspace.scrollCenter();
-    }],
+    [
+      reset,
+      'Rétablir la taille des blocs et recentrer',
+      () => {
+        workspace.setScale(startScale);
+        workspace.scrollCenter();
+      },
+    ],
   ];
   for (const [node, label, action] of buttons) {
     node.setAttribute('role', 'button');
@@ -231,13 +146,24 @@ function enableKeyboard(workspace) {
   });
 }
 
-export function createEditor(container, { onChange = () => {}, objects = () => [], current = () => null } = {}) {
+export function createEditor(
+  container,
+  { onChange = () => {}, objects = () => [], current = () => null, sounds = () => [], beforeKeyboard } = {},
+) {
   const missing = new Set();
-  setupBlocks(objects, current, missing);
+  const missingSounds = new Set();
+  let previewContext = null;
+  setupBlocks(
+    () => previewContext?.objects ?? objects(),
+    () => previewContext?.actor ?? current(),
+    missing,
+    sounds,
+    missingSounds,
+  );
   Scratch.ScratchMsgs.setLocale('fr');
   const library = toolbox();
   const workspace = Scratch.inject(container, {
-    toolbox: library,
+    toolbox: { ...library, contents: [...library.contents, customCategory] },
     theme,
     media: `${import.meta.env.BASE_URL}scratch-media/`,
     sounds: false,
@@ -245,7 +171,7 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
     comments: true,
     grid: { spacing: 24, length: 2, colour: 'var(--scratch-grid)', snap: false },
     move: { scrollbars: true, drag: true, wheel: false },
-    zoom: { controls: true, wheel: false, startScale, minScale: 0.36, maxScale: 1.5, scaleSpeed: 1.15 },
+    zoom: { controls: true, wheel: false, startScale, minScale, maxScale: 1.5, scaleSpeed: 1.15 },
   });
   enableKeyboard(workspace);
   // Scratch fixes the flyout at 250px. Multi-axis 3D blocks need a little more room.
@@ -260,14 +186,7 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
   const railWidth = rail.getWidth.bind(rail);
   let guidedPalette = false;
   rail.getWidth = () => (guidedPalette ? 0 : railWidth());
-  function search(query, types) {
-    const guided = !!types && document.body.classList.contains('guided-fast');
-    if (guided !== guidedPalette) {
-      guidedPalette = guided;
-      container.classList.toggle('guided-palette', guided);
-      workspace.resize();
-    }
-    const words = searchTerms(query);
+  function catalogue() {
     if (!index) {
       const labels = new Map(
         flyout
@@ -281,13 +200,39 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
         entries: category.contents.map((item) => {
           const def = defs.get(item.type);
           const options = def?.args0.flatMap((arg) => arg.options?.map((opt) => opt[0]) ?? []).join(' ');
+          const label =
+            item.type === 'event_whenflagclicked' ? 'quand le drapeau vert est cliqué' : labels.get(item.type);
           return {
             item,
-            keywords: normalizeSearch([category.name, labels.get(item.type), options, def?.tooltip, def?.message0].join(' ')),
+            label,
+            tooltip: def?.tooltip ?? gameBlocks.find((entry) => entry.type === item.type)?.tooltip ?? '',
+            keywords: normalizeSearch([category.name, label, options, def?.tooltip, def?.message0].join(' ')),
           };
         }),
       }));
     }
+    return index.flatMap(({ name: category, entries }) =>
+      entries.map(({ item: { kind, ...block }, label, tooltip, keywords }) => ({
+        type: block.type,
+        category,
+        label,
+        tooltip,
+        keywords,
+        block: structuredClone(block),
+      })),
+    );
+  }
+  let recommended;
+  function search(query, types) {
+    const guided = !!types && document.body.classList.contains('guided-fast');
+    if (guided !== guidedPalette) {
+      guidedPalette = guided;
+      container.classList.toggle('guided-palette', guided);
+      workspace.resize();
+    }
+    const words = searchTerms(query);
+    if (!index) catalogue();
+    recommended = types && [...types];
     // In a lesson, keep the event above the actions the learner attaches
     // to it, even when the full category lists the actions first.
     const rank = types && new Map([...types].map((type, i) => [type, i]));
@@ -300,6 +245,12 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
       if (!items.length) continue;
       if (rank) items.sort((a, b) => rank.get(a.item.type) - rank.get(b.item.type));
       groups.push({ name: category.name, items: items.map(({ item }) => item) });
+      count += items.length;
+    }
+    if (!types && words.length) {
+      const items = custom.entries().filter(({ keywords }) => words.every((word) => keywords.includes(word)));
+      if (items.length)
+        groups.push({ name: 'Mes blocs', items: items.map(({ block }) => ({ kind: 'block', ...block })) });
       count += items.length;
     }
     if (rank) groups.sort((a, b) => rank.get(a.items[0].type) - rank.get(b.items[0].type));
@@ -335,19 +286,21 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
   observer.observe(container);
   // A reporter can grow past the edge of the grid when it replaces a short
   // value. Pan only as far as needed to expose the new block and its menus.
-  function revealConnection(id) {
-    if (!guidedPalette || workspace.isDragging() || flyout.getWorkspace().isDragging()) return;
+  function revealConnection(id, keyboard = false) {
+    if ((!guidedPalette && !keyboard) || workspace.isDragging() || flyout.getWorkspace().isDragging()) return;
     const block = workspace.getBlockById(id);
-    if (!block?.getParent()) return;
+    if (!block || (!keyboard && !block.getParent())) return;
     const rect = block.getSvgRoot().getBoundingClientRect();
     const stack = block.getRootBlock().getSvgRoot().getBoundingClientRect();
     const grid = container.getBoundingClientRect();
     const controls = container.querySelector('.blocklyZoom')?.getBoundingClientRect();
     const edge = controls && stack.bottom >= controls.top - 8 ? controls.left - 10 : grid.right - 20;
-    const left = grid.left + flyout.getWidth() + 12;
+    const left = grid.left + flyout.getWidth() + rail.getWidth() + 12;
     const row = stack.width <= edge - left ? stack : rect;
-    const dx = Math.max(0, Math.min(row.right - edge, row.left - left));
-    const dy = Math.max(0, Math.min(rect.bottom - grid.bottom + 24, rect.top - grid.top - 12));
+    let dx = Math.max(0, Math.min(row.right - edge, row.left - left));
+    let dy = Math.max(0, Math.min(rect.bottom - grid.bottom + 24, rect.top - grid.top - 12));
+    if (keyboard && rect.left < left) dx = rect.left - left;
+    if (keyboard && rect.top < grid.top + 12) dy = rect.top - grid.top - 12;
     if (dx || dy) workspace.scroll(workspace.scrollX - dx, workspace.scrollY - dy);
   }
   workspace.addChangeListener((event) => {
@@ -372,6 +325,7 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
         }
       }
     }
+    custom.update();
     onChange();
   });
 
@@ -392,14 +346,18 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
         glowing.add(id);
       }
   }
-  const save = () => normalizeShadowIds(Scratch.serialization.workspaces.save(workspace));
+  const save = () => normalizeShadowIds(saveProcedures(Scratch.serialization.workspaces.save(workspace)));
+  let checkSpacing = false;
   function load(state) {
     validateScript(state);
     highlight();
     const ids = new Set(objects().map((o) => o.id));
     missing.clear();
+    missingSounds.clear();
+    const soundIds = new Set(['0', ...sounds().map(({ id }) => id)]);
     function checkTargets(block) {
       if (!block) return;
+      if (block.type === 'studio_soundMenu' && !soundIds.has(block.fields.value)) missingSounds.add(block.fields.value);
       if (block.type === 'studio_objectMenu' && block.fields.value !== 'self' && !ids.has(block.fields.value))
         missing.add(block.fields.value);
       for (const entry of Object.values(block.inputs ?? {})) {
@@ -412,29 +370,37 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
     const previous = save();
     Scratch.Events.disable();
     try {
-      Scratch.serialization.workspaces.load(state, workspace);
+      Scratch.serialization.workspaces.load(loadProcedures(state), workspace);
+      custom.update();
       workspace.clearUndo();
+      checkSpacing = (state.blocks?.blocks?.length ?? 0) > 1;
     } catch (error) {
-      Scratch.serialization.workspaces.load(previous, workspace);
+      Scratch.serialization.workspaces.load(loadProcedures(previous), workspace);
       throw error;
     } finally {
       Scratch.Events.enable();
     }
   }
 
-  function fit() {
+  function fit(overview = false) {
     // A pending resize from opening the palette must not move a socket
     // out from under the pointer while a block is being dragged into it.
     if (workspace.isDragging() || flyout.getWorkspace().isDragging()) return;
     resize();
+    // Text, menus and nested blocks can be wider or taller than when saved.
+    // Wait for the visible SVG so we measure the real stacks only once.
+    if (checkSpacing && container.clientWidth) {
+      checkSpacing = false;
+      separateStacks(false);
+    }
     const { left, top, right, bottom } = workspace.getBlocksBoundingBox();
     const { viewWidth, viewHeight } = workspace.getMetrics();
     const margin = 14;
-    // Keep stacks clear of the zoom controls. On a narrow pane the palette
-    // can be folded, or the workspace panned without shrinking text to dots.
-    const reserve = bottom - top > 340 ? 80 : margin;
+    // Keep blocks readable on automatic resize. Only an explicit overview
+    // uses the full zoom range to fit large programs beside the controls.
+    const reserve = overview === true || bottom - top > 340 ? 88 : margin;
     const scale = Math.max(
-      0.59,
+      overview === true ? minScale : 0.59,
       Math.min(
         startScale,
         (viewWidth - margin - reserve) / Math.max(1, right - left),
@@ -447,7 +413,7 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
 
   // A new block can extend an existing stack into the one underneath.
   // Leave the horizontal layout alone, and move only overlapping stacks.
-  function separateStacks() {
+  function separateStacks(refit = true) {
     if (workspace.isDragging() || flyout.getWorkspace().isDragging()) return false;
     const stacks = workspace
       .getTopBlocks(false)
@@ -474,13 +440,13 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
     } finally {
       Scratch.Events.enable();
     }
-    if (moved) fit();
+    if (moved && refit) fit();
     return moved;
   }
 
   // Use Scratch’s read-only renderer with the same menus and theme as the working program.
-  function preview(host, stacks) {
-    const view = Scratch.inject(host, {
+  function readOnlyWorkspace(host) {
+    return Scratch.inject(host, {
       theme,
       media: `${import.meta.env.BASE_URL}scratch-media/`,
       readOnly: true,
@@ -488,21 +454,33 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
       move: { scrollbars: false, drag: false, wheel: false },
       zoom: { startScale: 0.82 },
     });
+  }
+  function preview(host, stacks, context = null) {
+    const view = readOnlyWorkspace(host);
     view.getParentSvg().setAttribute('role', 'group');
     view.getFocusableElement().setAttribute('role', 'group');
     view.getFocusableElement().setAttribute('aria-label', 'Modèle du programme');
     let y = 28;
-    for (const stack of stacks) {
-      const block = Scratch.serialization.blocks.append({ ...structuredClone(stack), x: 18, y }, view);
-      block.render();
-      y += block.getHeightWidth().height + 36;
+    previewContext = context;
+    try {
+      for (const stack of stacks) {
+        const block = Scratch.serialization.blocks.append({ ...structuredClone(stack), x: 18, y }, view);
+        block.render();
+        y += block.getHeightWidth().height + 36;
+      }
+    } catch (error) {
+      view.dispose();
+      throw error;
+    } finally {
+      previewContext = null;
     }
     const bounds = view.getBlocksBoundingBox();
     // Fit long examples in the dialog while keeping block labels legible.
-    const available = parseFloat(getComputedStyle(host.parentElement).maxHeight);
-    view.setScale(Math.max(0.68, Math.min(0.82, (available - 1) / (bounds.bottom + 24))));
+    const available = parseFloat(getComputedStyle(host.parentElement).maxHeight) || Infinity;
+    const minScale = context?.actor ? 0.76 : 0.68;
+    view.setScale(Math.max(minScale, Math.min(0.82, (available - 1) / (bounds.bottom + 24))));
     view.scroll(0, 0);
-    host.style.width = Math.max(390, Math.ceil((bounds.right + 30) * view.scale)) + 'px';
+    host.style.width = Math.max(context?.actor ? 0 : 390, Math.ceil((bounds.right + 30) * view.scale)) + 'px';
     host.style.height = Math.ceil((bounds.bottom + 24) * view.scale) + 'px';
     Scratch.svgResize(view);
     return () => {
@@ -512,7 +490,48 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
     };
   }
 
+  const keys = keyboardEditor({
+    workspace,
+    catalogue: () => [...catalogue(), ...custom.entries()],
+    current,
+    beforeKeyboard,
+    recommended: () => recommended,
+    readOnlyWorkspace,
+    reveal(id) {
+      if (separateStacks(false)) onChange();
+      fit();
+      if (id) revealConnection(id, true);
+    },
+  });
+  const custom = customBlocks({
+    workspace,
+    current,
+    preview,
+    beforeKeyboard,
+    refresh() {
+      if (!filtered) rail.forceRerender();
+    },
+    place(id, category) {
+      if (filtered) document.getElementById('all-blocks').click();
+      if (folded) document.getElementById('fold').click();
+      requestAnimationFrame(() => {
+        rail.setSelectedItem(category);
+        flyout.scrollToCategory(category);
+        category.getFocusableElement().scrollIntoView({ block: 'nearest' });
+        if (separateStacks(false)) onChange();
+        fit();
+        // Expanding a folded palette queues one more fit in ResizeObserver.
+        // Reveal the new definition once both layouts have settled.
+        requestAnimationFrame(() => revealConnection(id, true));
+      });
+    },
+    insert: keys.open,
+  });
   return {
+    workspace,
+    keyboard: keys.open,
+    customBlocks: () => custom.open(),
+    catalogue,
     preview,
     separateStacks,
     save,
@@ -526,6 +545,8 @@ export function createEditor(container, { onChange = () => {}, objects = () => [
     validate: validateScript,
     undo: (redo = false) => workspace.undo(redo),
     dispose() {
+      custom.dispose();
+      keys.dispose();
       observer.disconnect();
       workspace.dispose();
     },

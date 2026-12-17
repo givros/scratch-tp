@@ -279,3 +279,23 @@ test('score aliases and game outcomes are equivalent in both directions', () => 
     assert.ok(containsStack(b, a));
   }
 });
+
+test('a new key binding preserves the commands already assigned to other keys', () => {
+  const project = starterProject();
+  const key = (key) => ({ type: 'event_whenkeypressed', fields: { KEY_OPTION: key } });
+  const actor = project.objects[0];
+  actor.script = programs([key('p')]);
+  const step = { actor: actor.id, stacks: [key('r')] };
+  const result = checkStep(step, project);
+  assert.match(result.message, /nouvelle pile.*Choisis « R ».*Garde les autres commandes/);
+  actor.script.blocks.blocks.push(key('r'));
+  assert.ok(checkStep(step, project).ok);
+});
+
+test('wrong menu feedback identifies the visible block before naming the expected option', () => {
+  const project = starterProject();
+  const actor = project.objects[0];
+  actor.script = programs([studioBlock('soundEffect', { effect: 'coin' })]);
+  const step = { actor: actor.id, stacks: [studioBlock('soundEffect', { effect: 'jump' })] };
+  assert.match(checkStep(step, project).message, /jouer le son Pièce.*choisis « Saut »/);
+});

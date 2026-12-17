@@ -1,0 +1,78 @@
+/* Fit the label in the space left by the title, level counter and tutorial controls. */
+#top .project-name {
+  min-width: 90px;
+  flex-shrink: 3;
+}
+#top,
+#top nav {
+  min-width: 0;
+}
+#top nav #export-game {
+  container: export-button / inline-size;
+  min-width: 36px;
+  width: 142px;
+  padding: 0;
+  color: var(--accent-ink);
+  gap: 6px;
+}
+#top nav #export-game i {
+  color: inherit;
+}
+#top nav #export-game:hover {
+  background: var(--accent-soft);
+}
+@container export-button (width < 134px) {
+  #export-game span span {
+    display: none;
+  }
+}
+@container export-button (width < 92px) {
+  #export-game > span {
+    display: none;
+  }
+}
+#export-panel {
+  width: 462px;
+  font-size: 15px;
+}
+#export-panel header,
+#export-panel .export-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#export-title {
+  margin: 0 auto 0 0;
+}
+#export-panel .export-file {
+  padding: 12px 14px;
+  margin-top: 16px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  overflow-wrap: anywhere;
+}
+#export-panel p {
+  margin: 14px 0 0;
+  line-height: 1.45;
+}
+#export-edit {
+  font-size: 14px;
+  color: var(--muted);
+}
+#export-panel form button {
+  min-height: 38px;
+  border-radius: 9px;
+  font-size: 14px;
+}
+#export-panel p:empty {
+  margin: 0;
+}
+#export-error {
+  color: var(--danger);
+  overflow-wrap: anywhere;
+}
+#export-progress {
+  width: 100%;
+  accent-color: var(--progress);
+}

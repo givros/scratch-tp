@@ -191,7 +191,7 @@ export function paintLessons(project) {
       title: 'Laisser une traînée rose',
       why: `La première tache reste au départ. En déposant régulièrement de nouvelles taches, ${pixel.name} peint tout son trajet.`,
       actions: [
-        `Dans Événements, pose « toutes les … secondes » dans une troisième pile sur ${pixel.name}. Saisis 0.18.`,
+        `Dans Événements, pose « toutes les … s » dans une troisième pile sur ${pixel.name}. Saisis 0.18.`,
         'Dans Peinture, accroche « peindre ici rayon » et règle le rayon sur 0.88.',
       ],
       test: `Suis ${pixel.name} avec ZQSD. Des taches roses doivent se rejoindre derrière lui. Repasse dessus avec F pour reprendre du terrain.`,

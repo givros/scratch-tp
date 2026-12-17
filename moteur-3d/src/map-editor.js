@@ -22,12 +22,16 @@ const dragging = (tool) => ['line', 'rectangle', 'ramp'].includes(tool.mode);
 const samples = (tool) => !['pick', 'fill', 'rectangle'].includes(tool.mode);
 const number = (y) => Number(y.toFixed(2)).toLocaleString('fr-FR');
 const help = {
-  line: 'Glisse pour tracer une ligne',
-  rectangle: 'Glisse entre deux coins du rectangle',
-  ramp: 'Glisse entre deux niveaux ou trace une pente sur le plat',
-  smooth: 'Passe le pinceau sur les marches à adoucir',
-  pick: 'Clique pour prélever la matière et la hauteur',
-  fill: 'Clique sur une zone à remplir',
+  paint: 'Clique sur une case ou fais glisser le pinceau pour peindre.',
+  raise: 'Clique pour monter le sol de 0,5 unité.',
+  lower: 'Clique pour abaisser le sol de 0,5 unité.',
+  level: 'Choisis une hauteur, puis clique sur les cases à aplanir.',
+  line: 'Fais glisser la souris du début à la fin de la ligne.',
+  rectangle: 'Fais glisser la souris d’un coin au coin opposé.',
+  ramp: 'Relie deux hauteurs en faisant glisser la souris. Sur un sol plat, règle la hauteur d’arrivée.',
+  smooth: 'Passe le pinceau sur les marches pour adoucir la pente.',
+  pick: 'Clique pour reprendre le matériau et la hauteur d’une case.',
+  fill: 'Choisis un matériau et clique dans la zone à remplir.',
 };
 
 export function createMapEditor({ scene, change, notify, models, home, finish }) {
@@ -59,6 +63,8 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
     $('map-undo').disabled = !undo.length;
     $('map-redo').disabled = !redo.length;
     $('map-summary').textContent = map.width + ' × ' + map.depth;
+    $('width').setCustomValidity('');
+    $('depth').setCustomValidity('');
     $('width').value = map.width;
     $('depth').value = map.depth;
   }
@@ -106,17 +112,18 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
     if (index < 0) {
       scene.mark([]);
       if (panel.contains(document.activeElement) && document.activeElement.matches(':focus-visible')) {
-        info.textContent = tabs === 'terrain' && dragging(brush)
-          ? 'Vise le début du tracé, puis son extrémité. Valide chaque point avec Entrée.'
-          : 'Passe sur la carte avec Ctrl + Entrée, puis vise une case avec les flèches.';
+        info.textContent =
+          tabs === 'terrain' && dragging(brush)
+            ? 'Vise le début du tracé, puis son extrémité. Valide chaque point avec Entrée.'
+            : 'Passe sur la carte avec Ctrl + Entrée, puis vise une case avec les flèches.';
         return;
       }
       info.textContent =
         tabs === 'terrain'
           ? (help[brush.mode] ?? 'Survole la carte pour viser une case')
           : prop
-            ? 'Clique pour placer le modèle'
-            : 'Clique sur un objet pour voir ses propriétés';
+            ? 'Clique sur une case pour y poser l’objet.'
+            : 'Clique sur un objet pour voir ses propriétés.';
       return;
     }
     const { x, z } = cellCenter(map, index);
@@ -137,7 +144,8 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
     }
     const size = tabs === 'terrain' && samples(brush) ? brush.size : 1;
     scene.mark(brushCells(map, index, size, brush.shape));
-    info.textContent = MATERIALS[tile.material].label + '   ·   X ' + x + '   Y ' + number(tile.height) + '   Z ' + z;
+    info.textContent =
+      MATERIALS[tile.material].label + '   ·   X ' + number(x) + '   Y ' + number(tile.height) + '   Z ' + number(z);
   }
   function move(index) {
     if (previous && tabs === 'terrain') {
@@ -177,7 +185,9 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
       if (handler.needsObject) {
         if (actor) close(actor.id);
         else
-          notify(keyboard ? 'Vise un objet avec les flèches puis appuie sur Entrée.' : 'Clique sur un objet de la scène.');
+          notify(
+            keyboard ? 'Vise un objet avec les flèches puis appuie sur Entrée.' : 'Clique sur un objet de la scène.',
+          );
         return;
       }
       if (index < 0) return;
@@ -228,7 +238,7 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
     $('turn-brush').querySelector('span').textContent = brush.turn * 90 + '°';
     $('brush-size').hidden = !samples(brush);
     $('level-option').hidden = !['level', 'ramp'].includes(brush.mode);
-    $('level-label').textContent = brush.mode === 'ramp' ? 'Arrivée sur le plat' : 'Hauteur';
+    $('level-label').textContent = brush.mode === 'ramp' ? 'Hauteur d’arrivée' : 'Hauteur';
     $('level').value = brush.height;
     $('level-value').value = number(brush.height);
     if (project) hover(-1);
@@ -259,7 +269,7 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
     $('hints').innerHTML =
       '<kbd>Clic gauche</kbd> ' +
       (tabs === 'terrain' ? 'Dessiner' : 'Placer ou sélectionner') +
-      '<span class="divider"></span><kbd>Clic droit</kbd> Orbite<span class="divider"></span><kbd>Maj + glisser</kbd> Déplacer la vue<span class="divider"></span>Molette · Zoom';
+      '<span class="divider"></span><kbd>Clic droit</kbd> Tourner la vue<span class="divider"></span><kbd>Maj + glisser</kbd> Déplacer la vue<span class="divider"></span>Molette · Zoom';
   }
   // The keyboard uses the same terrain strokes, object placement and undo
   // history as the mouse. A second press finishes a two-point tool.
@@ -270,7 +280,7 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
     const { x, z } = cellCenter(map, cursor);
     const info = $('brush-info');
     hover(cursor);
-    if (previous) info.textContent += '   ·   X ' + x + '   Z ' + z;
+    if (previous) info.textContent += '   ·   X ' + number(x) + '   Z ' + number(z);
     if (tabs === 'props') {
       const object = cursorObject();
       if (object) info.textContent += '   ·   ' + object.name;
@@ -285,10 +295,15 @@ export function createMapEditor({ scene, change, notify, models, home, finish })
     if (newAction) {
       hints.innerHTML =
         '<kbd>← ↑ ↓ →</kbd> Viser<span class="divider"></span><kbd>Entrée ou Espace</kbd><span id="map-action"></span>' +
-        '<span class="divider"></span><kbd>Échap</kbd> ' + (previous ? 'Annuler' : 'Outils');
+        '<span class="divider"></span><kbd>Échap</kbd> ' +
+        (previous ? 'Annuler' : 'Outils');
       $('map-action').textContent = action;
     }
-    $('map-announcement').textContent = [message, info.textContent + '.', newAction && action + ' avec Entrée ou Espace.']
+    $('map-announcement').textContent = [
+      message,
+      info.textContent + '.',
+      newAction && action + ' avec Entrée ou Espace.',
+    ]
       .filter(Boolean)
       .join(' ');
   }

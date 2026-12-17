@@ -105,6 +105,7 @@ for (const id of Object.keys(courses)) {
         if (i === 1) assert.ok(!project.objects.some((o) => o.player));
         if (i === 2 && value) assert.equal(project.objects.find((o) => o.player).color, value);
       }
+      assert.equal(project.initialView ?? 'home', steps[2].view, 'Playing outside the guide keeps the intended view');
       inspectScene(project);
       const before = structuredClone(project);
       for (let i = 0; i < steps.length; i++) await applySetup(project, i, loadModel);

@@ -16,10 +16,12 @@ export function openPlayerPanel(actor, current, portrait, bottom, apply) {
   $('player-name').textContent = actor.name;
   $('player-image').src = portrait;
   $('player-info').textContent = [
-    current && current !== actor ? 'Ce personnage prendra la place de ' + current.name + '.' : '',
+    current && current !== actor ? 'Tu contrôleras ce personnage à la place de ' + current.name + '.' : '',
     hasController(actor.script)
-      ? 'Ces réglages modifient tes blocs Scratch. Les calculs emboîtés restent prioritaires.'
-      : 'Les commandes seront ajoutées dans Scratch. Tu pourras modifier chaque bloc.',
+      ? 'Ces réglages mettent à jour tes blocs. Si tu as inséré un calcul, il reste en place.'
+      : actor.player
+        ? 'Clique sur « Appliquer » pour ajouter les commandes manquantes. Les blocs détachés resteront sur la grille.'
+        : 'Tu retrouveras les blocs de déplacement, de saut et de caméra dans « Code ».',
   ]
     .filter(Boolean)
     .join(' ');
@@ -34,7 +36,10 @@ export function openPlayerPanel(actor, current, portrait, bottom, apply) {
   $('player-keys').value = settings.move.keys;
   $('player-facing').value = settings.facing;
   $('facing-field').hidden = $('clip-fields').hidden = actor.kind !== 'glb';
-  for (const [id, [part, key]] of Object.entries(numbers)) $(id).value = settings[part][key];
+  for (const [id, [part, key]] of Object.entries(numbers)) {
+    $(id).setCustomValidity('');
+    $(id).value = settings[part][key];
+  }
   const clips = $('player-clips');
   clips.replaceChildren();
   const available = actor.clips?.some((clip) => clip.duration > 0);
@@ -53,8 +58,8 @@ export function openPlayerPanel(actor, current, portrait, bottom, apply) {
   }
   clips.hidden = !available;
   $('clip-info').textContent = available
-    ? 'Vérifie les animations proposées. Un même clip peut servir à la marche et à la course.'
-    : 'Ce modèle n’a pas d’animation intégrée. Ses déplacements et ses sauts restent disponibles.';
+    ? 'Choisis une animation pour chaque mouvement. Tu peux utiliser la même pour marcher et courir.'
+    : 'Ce modèle n’a pas d’animation intégrée. Tu peux quand même le déplacer et le faire sauter.';
   $('player-form').onsubmit = (e) => {
     e.preventDefault();
     settings.facing = Number($('player-facing').value);

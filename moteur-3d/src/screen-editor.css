@@ -1,0 +1,205 @@
+/* Screen editor */
+#screen-editor {
+  width: min(1120px, 96vw);
+  height: min(698px, 94vh);
+  max-height: 94vh;
+  padding: 0;
+  color: var(--ink);
+  background: var(--panel);
+}
+#screen-editor[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#screen-editor :is(header, footer, #ui-heading-row, #ui-nav, #ui-add, .ui-activation) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#screen-editor :is(header, footer) {
+  padding: 12px 18px;
+}
+#screen-editor header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+#ui-nav {
+  padding: 4px;
+  background: var(--inset);
+  border-radius: 10px;
+}
+#screen-editor h2 {
+  margin: 0;
+  font-size: 19px;
+}
+#ui-nav button {
+  padding-inline: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+#ui-nav button[aria-pressed='true'] {
+  background: var(--accent-fill);
+  color: var(--accent-ink);
+}
+#ui-nav button svg:last-child {
+  color: var(--success);
+}
+#screen-editor footer {
+  border-top: 1px solid var(--line);
+}
+#screen-editor footer button {
+  padding: 0 18px;
+  min-height: 38px;
+  font-size: 14px;
+}
+#ui-status {
+  margin-right: auto;
+  color: var(--muted);
+}
+#screen-editor .ui-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 318px;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+#screen-editor .ui-left {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 14px;
+  padding: 18px 22px;
+  background: var(--inset);
+}
+#screen-editor .ui-activation {
+  justify-content: space-between;
+}
+#screen-editor label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+#screen-editor input[type='checkbox'] {
+  height: 18px;
+  width: 18px;
+  margin: 0;
+}
+#ui-color {
+  width: 50px;
+  height: 33px;
+}
+#ui-scene {
+  position: relative;
+  background: var(--hero);
+  border-radius: 11px;
+  overflow: hidden;
+}
+#ui-scene-image {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+#ui-preview .play-slots {
+  pointer-events: auto;
+}
+#ui-preview [data-entry] {
+  cursor: pointer;
+}
+#ui-preview .play-cell {
+  min-height: 74px;
+  max-height: 95px;
+  align-self: center;
+  padding: 12px;
+  border-radius: 12px;
+  border: 2px dashed #fff9;
+  background: #0b21544a;
+}
+#ui-preview .play-cell button {
+  cursor: grab;
+}
+#ui-preview .play-cell.play-drop {
+  border-color: #fff;
+  background: #30227ba3;
+}
+#ui-add {
+  font-weight: bold;
+}
+#ui-add button {
+  color: var(--accent-ink);
+  background: var(--accent-fill);
+  padding-inline: 12px;
+}
+#ui-add button:hover:enabled {
+  background: var(--accent-hover);
+}
+#screen-editor p {
+  text-wrap: pretty;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#ui-tip {
+  min-height: 2.9em;
+  color: var(--muted);
+}
+#ui-props {
+  overflow: auto;
+  padding: 16px 18px;
+  border-left: 1px solid var(--line);
+}
+#screen-editor :is(#ui-item, #ui-copy) {
+  display: grid;
+  gap: 12px;
+}
+#ui-copy {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+#ui-props label:not(.ui-check) {
+  display: grid;
+  gap: 5px;
+}
+#ui-props :is(select, input:not([type='checkbox'])) {
+  width: 100%;
+  min-height: 36px;
+  color: var(--ink);
+}
+#ui-props h3 {
+  margin: 0;
+  color: var(--heading);
+}
+#ui-heading-row {
+  min-height: 34px;
+  margin-bottom: 8px;
+  justify-content: space-between;
+}
+#ui-remove {
+  color: var(--danger);
+}
+#screen-editor #ui-help {
+  font-size: 14px;
+  color: var(--accent-ink);
+  margin-top: 15px;
+  padding: 11px;
+  background: var(--accent-soft);
+  border-radius: 8px;
+}
+@media (max-height: 705px) {
+  #screen-editor :is(header, footer) {
+    padding-block: 9px;
+  }
+  #screen-editor .ui-left {
+    padding: 12px 16px;
+    gap: 10px;
+  }
+  #screen-editor #ui-props {
+    padding-block: 12px;
+  }
+  #screen-editor :is(#ui-item, #ui-copy) {
+    gap: 8px;
+  }
+}
